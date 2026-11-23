@@ -2563,6 +2563,7 @@ html[data-theme="as2"] .ui-mac{--ui-mac-ink:var(--devui-text);--ui-mac-text:var(
 </style>
 <link rel="stylesheet" href="assets/affect-refinement.css?v=3">
 <link rel="stylesheet" href="assets/dumate-skin.css?v=1">
+<link rel="stylesheet" href="assets/knowledge-center.css">
 </head>
 <body>
 
@@ -3343,7 +3344,7 @@ function compactTasks() {
 }
 
 function shell() {
-  const nav = [['home', 'nav-home', '工作台', null, false], ['board', 'nav-tasks', '任务管理', null, false]];
+  const nav = [['home', 'nav-home', '工作台', null, false], ['board', 'nav-tasks', '任务管理', null, false], ['knowledge', 'doc', '知识中心', null, false]];
   const extensions = [['skill', '技能', 'spark'], ['conn', '连接器', 'link'], ['plugin', '插件', 'nav-extension'], ['expert', '智能体', 'bot'], ['collection', '合集', 'nav-collection']];
   const item = ([p, i, n, c, d]) => `
     <button class="nav-item tip ${S.page === p || (p === 'board' && S.page === 'auto') ? 'on' : ''}" data-act="page" data-v="${p}" data-tip="${n}">
@@ -3447,6 +3448,7 @@ function page() {
     case 'auto': return pAuto();
     case 'workspace': return pWorkspace();
     case 'proj': return pProj();
+    case 'knowledge': return pKnowledge();
     case 'expert': return pExpert();
     case 'new': return pNew();
     default: return '';
@@ -4988,7 +4990,7 @@ function tplShot(kind) {
 }
 
 function pNew() {
-  return `<div data-new-task-page style="height:100%;min-height:0"></div>`;
+  return `${S.knowledgeRef ? `<div class="kc-task-ref">${ic('doc',14)}<span>引用知识：${esc(S.knowledgeRef)}</span><button data-act="kcClearRef" aria-label="移除知识引用">${ic('x',12)}</button></div>` : ''}<div data-new-task-page style="height:100%;min-height:0"></div>`;
 }
 
 /* =====================================================================
@@ -5049,6 +5051,8 @@ document.addEventListener('click', e => {
   if (a === 'close' && stop && el !== e.target.closest('[data-act="close"]')) return;
   if (a === 'close' && stop && el.classList.contains('mask')) return;
 
+  if (a === 'kcClose' && el.classList.contains('kc-mask') && e.target.closest('[data-kc-dialog]')) return;
+  if (a.startsWith('kc')) { knowledgeAction(a, v); return; }
   switch (a) {
     case 'mode':
       if (S.mode === v) return;
@@ -6912,6 +6916,7 @@ Error generating stack: `+n.message+`
 `),defaultOpen:!0}))}document.querySelectorAll(".stage-ico.run").forEach(a=>{let n=a.closest(".stage-row")?.querySelector(".stage-tx");if(!n)return;let l=n.firstElementChild?.textContent||"\u6267\u884C\u4E2D",i=rl(n,"thinking-loader");n.querySelector(":scope > div:first-child")?.remove(),Be(i,(0,bt.jsx)(Ku,{phases:[l],phase:0,variant:"plain",size:"sm"}))})}function dv(){document.querySelectorAll(".msg:not(.me) .body").forEach(t=>{let e=t.querySelector(".txt")?.textContent;if(!e)return;t.setAttribute("data-ui-message","");let a=document.createElement("div");a.dataset.affectui="message-actions",t.append(a),Be(a,(0,bt.jsx)(fp,{text:e,actions:["copy","feedback"],reasons:["\u4E0D\u51C6\u786E","\u4FE1\u606F\u4E0D\u5B8C\u6574","\u6CA1\u6709\u9075\u5FAA\u6307\u4EE4","\u5176\u4ED6"],label:"\u56DE\u590D\u64CD\u4F5C",onFeedback:()=>{}}))})}function mv(t){let e=document.querySelector(".stream .icard"),a=t.task;if(e&&a?.intervene?.opts.length===2){let n=a.intervene,l=rl(e,"decision-inbox");e.remove(),Be(l,(0,bt.jsx)(pp,{decisions:[{id:a.id,title:n.q,detail:n.why+" "+n.scope,primary:n.opts[0][0],secondary:n.opts[1][0]}],onDecide:(i,u)=>Wu("decide",u==="primary"?"0":"1")}))}}function pv(t){let e=document.querySelector("[data-aui-trace]");!e||!t.trace||(e.setAttribute("data-affectui","tool-call-group"),Be(e,(0,bt.jsx)(Ls,{label:"\u5DE5\u5177\u8C03\u7528\u8BB0\u5F55",defaultOpen:!0,children:t.trace.steps.filter(a=>a.kind==="tool").map((a,n)=>(0,bt.jsx)(Vu,{name:a.tool||a.name||a.label?.split(" ")[0]||"tool.call",icon:js("term"),summary:a.label||a.arg,args:a.arg,status:a.running?"running":"success",duration:a.dur*1e3},n))})))}function hv(t){let e=document.querySelector("[data-new-task-page]");if(e){Be(e,(0,bt.jsx)(Sr,{draft:t.draft,projects:t.projects||[],onDraft:t.setDraft,onCreate:i=>Wu("launchCreate",JSON.stringify(i))}));return}let a=document.querySelector(".cbox")||document.querySelector(".wb-shell");if(!a)return;let n=a.querySelector("textarea")?.getAttribute("placeholder")||"\u8BF4\u8BF4\u4F60\u5E0C\u671B\u5B8C\u6210\u4EC0\u4E48\u2026",l=rl(a,"reference-composer");a.remove(),Be(l,(0,bt.jsx)(sr,{draft:t.draft,placeholder:n,onDraft:t.setDraft,onSend:i=>{t.setDraft(i),Wu(t.page==="new"?"create":"composeSend",i)},onConnect:()=>Wu("extension","conn")}))}window.affectUI={unmount(){for(let t of vp.splice(0))t.unmount()},mount(){let t=window.codeagentBridge;t&&(0,gp.flushSync)(()=>{rv(),hv(t),sv(),fv(t),dv(),mv(t),pv(t)})}};window.codeagentBridge&&window.affectUI.mount();})();
 
 </script>
+<script src="assets/knowledge-center.js"></script>
 </body>
 </html>
 
