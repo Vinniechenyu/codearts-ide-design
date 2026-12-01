@@ -217,16 +217,20 @@ html[data-theme="as2"][data-codearts-theme] body {
   color: var(--md-text-primary) !important;
   font-family: var(--sans);
 }
+html[data-mode="dark"] .stage {
+  --stage-background: #191919;
+  --stage-border-opacity: 70%;
+}
 html[data-theme="as2"][data-codearts-theme] .stage {
-  background: var(--md-surface-primary) !important;
-  border: 1px solid var(--md-border-subtle) !important;
+  background: var(--stage-background, var(--md-surface-primary)) !important;
+  border: 1px solid color-mix(in srgb, var(--md-border-subtle) var(--stage-border-opacity, 100%), transparent) !important;
   border-radius: 12px !important;
   box-shadow: none !important;
 }
 html[data-theme="as2"][data-codearts-theme] .stage:has(.task-launch-page),
 html[data-theme="as2"][data-codearts-theme] .stage:has(.wb),
 html[data-theme="as2"][data-codearts-theme] .stage:has(.workspace-detail) {
-  background: var(--md-surface-primary) !important;
+  background: var(--stage-background, var(--md-surface-primary)) !important;
 }
 /* Neutralize dumate-skin.css navy-blue sidebar leaks */
 html[data-theme="as2"][data-codearts-theme] .rail .btn-new,
@@ -800,15 +804,15 @@ html[data-theme="as2"][data-prism-palette] .tb-search kbd {
 
 /* Main Stage: Smoked Obsidian / Crystal Canvas with subtle ambient prism glow */
 html[data-theme="as2"][data-prism-palette] .stage {
-  background: var(--op-canvas) !important;
-  border: 1px solid var(--op-border-2) !important;
+  background: var(--stage-background, var(--op-canvas)) !important;
+  border: 1px solid color-mix(in srgb, var(--op-border-2) var(--stage-border-opacity, 100%), transparent) !important;
   border-radius: 14px !important;
   box-shadow: var(--op-sh-md) !important;
 }
 html[data-theme="as2"][data-prism-palette] .stage:has(.task-launch-page),
 html[data-theme="as2"][data-prism-palette] .stage:has(.wb),
 html[data-theme="as2"][data-prism-palette] .stage:has(.workspace-detail) {
-  background: var(--op-ambient), var(--op-canvas) !important;
+  background: var(--op-ambient), var(--stage-background, var(--op-canvas)) !important;
 }
 html[data-theme="as2"][data-prism-palette] .stage:has(.three) {
   background: transparent !important;
