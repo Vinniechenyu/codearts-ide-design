@@ -270,7 +270,9 @@ html[data-theme="as2"] .stage :is(
   .obs-kpi-card, .obs-chart-card, .obs-table-wrap, .im-channel-row, .launch-idea
 ) {
   background:transparent !important;
-  border:1px solid var(--gc-card-outline) !important;
+}
+html[data-theme="as2"] .stage :is(.expert-profile, .expert-section .rcard, .ext-shelf article, .skill-cards .ecard2) {
+  border-color:var(--gc-card-outline) !important;
 }
 html[data-theme="as2"] .kb-card:hover,
 html[data-theme="as2"] .rule-card:hover,

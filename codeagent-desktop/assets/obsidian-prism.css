@@ -1897,7 +1897,6 @@ html[data-theme="as2"] .rail :is(.rail-top .btn-new>span,.rail-nav>.nav-group .n
   height:100%;
   min-height:0;
   overflow:hidden;
-  background:radial-gradient(ellipse 85% 42% at 52% 112%,rgba(151,122,238,.23),transparent);
 }
 .launch-surface > [data-new-task-page] { position:relative; height:100%; min-height:0; }
 .launch-glyphs {
@@ -1918,7 +1917,6 @@ html[data-theme="as2"] .rail :is(.rail-top .btn-new>span,.rail-nav>.nav-group .n
 }
 
 html[data-glyphs-off] .launch-glyphs {display:none}
-html[data-glyphs-off] .launch-surface {background:none}
 .lc-status .runtime-menu,.lc-status .launch-project-menu {
   top:calc(100% + 6px); bottom:auto; left:0; transform:none; min-width:0; width:clamp(200px,24vw,256px);
   max-height:min(310px,40vh); overflow:auto;
