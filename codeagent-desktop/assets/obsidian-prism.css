@@ -1846,6 +1846,10 @@ html:is([data-mode=dark],[data-codearts-theme=dark]) .ext-shelf article {backgro
 .ext-shelf button:hover,.ext-mine:hover {background:var(--int-subtle)}
 @media (prefers-reduced-motion:reduce) {.ext-shelf article {transition:none}}
 .ext-cats {margin:0 0 16px}
+#catalogResults.integration-directory {padding-top:0}
+#catalogResults.integration-directory > section {margin:0}
+#catalogResults.integration-directory > section + section {margin-top:20px}
+#catalogResults.integration-directory h2 {margin:0 0 8px}
 .ext-name small {display:block;margin-top:3px;color:var(--text-3)}
 #catalogResults :is(.skill-cards,.integration-list) {grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr))}
 .skill-cards .ecard2 p {color:var(--text-2);font-size:12px;line-height:1.6;margin:8px 0 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
