@@ -3,7 +3,7 @@
 
   const DEFAULT_PALETTES = [
     { id: 'default-light', group: 'default', name: '默认浅色', short: '浅色', dark: false, prism: false, swatches: ['#F6F5F8', '#FFFFFF', '#6920DC'] },
-    { id: 'default-dark', group: 'default', name: '默认深色', short: '深色', dark: true, prism: false, swatches: ['#1F1F1F', '#1A1A1A', '#7B45E5'] },
+    { id: 'default-dark', group: 'default', name: '默认深色', short: '深色', dark: true, prism: false, swatches: ['#19191C', '#101013', '#7B45E5'] },
   ];
 
   const PRISM_PALETTES = [

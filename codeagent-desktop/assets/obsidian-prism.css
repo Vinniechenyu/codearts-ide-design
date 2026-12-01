@@ -121,10 +121,10 @@ html[data-theme="as2"][data-codearts-theme="light"] {
 
 html[data-theme="as2"][data-codearts-theme="dark"] {
   color-scheme: dark;
-  --md-surface-primary: #1a1a1a;
-  --md-surface-secondary: #202020;
-  --md-surface-card: #262626;
-  --md-accent-sidebar: #1F1F1F;
+  --md-surface-primary: #101013;
+  --md-surface-secondary: #151518;
+  --md-surface-card: #1c1c20;
+  --md-accent-sidebar: #19191c;
   --md-sidebar-hover: rgba(255, 255, 255, 0.10);
   --md-sidebar-active: rgba(255, 255, 255, 0.14);
   --md-text-primary: #e6e6e6;
@@ -218,7 +218,7 @@ html[data-theme="as2"][data-codearts-theme] body {
   font-family: var(--sans);
 }
 html[data-mode="dark"] .stage {
-  --stage-background: #1a1a1a;
+  --stage-background: var(--md-surface-primary, #1a1a1a);
   --stage-border-opacity: 70%;
 }
 html[data-theme="as2"][data-codearts-theme] .stage {

@@ -1946,8 +1946,8 @@ html:is([data-codearts-theme="dark"],[data-prism-mode="dark"]) :is(.tw-deliv-dif
   background: var(--tw-hover);
 }
 .tw-tr-row.on {
-  background: var(--tw-primary-soft);
-  border-color: var(--tw-primary-bd);
+  background: var(--op-active, var(--a-200));
+  border-color: var(--tw-bd);
   color: var(--tw-fg);
 }
 .tw-tr-badge {
@@ -2366,6 +2366,8 @@ html[data-mode="dark"] :is(.obs-kpi-card, .obs-chart-card, .obs-table-wrap) {
   border-bottom: 1px solid var(--tw-bd);
   background: var(--tw-card);
 }
+.obs-drill-head h1 { font-size: 14px; line-height: 20px; }
+.obs-drill-head > :is(.obs-back, .t-12, .btn) { flex-shrink: 0; white-space: nowrap; }
 .obs-back {
   display: inline-flex;
   align-items: center;
