@@ -1,0 +1,62 @@
+const avatarColors=['#665276','#465d92','#796139','#935b41','#386a68','#4d6476'];
+function settingsAvatarColor() {
+  const color=localStorage.getItem('codeagent.avatarColor');
+  return avatarColors.includes(color)?color:avatarColors[0];
+}
+function openDesktopSettings(initial) {
+  const tabs=[['profile','个人资料','user'],['usage','订阅与用量','board'],['prefs','偏好设置','settings'],['keys','快捷键','term'],['archive','已归档','folder']];
+  const dialog=document.createElement('dialog');
+  dialog.className='desktop-settings';
+  dialog.setAttribute('aria-label','设置');
+  dialog.innerHTML=`<nav><h2>设置</h2><small>个人</small>${tabs.map(([id,label,icon])=>(id==='archive'?'<small>应用与数据</small>':'')+`<button data-tab="${id}">${ic(icon,16)}${label}</button>`).join('')}</nav><section></section><button class="settings-close" aria-label="关闭设置">${ic('x',18)}</button>`;
+  const panel=dialog.querySelector('section');
+  let current=initial;
+  function draw() {
+    dialog.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===current)));
+    let body='';
+    if(current==='profile') {
+      const color=localStorage.getItem('codeagent.avatarColor');
+      const emoji=localStorage.getItem('codeagent.avatarIcon')==='emoji';
+      body=`<p>头像与账号资料</p><div class="settings-row">${av('我','',38)}<b>Vinnie</b></div><h3>头像</h3><div class="settings-block"><div class="settings-pair"><b>背景色</b><button data-reset>恢复默认</button></div><div class="settings-colors">${avatarColors.map((c,i)=>`<button style="background:${c}" data-color="${c}" aria-label="${['紫色','靛蓝','琥珀','陶土','青绿','蓝灰'][i]}" aria-pressed="${color===c}"></button>`).join('')}</div><div class="settings-pair"><b>图标</b><label><input type="radio" name="avatar" value="initial" ${!emoji?'checked':''}> 用户名首字符</label><label><input type="radio" name="avatar" value="emoji" ${emoji?'checked':''}> Emoji</label></div></div>`;
+    } else if(current==='usage') {
+      body='<h3>本月任务额度</h3><div class="settings-block"><b>3.4k / 5.0k</b><progress value="3400" max="5000"></progress><p>编程任务 2.1k · 通用任务 1.3k</p></div>';
+    } else if(current==='prefs') {
+      const themes=window.obsidianPrism.palettes;
+      body=`<div class="settings-block"><label class="settings-pair">外观<select data-palette>${themes.map(p=>`<option value="${p.id}" ${window.obsidianPrism.getState().palette===p.id?'selected':''}>${p.name}</option>`).join('')}</select></label><label class="settings-pair">背景字符波纹<input type="checkbox" role="switch" data-glyph ${localStorage.getItem('codeagent.glyphs')!=='off'?'checked':''}></label></div>`;
+    } else if(current==='keys') {
+      body='<div class="settings-block"><div class="settings-pair">全局搜索<kbd>⌘ / Ctrl K</kbd></div><div class="settings-pair">关闭弹窗<kbd>Esc</kbd></div><div class="settings-pair">发送消息<kbd>Enter</kbd></div><div class="settings-pair">输入框换行<kbd>Shift Enter</kbd></div></div>';
+    } else {
+      const archived=DATA.tasks.filter(t=>t.railArchived&&!t.deleted);
+      body=archived.length?`<div class="settings-block">${archived.map(t=>`<div class="settings-pair">${esc(t.title)}<button data-restore="${t.id}">恢复</button></div>`).join('')}</div>`:'<p>暂无已归档任务</p>';
+    }
+    panel.innerHTML=`<h2>${tabs.find(t=>t[0]===current)[1]}</h2>${body}`;
+    panel.scrollTop=0;
+  }
+  dialog.onclick=event=>{
+    const b=event.target.closest('button');
+    if(!b)return;
+    if(b.matches('.settings-close')){dialog.close();return;}
+    if(b.dataset.tab)current=b.dataset.tab;
+    else if(b.dataset.color)localStorage.setItem('codeagent.avatarColor',b.dataset.color);
+    else if(b.hasAttribute('data-reset')){localStorage.removeItem('codeagent.avatarColor');localStorage.removeItem('codeagent.avatarIcon');}
+    else if(b.dataset.restore)T(b.dataset.restore).railArchived=false;
+    else return;
+    draw();
+  };
+  dialog.onchange=({target})=>{
+    if(target.matches('[data-palette]'))window.obsidianPrism.setPalette(target.value);
+    if(target.matches('[data-glyph]')){
+      localStorage.setItem('codeagent.glyphs',target.checked?'on':'off');
+      document.documentElement.toggleAttribute('data-glyphs-off',!target.checked);
+    }
+    if(target.name==='avatar'){
+      localStorage.setItem('codeagent.avatarIcon',target.value);
+      localStorage.setItem('codeagent.avatarColor',settingsAvatarColor());
+      draw();
+    }
+  };
+  dialog.addEventListener('close',()=>{dialog.remove();render();document.querySelector('[data-act=acct]')?.focus();},{once:true});
+  draw();
+  document.body.append(dialog);
+  dialog.showModal();
+}

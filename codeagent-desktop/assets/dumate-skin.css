@@ -57,7 +57,7 @@ html[data-theme="as2"][data-mode="dark"]{
 html[data-theme="as2"] body{background:var(--dm-shell)}
 html[data-theme="as2"] .titlebar{background:transparent}
 html[data-theme="as2"] .tb-space .t-13{color:var(--dm-ink);font-weight:600!important;letter-spacing:-.2px;font-size:14px}
-html[data-theme="as2"] .tb-search{background:var(--dm-panel);border:1px solid var(--dm-line);border-radius:10px;box-shadow:var(--dm-shadow-sm)}
+html[data-theme="as2"] .tb-search{background:color-mix(in srgb,var(--dm-panel) 35%,transparent);border:1px solid var(--dm-line);border-radius:10px;box-shadow:none}
 html[data-theme="as2"] .stage{
   background:var(--dm-panel);border:1px solid var(--dm-line);border-radius:16px;
   box-shadow:var(--dm-shadow-sm);overflow:hidden}
@@ -167,7 +167,7 @@ html[data-theme="as2"] .launch-idea em{margin:2px 6px 0;color:var(--dm-ink-3)}
 
 /* =========================================================== WORKBENCH */
 html[data-theme="as2"] .wb{gap:18px!important;padding:0 32px 36px!important}
-html[data-theme="as2"] .wb-hero{padding:40px 0 8px!important}
+html[data-theme="as2"] .wb-hero{padding:20px 0 8px!important}
 html[data-theme="as2"] .wb-hi{font-size:30px!important;font-weight:700!important;letter-spacing:-.6px;color:var(--dm-ink)}
 html[data-theme="as2"] .wb-sub{color:var(--dm-ink-2)}
 html[data-theme="as2"] .wb-sub b{color:var(--dm-brand)}

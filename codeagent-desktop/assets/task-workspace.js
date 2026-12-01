@@ -1,0 +1,2801 @@
+/* ==========================================================================
+   Single-Agent Task Detail & Unified Right Tool Panel
+   Matches reference screenshots (dynamic tool tabs, 1px unified divider,
+   3-segment context meter, split-view file explorer & code/preview viewer)
+   ========================================================================== */
+(function () {
+  const TW = {
+    lastTaskId: null,
+    openTools: ['summary'],  // Dynamic tabs opened in right panel; starts with only 任务摘要!
+    activeTool: 'summary',   // 'summary' | 'files' | 'browser' | 'terminal' | 'diff'
+    addMenuOpen: false,
+    // Context meter
+    ctxCompressed: {},
+    ctxSubTab: 'files',      // 'rules' | 'files' | 'other'
+    // Files split view
+    activeFilePath: null,
+    fileQuery: '',
+    fileTreeOpen: true,
+    fileFoldersClosed: {},   // { [dirName]: boolean }
+    filePreviewMode: false,  // false = source/code view, true = rendered markdown/table preview
+    fileReviewOpen: false,
+    reviewersOpen: false,
+    selectedLine: null,      // line number clicked for inline annotation
+    comments: {},
+    // Side chat tool
+    sideChats: {},           // { [taskId]: Array<{ role:'user'|'ai', text:string, ts:string }> }
+    // Observability trace tool (观测看板)
+    traceMode: 'turns',      // 'duration' | 'turns' | 'calls'
+    traceQuery: '',
+    traceSelectedId: null,
+    traceInspTab: 'summary', // 'summary' | 'preview' | 'raw'
+    traceInspOpen: true,
+    // Global Observability Dashboard (左侧导航 观测看板)
+    obsRange: '7d',          // '1d' | '7d' | '30d'
+    obsWs: 'all',            // 'all' | project.n
+    obsWsMenu: false,
+    obsTaskId: null,         // null = overview, string = drill-down into task execution detail
+    // Workflow step selection
+    wfStep: {},              // { [taskId]: stepId }
+    traceWfStep: {},         // { [taskId]: 'all' | stepId }
+    // Sites / Artifacts Hub (左侧导航 站点)
+    sitesTab: 'all',         // 'all' | 'site' | 'page' | 'slide' | 'data'
+    sitesView: 'grid',       // 'grid' | 'list'
+    sitesQuery: '',
+    sitesCreateMenu: false,
+    sitesPreviewId: null,
+    // Personal Agent (左侧导航 工作台下方)
+    paName: (typeof localStorage !== 'undefined' && localStorage.getItem('codeagent.pa.name')) || '个人助理',
+    paSideOpen: true,
+    paSideTab: 'desk',       // 'desk' | 'memory'
+    paRenameOpen: false,
+    paMsgs: [
+      { role: 'user', ts: '今天 09:42', text: '你能为我做什么' },
+      { role: 'ai', ts: '', text: '我基本能把「查、写、改、出」的事情都包下来：改代码修 bug、审 PR、查资料、做深度研究、写 PRD，也能生成 HTML 报告/站点、PPT 和文档，还能直接接 IM 助手、管理长期记忆以及设置定时任务。你也可以先给我起个名字，之后随时能改。' },
+      { role: 'ai', ts: '', text: '想直接开工的话，两个方向都行：帮你看一眼手头待确认的 2 条任务，或者直接把某个想法拆成独立会话去执行。你给个方向就行。' },
+    ],
+    paMemories: [
+      { id: 'm1', tag: '偏好', text: '任务详情页优先保持单 Agent 纯净对话流，不需要小队标签' },
+      { id: 'm2', tag: '工作流', text: '每周一 09:30 自动汇总 AI Agent 产品趋势周报并发送摘要' },
+      { id: 'm3', tag: '工程', text: '代码修改优先保持旧客户端接口向后兼容，附带单测回归证据' },
+    ],
+    // Workspace Detail enhancements
+    wsTaskFilter: 'all',     // 'all' | 'wait' | 'run' | 'done' | 'fail'
+    wsTaskQuery: '',
+    wsItemQuery: '',
+    wsArtFilter: 'all',      // 'all' | 'code' | 'doc'
+    wsRules: {},             // { [wsId]: string }
+    wsSkills: {},            // { [wsId]: { [skillId]: boolean } }
+    // Browser tool
+    brUrl: '',
+    brHistory: [],
+    brHistIdx: -1,
+    brAnnotOpen: false,
+    brMobile: false,
+    brNotes: [],
+    // Terminal tool
+    termLogs: {},            // { [taskId]: string[] }
+    // Diff tool
+    diffScope: 'round',      // 'round' | 'all' | 'unread' | 'read'
+    diffScopeMenu: false,
+    diffMoreMenu: false,
+    diffQuery: '',
+    diffActiveFile: null,
+    diffSplit: false,
+    diffWrap: false,
+    diffTreeOpen: true,
+    diffFoldersClosed: {},
+    diffHunkOpen: {},
+    diffCollapsed: {},
+    diffRead: {},
+    // Demo advance & live follow-ups
+    demoAdvanced: {},
+    followups: {},
+    savedRail: null,
+  };
+
+  const INLINE_ICONS = {
+    diff: (sz) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6"/><path d="M12 10v6"/><path d="M9 18h6"/></svg>`,
+    sideR: (sz) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M15 3v18"/></svg>`,
+    down: (sz) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`,
+    copy: (sz) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`,
+    eye: (sz) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>`,
+    msg: (sz) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`,
+    edit: (sz) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>`,
+    up: (sz) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>`,
+    downVote: (sz) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/></svg>`,
+    refresh: (sz) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>`,
+    trace: (sz) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 16v-4M12 16V8M16 16v-6"/></svg>`,
+  };
+  function twIc(name, sz = 14) {
+    return INLINE_ICONS[name] ? INLINE_ICONS[name](sz) : ic(name, sz);
+  }
+
+  const TOOL_META = {
+    summary: ['任务摘要', 'doc'],
+    files: ['文件', 'folder'],
+    browser: ['浏览器', 'globe'],
+    terminal: ['终端', 'term'],
+    diff: ['变更', 'diff'],
+    chat: ['侧边聊天', 'msg'],
+    trace: ['观测看板', 'trace'],
+  };
+  const TOOL_ORDER = ['summary', 'files', 'browser', 'terminal', 'diff', 'chat', 'trace'];
+
+  function getWorkspaceFiles(t) {
+    const list = [];
+    (t.arts || []).forEach((a) => {
+      if (/文件变更/.test(a.n)) return;
+      list.push({
+        path: a.n.includes('/') ? a.n : `docs/${a.n}`,
+        name: a.n.split('/').pop(),
+        kind: a.t || 'doc',
+        st: a.st || 'done',
+        content: a.prev || `# ${a.n}\n\n## 概要\n\n任务「${t.title}」生成的交付产物。\n\n- 当前状态：${a.st === 'verify' ? '待验证' : '已验证'}\n- 关联工作空间：${P(t.proj).label}`,
+      });
+    });
+    const codeSamples = [
+      {
+        path: 'src/task/list.ts',
+        name: 'list.ts',
+        kind: 'code',
+        st: 'done',
+        content: `export interface TaskItem {\n  id: string;\n  title: string;\n  status: 'run' | 'wait' | 'verify' | 'done';\n}\n\nexport function normalizeTaskList(items?: TaskItem[]): TaskItem[] {\n  if (!Array.isArray(items)) return [];\n  return items.filter(Boolean);\n}`,
+      },
+      {
+        path: 'src/task/resource.ts',
+        name: 'resource.ts',
+        kind: 'code',
+        st: 'done',
+        content: `export async function batchResourceStatus(ids: string[]) {\n  const res = await api.post('/resources/status', { ids });\n  return Object.fromEntries(res.items.map((x) => [x.id, x.state]));\n}\n\n// 旧客户端仍走单条接口，保持兼容\nexport const getResourceStatus = (id: string) => api.get(\`/resources/\${id}/status\`);`,
+      },
+      {
+        path: 'tests/task-list.spec.ts',
+        name: 'task-list.spec.ts',
+        kind: 'code',
+        st: 'done',
+        content: `import { normalizeTaskList } from '../src/task/list';\n\ndescribe('normalizeTaskList', () => {\n  it('handles undefined first-frame payload safely', () => {\n    expect(normalizeTaskList(undefined)).toEqual([]);\n  });\n});`,
+      },
+      {
+        path: 'docs/notes.md',
+        name: 'notes.md',
+        kind: 'doc',
+        st: 'verify',
+        content: `# ${t.title}\n\n## 核心结论\n\n${t.now}\n\n## 验收要点\n- 结果完整、来源可追溯\n- 首屏与异常边界均已覆盖`,
+      },
+    ];
+    codeSamples.forEach((f) => {
+      if (!list.some((x) => x.path === f.path)) list.push(f);
+    });
+    return list;
+  }
+
+  function fileTypeBadge(path) {
+    const ext = (path.split('.').pop() || '').toLowerCase();
+    if (ext === 'ts' || ext === 'tsx') return '<i class="tw-fbadge ts">TS</i>';
+    if (ext === 'js' || ext === 'jsx') return '<i class="tw-fbadge js">JS</i>';
+    if (ext === 'md' || ext === 'mdx') return '<i class="tw-fbadge md">M↓</i>';
+    if (ext === 'json') return '<i class="tw-fbadge json">{}</i>';
+    return '<i class="tw-fbadge doc">F</i>';
+  }
+
+  function getDiffFiles(t) {
+    const files = getWorkspaceFiles(t);
+    const docFile = files.find((f) => f.path.endsWith('.md')) || { path: 'docs/notes.md', name: 'notes.md' };
+    return [
+      {
+        path: 'src/task/list.ts',
+        name: 'list.ts',
+        add: 4,
+        del: 3,
+        hiddenCtx: 2,
+        ctxLines: [
+          [1, "import { batchResourceStatus } from './resource';"],
+          [2, "import type { Page } from './types';"],
+        ],
+        lines: [
+          ['ctx', 3, 'export async function listTasks(page: Page) {'],
+          ['del', 4, '  for (const task of page.items) {'],
+          ['del', 5, '    task.resource = await getResourceStatus(task.id)'],
+          ['del', 6, '  }'],
+          ['add', 4, '  const ids = page.items.map(t => t.id)'],
+          ['add', 5, '  // 20 次串行请求 → 1 次批量请求'],
+          ['add', 6, '  const status = await batchResourceStatus(ids)'],
+          ['add', 7, '  page.items.forEach(t => (t.resource = status[t.id]))'],
+          ['ctx', 8, '  return page'],
+          ['ctx', 9, '}'],
+        ],
+      },
+      {
+        path: 'src/task/resource.ts',
+        name: 'resource.ts',
+        add: 7,
+        del: 0,
+        hiddenCtx: 0,
+        lines: [
+          ['add', 1, 'export async function batchResourceStatus(ids: string[]) {'],
+          ['add', 2, '  const res = await api.post("/resource/status:batch", { ids })'],
+          ['add', 3, '  return Object.fromEntries(res.items.map(i => [i.id, i.status]))'],
+          ['add', 4, '}'],
+          ['add', 5, ''],
+          ['add', 6, '// 旧客户端仍走单条接口，保持兼容'],
+          ['add', 7, 'export const getResourceStatus = (id: string) => api.get(`/resource/${id}`)'],
+        ],
+      },
+      {
+        path: 'tests/task-list.spec.ts',
+        name: 'task-list.spec.ts',
+        add: 7,
+        del: 0,
+        hiddenCtx: 0,
+        lines: [
+          ['add', 1, 'describe("listTasks", () => {'],
+          ['add', 2, '  it("翻页只发起 1 次资源状态请求", async () => {'],
+          ['add', 3, '    const spy = jest.spyOn(api, "post")'],
+          ['add', 4, '    await listTasks(makePage(20))'],
+          ['add', 5, '    expect(spy).toHaveBeenCalledTimes(1)'],
+          ['add', 6, '  })'],
+          ['add', 7, '})'],
+        ],
+      },
+      {
+        path: docFile.path,
+        name: docFile.name,
+        add: 3,
+        del: 1,
+        hiddenCtx: 0,
+        lines: [
+          ['ctx', 1, `# ${t.title}`],
+          ['del', 2, '- 原因：待排查'],
+          ['add', 2, '- 原因：每条任务单独请求资源状态，翻页触发 20 次请求'],
+          ['add', 3, '- 修复：改为批量接口，保留旧客户端兼容行为'],
+          ['add', 4, '- 验证：回归 32 / 32 通过'],
+        ],
+      },
+    ];
+  }
+
+  function ensureTaskSync(t) {
+    if (TW.lastTaskId !== t.id) {
+      TW.lastTaskId = t.id;
+      S.messageDraft = '';
+      TW.openTools = ['summary'];
+      TW.activeTool = 'summary';
+      TW.addMenuOpen = false;
+      TW.activeFilePath = null;
+      TW.fileReviewOpen = false;
+    }
+  }
+
+  function restoreRailIfSaved() {
+    if (TW.savedRail !== null) {
+      S.railOpen = TW.savedRail;
+      TW.savedRail = null;
+    }
+  }
+
+  function openTool(id) {
+    if (!TW.openTools.includes(id)) TW.openTools.push(id);
+    TW.activeTool = id;
+    TW.addMenuOpen = false;
+    if ((id === 'files' || id === 'diff' || id === 'trace') && S.domRW < 560) S.domRW = 600;
+    // Auto-collapse left sidebar on narrow viewports when opening split tool views
+    if ((id === 'files' || id === 'diff' || id === 'trace') && window.innerWidth < 1380) {
+      if (TW.savedRail === null && S.railOpen) {
+        TW.savedRail = true;
+        S.railOpen = false;
+      }
+    } else if (id === 'summary') {
+      restoreRailIfSaved();
+    }
+    S.rOpen = true;
+  }
+
+  function openFileInTool(t, filePath) {
+    const files = getWorkspaceFiles(t);
+    const target = files.find((f) => f.path === filePath || f.name === filePath) || files[0];
+    TW.activeFilePath = target.path;
+    TW.filePreviewMode = target.path.endsWith('.md') || target.path.endsWith('.csv');
+    openTool('files');
+  }
+
+  function highlightCodeLine(raw) {
+    const line = String(raw || '');
+    if (/^\s*\/\//.test(line)) return `<span class="tw-syn-cm">${esc(line)}</span>`;
+    let out = esc(line);
+    out = out.replace(/(&#39;[^&#]*&#39;|&quot;[^&]*&quot;|`[^`]*`)/g, '<span class="tw-syn-str">$1</span>');
+    out = out.replace(/\b(export|import|from|async|await|function|const|let|var|return|if|else|interface|type|describe|it|expect)\b/g, '<span class="tw-syn-kw">$1</span>');
+    out = out.replace(/\b(\d+)\b/g, '<span class="tw-syn-num">$1</span>');
+    return out;
+  }
+
+  function copyText(text, msg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).catch(() => {});
+    }
+    toast(msg);
+  }
+
+  function renderMarkdownPreview(text, name) {
+    const raw = String(text || '');
+    if (name.endsWith('.csv')) {
+      const rows = raw.trim().split('\n').map((r) => r.split(','));
+      return `<table style="width:100%;border-collapse:collapse;font-size:12px">
+        ${rows.map((cols, ri) => `<tr>${cols.map((c) => `<${ri === 0 ? 'th' : 'td'} style="text-align:left;padding:7px 9px;border-bottom:1px solid var(--tw-bd);color:${ri === 0 ? 'var(--tw-fg)' : 'var(--tw-fg-2)'}">${esc(c)}</${ri === 0 ? 'th' : 'td'}>`).join('')}</tr>`).join('')}
+      </table>`;
+    }
+    return `<div class="tw-md">${raw
+      .split('\n')
+      .map((line) => {
+        if (line.startsWith('## ')) return `<h2>${esc(line.slice(3))}</h2>`;
+        if (line.startsWith('# ')) return `<h1>${esc(line.slice(2))}</h1>`;
+        if (line.startsWith('- ')) return `<li>${esc(line.slice(2))}</li>`;
+        return line.trim() ? `<p>${esc(line)}</p>` : '';
+      })
+      .join('')}</div>`;
+  }
+
+  /* ---------------------- Center Stream (Reference Timeline) ---------------------- */
+  function renderUnifiedStream(t) {
+    const arts = t.arts || [];
+    const diffs = getDiffFiles(t);
+    const files = getWorkspaceFiles(t);
+    const stages = t.stages || [];
+    const decided = DATA.rt.decided[t.id];
+    const isRunning = t.st === 'run';
+    const isPendingDecision = Boolean(t.intervene && decided === undefined);
+    const showDelivery = !isPendingDecision && (arts.length > 0 || isRunning || t.st === 'done' || t.st === 'verify');
+
+    const flowPre = (FLOW[t.id] && Array.isArray(FLOW[t.id].pre)) ? FLOW[t.id].pre : [];
+    const renderFlowItems = (items) =>
+      items.map((blk, bi) => {
+        if (!Array.isArray(blk)) return '';
+        const kind = blk[0];
+        if (kind === 'say') {
+          return `<p class="tw-prose">${esc(blk[1])}</p>`;
+        }
+        if (kind === 'think') {
+          return `<div class="tw-tool-step"><span class="tw-tool-step-ico">${ic('check', 12)}</span><div><b>已思考</b> <span class="ter">· ${esc(blk[1])}</span></div></div>`;
+        }
+        if (kind === 'sub') {
+          const isSubRun = blk[3] === 'run';
+          return `<div class="tw-tool-step"><span class="tw-tool-step-ico ${isSubRun ? 'run' : ''}">${ic(isSubRun ? 'clock' : 'check', 12)}</span><div><b>${esc(blk[1])}</b> <span class="ter">· ${esc(blk[2])}${blk[4] ? ' · ' + esc(blk[4]) : ''}</span></div></div>`;
+        }
+        if (kind === 'tools' && Array.isArray(blk[2])) {
+          const isOpen = bi >= items.length - 2 || isRunning;
+          return `<details class="tw-tool-group" ${isOpen ? 'open' : ''}>
+            <summary>${ic('chevd', 11)}<span>${esc(blk[1] || `执行工具 ${blk[2].length} 次`)}</span></summary>
+            <div class="tw-tool-steps">
+              ${blk[2].map(([act, detail]) => {
+                const isFileAct = /读取文件|写入文件|编辑文件|新建文件/.test(String(act));
+                const fileName = isFileAct && detail ? String(detail).split('·')[0].trim() : '';
+                return `<div class="tw-tool-step">
+                  <span class="tw-tool-step-ico">${ic('check', 12)}</span>
+                  <div>
+                    <b>${esc(act)}</b>
+                    ${fileName
+                      ? ` <button type="button" class="tw-tool-chip" data-act="twOpenFile" data-v="${esc(fileName)}">${esc(detail)}</button>`
+                      : detail ? ` <span class="ter">· ${esc(detail)}</span>` : ''}
+                  </div>
+                </div>`;
+              }).join('')}
+            </div>
+          </details>`;
+        }
+        return '';
+      }).join('');
+
+    const fallbackFlow = [
+      ['think', '需要读取授权资料，先确认输入范围与依赖。'],
+      ['say', `我先核对「${t.title}」的目标与可用资料，再按计划逐步执行。`],
+      ['tools', `执行工具 ${Math.max(2, stages.length)} 次`, [
+        ['读取文件', files[0]?.path || 'src/task/list.ts'],
+        ['调用工具', t.kind === 'code' ? 'repo.search · 定位核心模块' : 'space.search · 检索上下文资料'],
+        ['已思考', '已抽取关键信息与影响面，准备输出结构化结果。'],
+      ]],
+      ['say', t.now || '已确认需要处理的要点，开始执行并汇总证据。'],
+    ];
+
+    const activeWf = t.workflow ? getActiveWfStep(t) : null;
+    if (activeWf && activeWf.st === 'pend') {
+      return `
+        <div class="tw-user-bubble">${esc(activeWf.prompt || t.title)}</div>
+        <div class="tw-wf-pend-card">
+          ${wfStatusIcon('pend')}
+          <div>
+            <b>${esc(activeWf.label)} · 待执行</b>
+            <p>${esc(activeWf.summary || '前置步骤完成后自动触发执行。')}</p>
+          </div>
+        </div>`;
+    }
+
+    const traceLabel = activeWf
+      ? `${activeWf.label} · 用时 ${activeWf.dur || '4.2s'}`
+      : isRunning
+      ? '处理中 · 已用时 4m 18s'
+      : `已处理 ${t.kind === 'code' ? '6m 42s' : '3m 15s'}`;
+
+    const wfFlow = activeWf ? [
+      ['think', `当前执行 Workflow 步骤「${activeWf.label}」，先核对输入上下文与依赖。`],
+      ['say', `我先核对「${t.title}」的目标与可用资料，按步骤 ${activeWf.id} 推进执行。`],
+      ['tools', '执行工具 3 次', [
+        ['读取文件', 'task-spec.md'],
+        ['调用工具', activeWf.id === '1.1' ? 'space.search · 检索话题讨论' : 'doc.extract · 抽取结构化 Spec 草稿'],
+        ['已思考', activeWf.summary || '已确认需要处理的要点，开始执行并汇总证据。'],
+      ]],
+      ['say', activeWf.summary || t.now],
+    ] : null;
+
+    return `
+      <div class="tw-user-bubble">${esc(activeWf ? (activeWf.prompt || t.title) : t.title)}</div>
+
+      <details class="tw-exec-root" open>
+        <summary>
+          <span>${traceLabel}</span>
+          ${ic('chevd', 12)}
+        </summary>
+        <div class="tw-exec-body">
+          ${renderFlowItems(wfFlow || (flowPre.length ? flowPre : fallbackFlow))}
+        </div>
+      </details>
+
+      ${isPendingDecision ? `
+        <div class="tw-decision">
+          <div class="tw-decision-head">
+            <span class="chip wait"><i class="d"></i>需要确认</span>
+            <span>3 分钟前 · 等待你拍板后继续</span>
+          </div>
+          <h3>${esc(t.intervene.q)}</h3>
+          <p class="tw-decision-why">${esc(t.intervene.why)}</p>
+          ${t.intervene.scope ? `<div class="tw-decision-scope">${esc(t.intervene.scope)}</div>` : ''}
+          <div class="tw-decision-opts">
+            ${t.intervene.opts.map(([title, desc], oi) => `
+              <button type="button" class="tw-opt-btn" data-act="twDecide" data-v="${oi}">
+                <span class="tw-opt-radio"></span>
+                <span class="tw-opt-copy">
+                  <b>${esc(title)}</b>
+                  <small>${esc(desc)}</small>
+                </span>
+              </button>`).join('')}
+          </div>
+        </div>` : ''}
+
+      ${t.st === 'fail' ? `
+        <div class="tw-fail-card">
+          <div class="tw-fail-copy">
+            <b>任务执行中断</b>
+            <p>${esc(t.now || '上游依赖或环境检查未通过，可一键重新发起执行。')}</p>
+          </div>
+          <button type="button" class="btn sm acc" data-act="twRetryTask">${twIc('refresh', 12)}重新发起</button>
+        </div>` : ''}
+
+      ${(TW.followups[t.id] || []).map((f) => `
+        <div class="tw-user-bubble">${esc(f.q)}</div>
+        ${f.pending
+          ? `<div class="tw-tool-step"><span class="tw-tool-step-ico run">${ic('clock', 12)}</span><div><b>正在处理追问…</b> <span class="ter">· 检索当前任务上下文</span></div></div>`
+          : `<details class="tw-tool-group" open>
+              <summary>${ic('chevd', 11)}<span>执行工具 1 次</span></summary>
+              <div class="tw-tool-steps">
+                <div class="tw-tool-step"><span class="tw-tool-step-ico">${ic('check', 12)}</span><div><b>${esc(f.tool)}</b> <span class="ter">· 已结合当前任务上下文完成补充</span></div></div>
+              </div>
+            </details>
+            <p class="tw-prose">${esc(f.reply)}</p>`}
+      `).join('')}
+
+      ${isRunning ? `
+        <div>
+          <button type="button" class="tw-demo-advance" data-act="twDemoAdvance">
+            ${ic('play', 12)}推进演示：返回结果
+          </button>
+        </div>` : ''}
+
+      ${showDelivery ? (() => {
+        const totalAdd = diffs.reduce((s, f) => s + f.add, 0);
+        const totalDel = diffs.reduce((s, f) => s + f.del, 0);
+        const realArts = arts.filter((a) => !/文件变更/.test(String(a.n || '')));
+        const shownArts = (realArts.length ? realArts : [
+          { n: 'analysis-report.md', t: 'doc', m: ['分析报告', 'V1'] },
+          { n: 'evidence.csv', t: 'data', m: ['证据明细', '24 条'] },
+        ]).slice(0, 2);
+        return `<div class="tw-deliv-wrap">
+          <div class="tw-deliv-label">产物汇总：</div>
+          <div class="tw-deliv-edits">
+            <div class="tw-deliv-edits-h">
+              <span class="tw-deliv-edit-ico">${twIc('edit', 15)}</span>
+              <div class="tw-deliv-edit-title">
+                <b>已编辑 ${diffs.length} 个文件</b>
+                <span class="tw-deliv-edit-stats">
+                  <span class="tw-diff-stat-add">+${totalAdd}</span>
+                  ${totalDel ? `<span class="tw-diff-stat-del">−${totalDel}</span>` : ''}
+                </span>
+              </div>
+              <button type="button" class="tw-deliv-diff-btn" data-act="twOpenTool" data-v="diff">查看变更</button>
+            </div>
+            <div class="tw-deliv-edit-list">
+              ${diffs.map((f) => `
+                <button type="button" class="tw-deliv-edit-row" data-act="twOpenFile" data-v="${esc(f.path)}">
+                  <span>${esc(f.path)}</span>
+                  <span class="tw-deliv-edit-stats">
+                    <span class="tw-diff-stat-add">+${f.add}</span>
+                    ${f.del ? `<span class="tw-diff-stat-del">−${f.del}</span>` : ''}
+                  </span>
+                </button>`).join('')}
+            </div>
+          </div>
+
+          ${shownArts.map((a) => {
+            const cls = a.t === 'data' || String(a.n).endsWith('.csv') ? 'data' : a.t === 'code' ? 'code' : 'doc';
+            const ico = cls === 'data' ? 'board' : cls === 'code' ? 'code' : 'doc';
+            const sub = (a.m && a.m.length) ? a.m.join(' · ') : (cls === 'data' ? '数据明细' : '文档产物 · V1');
+            return `<button type="button" class="tw-deliv-art-card" data-act="twOpenFile" data-v="${esc(a.n)}">
+              <span class="tw-deliv-art-badge ${cls}">${ic(ico, 16)}</span>
+              <span class="tw-deliv-art-copy">
+                <b>${esc(a.n)}</b>
+                <small>${esc(sub)}</small>
+              </span>
+            </button>`;
+          }).join('')}
+
+          <button type="button" class="tw-deliv-more" data-act="twOpenTool" data-v="files">
+            <span>查看更多产物 ${files.length}</span>${ic('chev', 12)}
+          </button>
+
+          <div class="tw-deliv-foot">
+            <button type="button" data-act="toast" data-v="已收到正面反馈" title="赞">${twIc('up', 13)}</button>
+            <button type="button" data-act="toast" data-v="已收到反馈，将持续优化" title="踩">${twIc('downVote', 13)}</button>
+            <button type="button" data-act="toast" data-v="已复制产物汇总" title="复制">${twIc('copy', 13)}</button>
+            <button type="button" data-act="toast" data-v="已重新生成产物汇总" title="重试">${twIc('refresh', 13)}</button>
+            <span>2026-10-27 21:10:00</span>
+          </div>
+        </div>`;
+      })() : ''}`;
+  }
+
+  /* ---------------------- Right Panel: 任务摘要 ---------------------- */
+  function renderToolSummary(t) {
+    const files = getWorkspaceFiles(t);
+    const arts = t.arts || [];
+    const stages = t.stages || [];
+    const doneCnt = stages.filter((s) => s[0] === 'done').length;
+    const compressed = !!TW.ctxCompressed[t.id];
+    const pct = compressed ? 18 : 34;
+    const segRules = compressed ? 5 : 8;
+    const segFiles = compressed ? 9 : 19;
+    const segOther = compressed ? 4 : 7;
+
+    const ctxList =
+      TW.ctxSubTab === 'rules'
+        ? [{ path: 'CLAUDE.md', label: 'CLAUDE.md', meta: '工作区规约' }, { path: 'DESIGN.md', label: 'DESIGN.md', meta: '客户端规范' }]
+        : TW.ctxSubTab === 'files'
+          ? files.slice(0, 3).map((f) => ({ path: f.path, label: f.path, meta: '' }))
+          : [{ path: '', label: '系统指令与工具定义', meta: '14.2k Token' }, { path: '', label: '后台检索索引', meta: '4.6k Token' }];
+
+    return `<div class="tw-sum-wrap">
+      <div>
+        <div class="tw-sum-title-row">
+          <h2 class="tw-sum-title">${esc(t.title)}</h2>
+          ${chip(t.st)}
+        </div>
+        <dl class="tw-kv">
+          <dt>负责</dt><dd>Vinnie · ${t.kind === 'code' ? 'CodeAgent' : 'OfficeACE'}</dd>
+          <dt>触发</dt><dd>${esc(t.trigger || '临时触发 · Vinnie')}</dd>
+          <dt>来源</dt><dd>${esc(P(t.proj).label)} / 我的任务 · ${esc(P(t.proj).env || '本地')}</dd>
+          <dt>验收</dt><dd>结果完整、来源可追溯，按当前目标版本确认。</dd>
+        </dl>
+      </div>
+
+      <div class="tw-sec-block">
+        <div class="tw-sec-head"><span>进展</span><small>${doneCnt} / ${stages.length}</small></div>
+        <ol class="tw-steps">
+          ${stages.map(([st, name, desc]) => `
+            <li class="${st}">
+              <span class="tw-step-ico">${ic(st === 'done' ? 'check' : st === 'run' ? 'clock' : 'more', 14)}</span>
+              <details>
+                <summary>
+                  <span>${esc(name)}</span>
+                  ${st === 'run' ? '<span class="tw-step-pct">90%</span>' : ''}
+                </summary>
+                <p>${esc(desc)}</p>
+              </details>
+            </li>`).join('')}
+        </ol>
+      </div>
+
+      <div class="tw-sec-block">
+        <div class="tw-sec-head"><span>任务产物</span><small>${arts.length}</small></div>
+        ${arts.length
+          ? `<div>${arts.map((a) => `
+              <button type="button" class="tw-file-row" data-act="twOpenFile" data-v="${esc(a.n)}">
+                ${ic(a.t === 'code' ? 'code' : a.t === 'data' ? 'board' : 'doc', 14)}
+                <span>${esc(a.n)}</span>
+                <small>${a.st === 'verify' ? '待验证' : '已验证'}</small>
+              </button>`).join('')}</div>`
+          : `<div class="tw-art-empty">${ic('doc', 24)}<span>执行完成后，产物会出现在这里</span></div>`}
+      </div>
+
+      <div class="tw-sec-block">
+        <div class="tw-sec-head">
+          <span>上下文</span>
+          <div style="flex:1"></div>
+          <button type="button" class="tw-pill-btn ${compressed ? 'on' : ''}" data-act="twCompressCtx" ${compressed ? 'disabled' : ''}>
+            ${compressed ? '已压缩' : '压缩'}
+          </button>
+        </div>
+        <div class="tw-ctx-meter-row">
+          <div class="tw-ctx-track" title="上下文窗口 200k Token">
+            <span class="tw-ctx-seg-rules" style="width:${segRules}%"></span>
+            <span class="tw-ctx-seg-files" style="width:${segFiles}%"></span>
+            <span class="tw-ctx-seg-other" style="width:${segOther}%"></span>
+          </div>
+          <span class="tw-ctx-pct">${pct}%</span>
+        </div>
+        <div class="tw-ctx-tabs">
+          <button type="button" class="${TW.ctxSubTab === 'rules' ? 'on' : ''}" data-act="twCtxTab" data-v="rules"><i class="tw-ctx-dot" style="background:var(--tw-primary)"></i>规则</button>
+          <button type="button" class="${TW.ctxSubTab === 'files' ? 'on' : ''}" data-act="twCtxTab" data-v="files"><i class="tw-ctx-dot" style="background:color-mix(in srgb,var(--tw-primary) 42%,var(--tw-fg-3))"></i>文件</button>
+          <button type="button" class="${TW.ctxSubTab === 'other' ? 'on' : ''}" data-act="twCtxTab" data-v="other"><i class="tw-ctx-dot" style="background:var(--tw-fg-3)"></i>其他</button>
+        </div>
+        <div>
+          ${ctxList.map((item) => item.path
+            ? `<button type="button" class="tw-file-row" data-act="twOpenFile" data-v="${esc(item.path)}">${ic('doc', 13)}<span>${esc(item.label)}</span>${item.meta ? `<small>${esc(item.meta)}</small>` : ''}</button>`
+            : `<div class="tw-file-row" style="cursor:default">${ic('info', 13)}<span>${esc(item.label)}</span><small>${esc(item.meta)}</small></div>`).join('')}
+        </div>
+      </div>
+    </div>`;
+  }
+
+  /* ---------------------- Right Panel: 文件 (Full-Width Bar + Tree) ---------------------- */
+  function renderToolFiles(t) {
+    const files = getWorkspaceFiles(t);
+    const active = files.find((f) => f.path === TW.activeFilePath) || files[0];
+    TW.activeFilePath = active.path;
+    const q = TW.fileQuery.trim().toLowerCase();
+    const filtered = files.filter((f) => !q || f.path.toLowerCase().includes(q));
+    const wsLabel = P(t.proj).label;
+    const parts = [wsLabel, ...active.path.split('/')];
+    const lines = String(active.content || '').split('\n');
+    const cmtKey = `${t.id}:${active.path}`;
+    const cmts = TW.comments[cmtKey] || [
+      { who: '林知夏', time: '5 分钟前', text: '建议核对边界空态与兼容性注释。' },
+    ];
+
+    // Group filtered files by top-level directory for hierarchical tree
+    const dirMap = new Map();
+    filtered.forEach((f) => {
+      const segs = f.path.split('/');
+      const dir = segs.length > 1 ? segs.slice(0, -1).join('/') : '';
+      if (!dirMap.has(dir)) dirMap.set(dir, []);
+      dirMap.get(dir).push(f);
+    });
+    const treeHtml = [...dirMap.entries()].map(([dir, items]) => {
+      if (!dir) {
+        return items.map((f) => `
+          <button type="button" class="tw-tree-item ${f.path === active.path ? 'on' : ''}" data-act="twOpenFile" data-v="${esc(f.path)}">
+            ${ic(f.kind === 'code' ? 'code' : 'doc', 13)}
+            <span>${esc(f.name)}</span>
+          </button>`).join('');
+      }
+      const closed = !q && !!TW.fileFoldersClosed[dir];
+      return `<div class="tw-tree-group">
+        <button type="button" class="tw-tree-dir ${closed ? 'closed' : ''}" data-act="twToggleFolder" data-v="${esc(dir)}" aria-expanded="${!closed}">
+          ${ic(closed ? 'chev' : 'chevd', 11)}
+          <span>${esc(dir)}</span>
+        </button>
+        ${closed ? '' : `<div class="tw-tree-children">${items.map((f) => `
+          <button type="button" class="tw-tree-item ${f.path === active.path ? 'on' : ''}" data-act="twOpenFile" data-v="${esc(f.path)}">
+            ${ic(f.kind === 'code' ? 'code' : 'doc', 13)}
+            <span>${esc(f.name)}</span>
+          </button>`).join('')}</div>`}
+      </div>`;
+    }).join('') || '<div class="t-11 ter" style="padding:12px 6px">没有匹配文件</div>';
+
+    return `<div class="tw-files-wrap">
+      <div class="tw-file-toolbar">
+        <div class="tw-breadcrumb-pill" title="${esc(parts.join(' / '))}">
+          ${parts.map((p, i) => (i === parts.length - 1 ? `<b>${esc(p)}</b>` : `<span>${esc(p)}</span><span class="tw-bc-slash">/</span>`)).join('')}
+        </div>
+        <div class="tw-file-actions">
+          <button type="button" class="tw-pill-btn" data-act="twOpenTool" data-v="diff" title="查看代码变更">${twIc('diff', 12)}显示更改</button>
+          <button type="button" class="tw-icon-btn" data-act="twCopyFile" title="复制文件内容">${twIc('copy', 14)}</button>
+          <button type="button" class="tw-icon-btn ${TW.filePreviewMode ? 'on' : ''}" data-act="twFilePreview" title="${TW.filePreviewMode ? '查看源代码' : '预览文件'}">${twIc('eye', 14)}</button>
+          <button type="button" class="tw-icon-btn ${TW.fileReviewOpen ? 'on' : ''}" data-act="twFileReview" title="批注检视">${twIc('msg', 14)}</button>
+          <button type="button" class="tw-icon-btn ${TW.fileTreeOpen ? 'on' : ''}" data-act="twFileTree" title="${TW.fileTreeOpen ? '收起文件树' : '展开文件树'}">${twIc('sideR', 14)}</button>
+        </div>
+      </div>
+
+      <div class="tw-files-split">
+        <div class="tw-files-main">
+          <div class="tw-files-body">
+            ${TW.filePreviewMode
+              ? renderMarkdownPreview(active.content, active.name)
+              : `<div class="tw-src">${lines.map((ln, i) => {
+                  const lnNo = i + 1;
+                  const isHl = TW.selectedLine === lnNo;
+                  return `<div class="tw-src-line ${isHl ? 'hl' : ''}"><button type="button" class="tw-src-ln" data-act="twSelectLine" data-v="${lnNo}" title="点击第 ${lnNo} 行发起行内批注">${lnNo}</button><span class="tw-src-code">${highlightCodeLine(ln)}</span></div>`;
+                }).join('')}</div>`}
+          </div>
+        </div>
+
+        ${TW.fileReviewOpen ? `<aside class="tw-review-pane">
+          <div class="tw-review-head">
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <b>批注检视</b>
+              <span class="chip wait"><i class="d"></i>检视中（1/3）</span>
+            </div>
+            <button type="button" class="tw-pill-btn" data-act="twReviewers" style="justify-content:space-between;width:100%">
+              <span>检视人（1/3）</span><span>${TW.reviewersOpen ? '收起' : '展开'}</span>
+            </button>
+            ${TW.reviewersOpen ? `<div style="display:flex;flex-direction:column;gap:4px;font-size:11px;padding-top:4px">
+              <div style="display:flex;justify-content:space-between"><span>Vinnie</span><span style="color:var(--tw-ok)">已检视</span></div>
+              <div style="display:flex;justify-content:space-between"><span>林知夏</span><span style="color:var(--tw-warn)">检视中</span></div>
+            </div>` : ''}
+          </div>
+          <div class="tw-review-list">
+            ${cmts.map((c) => `<div class="tw-cmt"><div style="display:flex;justify-content:space-between"><span>${c.line ? `<i class="tw-cmt-line">L${c.line}</i>` : ''}<b>${esc(c.who)}</b></span><span class="t-11 ter">${esc(c.time)}</span></div><p>${esc(c.text)}</p></div>`).join('')}
+          </div>
+          <div class="tw-review-foot">
+            ${TW.selectedLine ? `<div style="display:flex;align-items:center;justify-content:space-between;font-size:11px"><span class="tw-cmt-line">针对第 ${TW.selectedLine} 行</span><button type="button" class="ter" data-act="twClearLine">清除</button></div>` : ''}
+            <textarea id="twCmtInput" placeholder="${TW.selectedLine ? `针对第 ${TW.selectedLine} 行输入批注意见…` : '输入批注意见，或点击左侧代码行号定位…'}"></textarea>
+            <div style="display:flex;gap:6px">
+              <button type="button" class="tw-pill-btn on" style="flex:1;justify-content:center" data-act="twAddCmt">提交</button>
+              <button type="button" class="tw-pill-btn" data-act="toast" data-v="已触发续聊">触发续聊</button>
+            </div>
+          </div>
+        </aside>` : ''}
+
+        ${TW.fileTreeOpen ? `<aside class="tw-files-tree">
+          <div class="tw-tree-search-row">
+            <div class="tw-search">
+              ${ic('search', 12)}
+              <input type="search" id="twFileSearch" placeholder="筛选文件…" value="${esc(TW.fileQuery)}">
+            </div>
+            <button type="button" class="tw-icon-btn" data-act="toast" data-v="已刷新工作空间文件树" title="刷新文件树">${twIc('refresh', 13)}</button>
+          </div>
+          <div class="tw-files-tree-list">${treeHtml}</div>
+        </aside>` : ''}
+      </div>
+    </div>`;
+  }
+
+  /* ---------------------- Right Panel: Browser / Terminal / Diff ---------------------- */
+  function renderToolBrowser() {
+    const canBack = TW.brHistIdx > 0;
+    const canFwd = TW.brHistIdx < TW.brHistory.length - 1;
+    return `<div class="tw-pane-pad">
+      <form class="tw-br-bar" id="twBrForm">
+        <button type="button" class="iconbtn" data-act="twBrBack" ${canBack ? '' : 'disabled'} title="返回">${ic('chev', 13)}</button>
+        <button type="button" class="iconbtn" data-act="twBrFwd" ${canFwd ? '' : 'disabled'} title="前进">${ic('chev', 13)}</button>
+        <button type="button" class="iconbtn" data-act="twBrReload" title="刷新">${twIc('refresh', 13)}</button>
+        <input class="tw-br-url" id="twBrInput" placeholder="输入网址，按 Enter 打开…" value="${esc(TW.brUrl)}">
+        <button type="button" class="tw-pill-btn ${TW.brMobile ? 'on' : ''}" data-act="twBrMobile" ${TW.brUrl ? '' : 'disabled'} title="切换桌面/移动端宽度">${TW.brMobile ? '移动 375' : '桌面'}</button>
+        <button type="button" class="tw-pill-btn ${TW.brAnnotOpen ? 'on' : ''}" data-act="twToggleAnnot" ${TW.brUrl ? '' : 'disabled'}>批注</button>
+        ${TW.brUrl ? `<a class="tw-icon-btn" href="${esc(TW.brUrl)}" target="_blank" rel="noopener" title="在浏览器中打开">${ic('ne', 13)}</a>` : ''}
+      </form>
+      ${TW.brUrl
+        ? `<iframe class="tw-br-frame ${TW.brMobile ? 'mobile' : ''}" src="${esc(TW.brUrl)}" sandbox="allow-scripts allow-same-origin"></iframe>`
+        : `<div class="tw-br-empty">
+            ${ic('globe', 24)}
+            <div>暂无浏览器预览</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+              <button type="button" class="tw-pill-btn" data-act="twBrGo" data-v="http://127.0.0.1:8123/">打开本地预览</button>
+              <button type="button" class="tw-pill-btn" data-act="twBrGo" data-v="https://example.com/">打开示例页</button>
+            </div>
+          </div>`}
+      ${TW.brAnnotOpen ? `
+        <div class="tw-annot-box">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <b>元素批注</b>
+            <button type="button" class="t-11 ter" data-act="twToggleAnnot">关闭批注</button>
+          </div>
+          ${TW.brNotes.map((n) => `<div class="tw-cmt"><b>Vinnie</b><p>${esc(n)}</p></div>`).join('')}
+          <div style="display:flex;gap:6px">
+            <input class="tw-br-url" id="twBrNoteInput" placeholder="输入批注意见…">
+            <button type="button" class="tw-pill-btn on" data-act="twBrAddNote">添加</button>
+          </div>
+        </div>` : ''}
+    </div>`;
+  }
+
+  function getTermLogs(t) {
+    if (!TW.termLogs[t.id]) {
+      const raw = (t.log && t.log.length)
+        ? t.log.map((item) => (typeof item === 'string' ? item : Array.isArray(item) ? item.join(' ') : String(item)))
+        : [
+            '$ git status --short',
+            ' M src/task/list.ts',
+            ' M src/task/resource.ts',
+            '$ pnpm test --run',
+            '✓ task-list.spec.ts (14 tests) 312ms',
+            '$ pnpm lint',
+            '✓ 0 errors, 0 warnings',
+          ];
+      TW.termLogs[t.id] = raw;
+    }
+    return TW.termLogs[t.id];
+  }
+
+  function renderToolTerminal(t) {
+    const logs = getTermLogs(t);
+    const wsPath = (P(t.proj).path || '~/workspace').replace(/^\/Users\/[^/]+/, '~');
+    return `<div class="tw-term-pane">
+      <div class="tw-term-head">
+        <span class="tw-term-shell">${ic('term', 12)}<span>zsh</span><i class="tw-term-path">${esc(wsPath)}</i></span>
+        <div style="flex:1"></div>
+        <button type="button" class="tw-pill-btn" data-act="twTermRun" data-v="pnpm test --run">${ic('play', 11)}重跑测试</button>
+        <button type="button" class="tw-pill-btn" data-act="twTermClear">清空</button>
+        <button type="button" class="tw-pill-btn" data-act="twTermCopy">复制</button>
+      </div>
+      <div class="tw-term-screen" onclick="const el=document.getElementById('twTermInput');if(el&&!window.getSelection().toString())el.focus()">
+        ${logs.map((line) => {
+          const text = String(line || '');
+          if (text.startsWith('$ ')) {
+            return `<div class="tw-term-line"><span class="tw-term-prompt">vinnie@codeagent %</span> <span class="tw-term-cmd">${esc(text.slice(2))}</span></div>`;
+          }
+          const cls = text.startsWith('✓') ? 'tw-term-ok' : text.startsWith('×') || /error|fail/i.test(text) ? 'tw-term-err' : 'tw-term-out';
+          return `<div class="tw-term-line ${cls}">${esc(text)}</div>`;
+        }).join('') || '<div class="tw-term-line tw-term-dim"># 终端已清空，可直接输入命令（git status / pnpm test / ls / clear）</div>'}
+        <form class="tw-term-input-row" id="twTermForm">
+          <span class="tw-term-prompt">vinnie@codeagent %</span>
+          <input id="twTermInput" autocomplete="off" spellcheck="false" placeholder="输入命令按 Enter 执行…">
+        </form>
+      </div>
+    </div>`;
+  }
+
+  function renderToolChat(t) {
+    const msgs = TW.sideChats[t.id] || [
+      {
+        role: 'ai',
+        ts: '刚刚',
+        text: `这里是「${t.title}」的侧边聊天，不会打断左侧主任务执行。你可以随时让我解释某段改动、排查边界风险或补充测试思路。`,
+      },
+    ];
+    const quicks = ['解释当前改动', '检查边界风险', '补充测试用例'];
+    return `<div class="tw-chat-pane">
+      <div class="tw-chat-head">
+        <span class="t-12" style="font-weight:500;color:var(--tw-fg)">侧边聊天</span>
+        <span class="t-11 ter">独立上下文 · 不打断主任务</span>
+        <div style="flex:1"></div>
+        <button type="button" class="tw-pill-btn" data-act="twClearSideChat">清空</button>
+      </div>
+      <div class="tw-chat-list scroll">
+        ${msgs.map((m) => `
+          <div class="tw-chat-msg ${m.role === 'user' ? 'me' : 'ai'}">
+            <div class="tw-chat-bubble">${esc(m.text)}</div>
+          </div>`).join('')}
+        <div class="tw-chat-quicks">
+          ${quicks.map((q) => `<button type="button" class="tw-pill-btn" data-act="twSideChatQuick" data-v="${esc(q)}">${esc(q)}</button>`).join('')}
+        </div>
+      </div>
+      <div class="tw-chat-foot">
+        <div class="tw-chat-box">
+          <textarea id="twSideChatInput" rows="2" placeholder="在侧边临时提问…（Enter 发送）"></textarea>
+          <button type="button" class="tw-composer-send" data-act="twSendSideChat" aria-label="发送">${ic('send', 13)}</button>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function renderToolDiff(t) {
+    const files = getDiffFiles(t);
+    const totalAdd = files.reduce((s, f) => s + f.add, 0);
+    const totalDel = files.reduce((s, f) => s + f.del, 0);
+    const q = TW.diffQuery.trim().toLowerCase();
+    const visibleFiles = files.filter((f) => {
+      if (TW.diffScope === 'unread' && TW.diffRead[f.path]) return false;
+      if (TW.diffScope === 'read' && !TW.diffRead[f.path]) return false;
+      return true;
+    });
+    const treeFiles = visibleFiles.filter((f) => !q || f.path.toLowerCase().includes(q));
+    const allCollapsed = visibleFiles.length > 0 && visibleFiles.every((f) => TW.diffCollapsed[f.path]);
+    const scopeLabels = { round: '本轮变更', all: '全部变更', unread: '未查看', read: '已查看' };
+    const activePath = TW.diffActiveFile || (visibleFiles[0] && visibleFiles[0].path);
+
+    // Group tree files by directory
+    const dirMap = new Map();
+    treeFiles.forEach((f) => {
+      const segs = f.path.split('/');
+      const dir = segs.length > 1 ? segs.slice(0, -1).join('/') : '';
+      if (!dirMap.has(dir)) dirMap.set(dir, []);
+      dirMap.get(dir).push(f);
+    });
+    const treeHtml = [...dirMap.entries()].map(([dir, items]) => {
+      const closed = !q && !!TW.diffFoldersClosed[dir];
+      const rows = items.map((f) => `
+        <button type="button" class="tw-dtree-item ${f.path === activePath ? 'on' : ''}" data-act="twDiffJumpFile" data-v="${esc(f.path)}">
+          ${fileTypeBadge(f.path)}
+          <span class="tw-dtree-name">${esc(f.name)}</span>
+          <span class="tw-dtree-stat"><i class="a">+${f.add}</i> <i class="d">−${f.del}</i></span>
+        </button>`).join('');
+      if (!dir) return rows;
+      return `<div class="tw-tree-group">
+        <button type="button" class="tw-tree-dir" data-act="twDiffToggleDir" data-v="${esc(dir)}" aria-expanded="${!closed}">
+          ${ic(closed ? 'chev' : 'chevd', 11)}
+          ${ic('folder', 12)}
+          <span>${esc(dir)}</span>
+        </button>
+        ${closed ? '' : `<div class="tw-tree-children">${rows}</div>`}
+      </div>`;
+    }).join('') || '<div class="t-11 ter" style="padding:10px 6px">无匹配文件</div>';
+
+    return `<div class="tw-diff-wrap">
+      <div class="tw-diff-toolbar">
+        <div class="tw-diff-scope-wrap">
+          <button type="button" class="tw-diff-scope-pill" data-act="twDiffScopeMenu">
+            <span>${scopeLabels[TW.diffScope] || '本轮变更'}</span>
+            ${ic('chevd', 11)}
+            <span class="tw-diff-stat-add">+${totalAdd}</span>
+            <span class="tw-diff-stat-del">−${totalDel}</span>
+          </button>
+          ${TW.diffScopeMenu ? `<div class="tw-menu tw-menu-left" data-stop>
+            ${Object.entries(scopeLabels).map(([k, lbl]) => `
+              <button type="button" class="${TW.diffScope === k ? 'on' : ''}" data-act="twDiffScope" data-v="${k}">
+                <span>${lbl}</span>
+              </button>`).join('')}
+          </div>` : ''}
+        </div>
+
+        <div class="tw-diff-right-tools">
+          <div class="tw-diff-toolgroup">
+            <div class="tw-diff-more-wrap">
+              <button type="button" class="tw-icon-btn" data-act="twDiffMoreMenu" title="更多变更操作">${ic('more', 14)}</button>
+              ${TW.diffMoreMenu ? `<div class="tw-menu" data-stop>
+                <button type="button" data-act="twDiffCopyPatch">${twIc('copy', 13)}<span>复制全部补丁</span></button>
+                <button type="button" data-act="twDiffMarkAllRead">${ic('check', 13)}<span>全部标为已查看</span></button>
+              </div>` : ''}
+            </div>
+            <button type="button" class="tw-icon-btn" data-act="toast" data-v="已刷新变更列表" title="刷新变更">${twIc('refresh', 13)}</button>
+            <button type="button" class="tw-icon-btn ${TW.diffWrap ? 'on' : ''}" data-act="twDiffWrap" title="${TW.diffWrap ? '取消自动换行' : '自动换行'}">${ic('list', 13)}</button>
+            <button type="button" class="tw-icon-btn" data-act="twDiffCollapseAll" title="${allCollapsed ? '展开全部文件' : '折叠全部文件'}">${ic(allCollapsed ? 'chevd' : 'chev', 13)}</button>
+            <button type="button" class="tw-icon-btn ${TW.diffSplit ? 'on' : ''}" data-act="twDiffSplit" title="${TW.diffSplit ? '切换为统一视图' : '切换为并排对比'}">${twIc('sideR', 13)}</button>
+          </div>
+          <button type="button" class="tw-icon-btn tw-diff-tree-btn ${TW.diffTreeOpen ? 'on' : ''}" data-act="twDiffTree" title="${TW.diffTreeOpen ? '收起已更改文件树' : '展开已更改文件树'}">${ic('folder', 14)}</button>
+        </div>
+      </div>
+
+      <div class="tw-diff-split-body">
+        <div class="tw-diff-stream scroll">
+          ${visibleFiles.map((f, idx) => {
+            const collapsed = !!TW.diffCollapsed[f.path];
+            const hunkOpen = !!TW.diffHunkOpen[f.path];
+            const read = !!TW.diffRead[f.path];
+            return `<section class="tw-diff-section ${f.path === activePath ? 'is-active' : ''}" id="tw-diff-sec-${idx}">
+              <div class="tw-diff-fh">
+                <button type="button" class="tw-diff-fh-title" data-act="twDiffToggleFile" data-v="${esc(f.path)}">
+                  ${ic(collapsed ? 'chev' : 'chevd', 11)}
+                  ${fileTypeBadge(f.path)}
+                  <span>${esc(f.path)}</span>
+                  ${read ? '<em class="tw-diff-read-tag">已看</em>' : ''}
+                </button>
+                <span class="tw-diff-stat-add">+${f.add}</span>
+                <span class="tw-diff-stat-del">−${f.del}</span>
+                <button type="button" class="tw-icon-btn" data-act="twOpenFile" data-v="${esc(f.path)}" title="在文件面板打开">${ic('doc', 13)}</button>
+                <button type="button" class="tw-icon-btn" data-act="twDiffCopyPath" data-v="${esc(f.path)}" title="复制文件路径">${twIc('copy', 13)}</button>
+              </div>
+              ${collapsed ? '' : `
+                ${f.hiddenCtx ? `<div class="tw-hunk-row">
+                  <button type="button" class="tw-hunk-toggle" data-act="twDiffHunk" data-v="${esc(f.path)}">
+                    ${ic(hunkOpen ? 'chevd' : 'chev', 11)}
+                    <span>${f.hiddenCtx} 行未修改</span>
+                  </button>
+                  <button type="button" class="tw-hunk-link" data-act="twDiffHunk" data-v="${esc(f.path)}">${hunkOpen ? '收起' : '展开'}</button>
+                </div>` : ''}
+                ${hunkOpen && f.ctxLines ? `<div class="tw-diff-code ${TW.diffWrap ? 'wrap' : ''}">
+                  ${f.ctxLines.map(([ln, code]) => `<div class="tw-diff-line ctx"><span class="tw-dl-no">${ln}</span><span class="tw-dl-sign"></span><span class="tw-dl-code">${highlightCodeLine(code)}</span></div>`).join('')}
+                </div>` : ''}
+                ${TW.diffSplit
+                  ? `<div class="tw-diff-split">
+                      <div class="tw-diff-code ${TW.diffWrap ? 'wrap' : ''}">${f.lines.filter((l) => l[0] !== 'add').map(([tp, ln, code]) => `<div class="tw-diff-line ${tp}"><span class="tw-dl-no">${ln}</span><span class="tw-dl-sign">${tp === 'del' ? '−' : ''}</span><span class="tw-dl-code">${highlightCodeLine(code)}</span></div>`).join('')}</div>
+                      <div class="tw-diff-code ${TW.diffWrap ? 'wrap' : ''}">${f.lines.filter((l) => l[0] !== 'del').map(([tp, ln, code]) => `<div class="tw-diff-line ${tp}"><span class="tw-dl-no">${ln}</span><span class="tw-dl-sign">${tp === 'add' ? '+' : ''}</span><span class="tw-dl-code">${highlightCodeLine(code)}</span></div>`).join('')}</div>
+                    </div>`
+                  : `<div class="tw-diff-code ${TW.diffWrap ? 'wrap' : ''}">
+                      ${f.lines.map(([tp, ln, code]) => `<div class="tw-diff-line ${tp}"><span class="tw-dl-no">${ln}</span><span class="tw-dl-sign">${tp === 'add' ? '+' : tp === 'del' ? '−' : ''}</span><span class="tw-dl-code">${highlightCodeLine(code)}</span></div>`).join('')}
+                    </div>`}`}
+            </section>`;
+          }).join('') || '<div class="t-12 ter" style="padding:28px;text-align:center">当前筛选下没有变更文件</div>'}
+        </div>
+
+        ${TW.diffTreeOpen ? `<aside class="tw-diff-tree-pane">
+          <div class="tw-search" style="height:28px;border-radius:999px;margin-bottom:8px">
+            ${ic('search', 12)}
+            <input type="search" id="twDiffSearch" placeholder="筛选文件…" value="${esc(TW.diffQuery)}">
+          </div>
+          <div class="tw-dtree-head">
+            <span>▾ 已更改的文件</span>
+            <b>${treeFiles.length}</b>
+          </div>
+          <div class="tw-files-tree-list">${treeHtml}</div>
+        </aside>` : ''}
+      </div>
+    </div>`;
+  }
+
+  /* ---------------------- Workflow Fixed Header ---------------------- */
+  function getWfAllSteps(t) {
+    if (!t.workflow) return [];
+    if (Array.isArray(t.workflow.stages)) {
+      return t.workflow.stages.flatMap((stg) => stg.steps || []);
+    }
+    return t.workflow.steps || [];
+  }
+
+  function getActiveWfStep(t) {
+    const steps = getWfAllSteps(t);
+    if (!steps.length) return null;
+    const saved = TW.wfStep[t.id];
+    const found = steps.find((s) => s.id === saved);
+    if (found) return found;
+    return steps.find((s) => s.st === 'wait' || s.st === 'run') || steps[0];
+  }
+
+  function wfStatusIcon(st) {
+    if (st === 'done') return '<i class="tw-wf-ic done">✓</i>';
+    if (st === 'wait') return '<i class="tw-wf-ic wait">−</i>';
+    if (st === 'run') return '<i class="tw-wf-ic run">●</i>';
+    return '<i class="tw-wf-ic pend"></i>';
+  }
+
+  function renderWorkflowHeader(t) {
+    const wf = t.workflow;
+    if (!wf) return '';
+    const allSteps = getWfAllSteps(t);
+    const active = getActiveWfStep(t);
+    const stages = Array.isArray(wf.stages) ? wf.stages : [{ id: 'stg-1', label: wf.group || 'Workflow', steps: allSteps }];
+
+    return `<div class="tw-wf-bar">
+      <div class="tw-wf-top">
+        <span class="tw-wf-title">${esc(t.title)}</span>
+        <div style="flex:1"></div>
+        <div class="tw-wf-dots" title="Workflow 步骤进度">
+          ${allSteps.map((s) => `<button type="button" class="tw-wf-dot ${s.st} ${active && active.id === s.id ? 'on' : ''}" data-act="twWfSelectStep" data-v="${esc(s.id)}" title="${esc(s.label)}"></button>`).join('')}
+        </div>
+      </div>
+      <div class="tw-wf-stages">
+        ${stages.map((stg, si) => `
+          ${si > 0 ? '<span class="tw-wf-stage-sep" aria-hidden="true">→</span>' : ''}
+          <div class="tw-wf-stage">
+            <div class="tw-wf-group">${esc(stg.label)}</div>
+            <div class="tw-wf-steps">
+              ${(stg.steps || []).map((s, i) => `
+                ${i > 0 ? '<span class="tw-wf-arrow" aria-hidden="true">→</span>' : ''}
+                <button type="button" class="tw-wf-node ${s.st} ${active && active.id === s.id ? 'on' : ''}" data-act="twWfSelectStep" data-v="${esc(s.id)}">
+                  ${wfStatusIcon(s.st)}
+                  <span class="tw-wf-node-lbl">${esc(s.label)}</span>
+                </button>`).join('')}
+            </div>
+          </div>`).join('')}
+      </div>
+    </div>`;
+  }
+
+  /* ---------------------- Right Panel: 观测看板 (Trace Trajectory) ---------------------- */
+  function getTraceSteps(t) {
+    const ws = P(t.proj).label;
+    const files = getWorkspaceFiles(t);
+    const f0 = files[0]?.path || 'src/task/list.ts';
+    const f1 = files[1]?.path || 'src/task/resource.ts';
+    if (t.workflow) {
+      const wfSteps = [
+        { id: 'w1', wfStep: '1.1', turn: 1, step: 1, role: 'user', lane: 'input', status: 'ok', dur: 0.1, tok: 118, reasonTok: 0, outTok: 118, ttft: '-', gen: '-', tps: '-', started: '14:05:01.020', text: '把 话题 讨论整理为目标、范围、约束和验收，经 Owner 确认后进入开发与测试。', thinking: '', tool: '', args: '', result: '' },
+        { id: 'w2', wfStep: '1.1', turn: 1, step: 2, role: 'assistant', lane: 'model', status: 'ok', dur: 1.9, tok: 860, reasonTok: 620, outTok: 240, ttft: '0.68 s', gen: '1.22 s', tps: '91.4 tok/s', started: '14:05:01.150', text: '先核对「SpecX: 从讨论到可确认的研发输入 · SpecX 交付」的目标与可用资料，读取话题讨论记录。', thinking: '需要读取话题讨论与 task-spec.md，先确认输入范围与依赖。', tool: 'read', args: '{"file_path": "task-spec.md"}', result: '' },
+        { id: 'w3', wfStep: '1.1', turn: 1, step: 3, role: 'tool', lane: 'tools', status: 'ok', dur: 0.24, tok: 0, reasonTok: 0, outTok: 0, ttft: '-', gen: '0.24 s', tps: '-', started: '14:05:03.080', text: '', tool: 'read', args: '{"file_path": "task-spec.md"}', result: '142 lines read · task-spec.md' },
+        { id: 'w4', wfStep: '1.1', turn: 1, step: 4, role: 'tool', lane: 'tools', status: 'ok', dur: 0.56, tok: 0, reasonTok: 0, outTok: 0, ttft: '-', gen: '0.56 s', tps: '-', started: '14:05:03.350', text: '', tool: 'space.search', args: '{"query": "SpecX 话题讨论"}', result: '24 threads matched · 6 key requirements extracted' },
+        { id: 'w5', wfStep: '1.2', turn: 2, step: 5, role: 'assistant', lane: 'model', status: 'ok', dur: 3.6, tok: 1480, reasonTok: 1020, outTok: 460, ttft: '1.05 s', gen: '2.55 s', tps: '94.2 tok/s', started: '14:05:04.010', text: '开始整理输入快照与 Spec 草稿，按目标、范围、非目标、约束与验收口径结构化输出。', thinking: '需要整理输入快照与 Spec 草稿，并校验是否存在未决边界。', tool: 'doc.extract', args: '{"source": "topic-24"}', result: '' },
+        { id: 'w6', wfStep: '1.2', turn: 2, step: 6, role: 'tool', lane: 'tools', status: 'ok', dur: 0.48, tok: 0, reasonTok: 0, outTok: 0, ttft: '-', gen: '0.48 s', tps: '-', started: '14:05:07.650', text: '', tool: 'doc.extract', args: '{"source": "topic-24", "schema": "specx"}', result: 'Extracted snapshot · 3 goals, 4 constraints' },
+        { id: 'w7', wfStep: '1.2', turn: 2, step: 7, role: 'tool', lane: 'tools', status: 'ok', dur: 0.35, tok: 0, reasonTok: 0, outTok: 0, ttft: '-', gen: '0.35 s', tps: '-', started: '14:05:08.160', text: '', tool: 'write', args: '{"file_path": "docs/specx-draft.md"}', result: 'Created docs/specx-draft.md (+68 −0)' },
+        { id: 'w8', wfStep: '1.3', turn: 3, step: 8, role: 'assistant', lane: 'model', status: 'ok', dur: 1.7, tok: 640, reasonTok: 410, outTok: 230, ttft: '0.72 s', gen: '0.98 s', tps: '89.1 tok/s', started: '14:05:08.550', text: '已确认需要处理的要点，汇总 2 项范围边界待 Owner 确认后流转至 1.4 开发与测试。', thinking: '首期灰度比例与扩展配置范围需 Owner 拍板。', tool: 'owner.confirm', args: '{"options": 2}', result: '' },
+        { id: 'w9', wfStep: '1.3', turn: 3, step: 9, role: 'tool', lane: 'tools', status: 'warn', dur: 0.15, tok: 0, reasonTok: 0, outTok: 0, ttft: '-', gen: '0.15 s', tps: '-', started: '14:05:10.280', text: '', tool: 'owner.confirm', args: '{"assignee": "Vinnie"}', result: 'Waiting for Owner confirmation (1.3)' },
+      ];
+      if (DATA.rt.decided[t.id] !== undefined) {
+        wfSteps.push(
+          { id: 'w10', wfStep: '1.4', turn: 4, step: 10, role: 'assistant', lane: 'model', status: 'ok', dur: 2.9, tok: 980, reasonTok: 640, outTok: 340, ttft: '0.91 s', gen: '1.99 s', tps: '92.0 tok/s', started: '14:06:12.100', text: 'Owner 已确认范围，开始按 docs/specx-draft.md 推进开发与测试。', thinking: '实现核心变更并运行单测回归。', tool: 'bash', args: '{"command": "pnpm test --run"}', result: '' },
+          { id: 'w11', wfStep: '1.4', turn: 4, step: 11, role: 'tool', lane: 'tools', status: 'ok', dur: 0.84, tok: 0, reasonTok: 0, outTok: 0, ttft: '-', gen: '0.84 s', tps: '-', started: '14:06:15.050', text: '', tool: 'bash', args: '{"command": "pnpm test --run"}', result: '✓ 28 / 28 passed' }
+        );
+      }
+      return wfSteps;
+    }
+    return [
+      { id: 's1', turn: 1, step: 1, role: 'user', lane: 'input', status: 'ok', dur: 0.1, tok: 142, reasonTok: 0, outTok: 142, ttft: '-', gen: '-', tps: '-', started: '14:12:03.112', text: t.title, thinking: '', tool: '', args: '', result: '' },
+      { id: 's2', turn: 1, step: 2, role: 'assistant', lane: 'model', status: 'ok', dur: 2.8, tok: 684, reasonTok: 512, outTok: 172, ttft: '0.84 s', gen: '1.96 s', tps: '87.8 tok/s', started: '14:12:03.240', text: `先定位「${ws}」下的相关源码与上下游调用链，确认改动边界与兼容性约束。`, thinking: `用户目标：${t.title}。先读取核心入口文件与上下文规则，避免盲改。`, tool: 'read', args: `{"file_path": "${f0}"}`, result: '' },
+      { id: 's3', turn: 1, step: 3, role: 'tool', lane: 'tools', status: 'ok', dur: 0.22, tok: 0, reasonTok: 0, outTok: 0, ttft: '-', gen: '0.22 s', tps: '-', started: '14:12:06.050', text: '', tool: 'read', args: `{"file_path": "${f0}"}`, result: `186 lines read · ${f0}` },
+      { id: 's4', turn: 1, step: 4, role: 'tool', lane: 'tools', status: 'ok', dur: 0.19, tok: 0, reasonTok: 0, outTok: 0, ttft: '-', gen: '0.19 s', tps: '-', started: '14:12:06.280', text: '', tool: 'read', args: `{"file_path": "${f1}"}`, result: `94 lines read · ${f1}` },
+      { id: 's5', turn: 1, step: 5, role: 'assistant', lane: 'model', status: 'ok', dur: 4.1, tok: 1120, reasonTok: 840, outTok: 280, ttft: '1.12 s', gen: '2.98 s', tps: '93.9 tok/s', started: '14:12:06.510', text: `已确认问题根因：逐条串行拉取导致延迟放大。现改为批量接口并保留旧签名兼容。`, thinking: `需要同时修改 ${f0} 和 ${f1}，并补充单元测试防止回归。`, tool: 'edit', args: `{"file_path": "${f0}"}`, result: '' },
+      { id: 's6', turn: 1, step: 6, role: 'tool', lane: 'tools', status: 'ok', dur: 0.34, tok: 0, reasonTok: 0, outTok: 0, ttft: '-', gen: '0.34 s', tps: '-', started: '14:12:10.640', text: '', tool: 'edit', args: `{"file_path": "${f0}"}`, result: `Updated ${f0} (+4 −3)` },
+      { id: 's7', turn: 1, step: 7, role: 'tool', lane: 'tools', status: 'ok', dur: 0.28, tok: 0, reasonTok: 0, outTok: 0, ttft: '-', gen: '0.28 s', tps: '-', started: '14:12:11.010', text: '', tool: 'edit', args: `{"file_path": "${f1}"}`, result: `Updated ${f1} (+7 −0)` },
+      { id: 's8', turn: 2, step: 8, role: 'assistant', lane: 'model', status: 'ok', dur: 3.4, tok: 997, reasonTok: 858, outTok: 139, ttft: '1.44 s', gen: '1.96 s', tps: '92.5 tok/s', started: '14:12:11.350', text: '所有编辑已完成，现运行单元测试与静态检查验证回归结果。', thinking: '执行 pnpm test --run 与 pnpm lint，确认 0 报错后再汇总产物。', tool: 'bash', args: '{"command": "pnpm test --run"}', result: '' },
+      { id: 's9', turn: 2, step: 9, role: 'tool', lane: 'tools', status: 'warn', dur: 0.92, tok: 0, reasonTok: 0, outTok: 0, ttft: '-', gen: '0.92 s', tps: '-', started: '14:12:14.790', text: '', tool: 'bash', args: '{"command": "pnpm test --run"}', result: '1 failed (mock payload undefined) → retrying edge guard' },
+      { id: 's10', turn: 2, step: 10, role: 'tool', lane: 'tools', status: 'ok', dur: 0.31, tok: 0, reasonTok: 0, outTok: 0, ttft: '-', gen: '0.31 s', tps: '-', started: '14:12:15.740', text: '', tool: 'edit', args: '{"file_path": "tests/task-list.spec.ts"}', result: 'Updated tests/task-list.spec.ts (+7 −0)' },
+      { id: 's11', turn: 2, step: 11, role: 'tool', lane: 'tools', status: 'ok', dur: 0.86, tok: 0, reasonTok: 0, outTok: 0, ttft: '-', gen: '0.86 s', tps: '-', started: '14:12:16.080', text: '', tool: 'bash', args: '{"command": "pnpm test --run && pnpm lint"}', result: '✓ 32 / 32 passed · 0 errors, 0 warnings' },
+      { id: 's12', turn: 2, step: 12, role: 'assistant', lane: 'model', status: 'ok', dur: 2.1, tok: 540, reasonTok: 310, outTok: 230, ttft: '0.78 s', gen: '1.32 s', tps: '96.4 tok/s', started: '14:12:16.960', text: `已完成全部修改与回归验证，产物与变更已整理就绪，等待确认。`, thinking: '所有检查通过，整理最终产物摘要与变更列表输出给用户。', tool: 'todo_write', args: '{"completed": 6, "pending": 0}', result: '' },
+    ];
+  }
+
+  function renderToolTrace(t) {
+    const allSteps = getTraceSteps(t);
+    const wfFilter = t.workflow ? (TW.traceWfStep[t.id] || 'all') : 'all';
+    const steps = wfFilter === 'all' ? allSteps : allSteps.filter((s) => s.wfStep === wfFilter);
+    const q = TW.traceQuery.trim().toLowerCase();
+    const visible = steps.filter((s) => !q || `${s.role} ${s.tool} ${s.args} ${s.result} ${s.text}`.toLowerCase().includes(q));
+    const sel = steps.find((s) => s.id === TW.traceSelectedId) || steps[steps.length - 1] || null;
+    if (sel) TW.traceSelectedId = sel.id;
+
+    const totalDur = Math.max(0.01, steps.reduce((a, s) => a + s.dur, 0));
+    const llmDur = steps.filter((s) => s.role === 'assistant').reduce((a, s) => a + s.dur, 0);
+    const toolDur = steps.filter((s) => s.role === 'tool').reduce((a, s) => a + s.dur, 0);
+    const totalTurns = steps.length ? Math.max(...steps.map((s) => s.turn)) : 0;
+
+    const wfAllSteps = getWfAllSteps(t);
+    const wfBarHtml = t.workflow ? `<div class="tw-trace-wf-bar">
+      <button type="button" class="tw-trace-wf-pill ${wfFilter === 'all' ? 'on' : ''}" data-act="twTraceWfStep" data-v="all">全部步骤</button>
+      ${wfAllSteps.map((s) => `
+        <button type="button" class="tw-trace-wf-pill ${wfFilter === s.id ? 'on' : ''}" data-act="twTraceWfStep" data-v="${esc(s.id)}">
+          <i class="tw-wf-dot-sm ${s.st}"></i>
+          <span>${esc(s.label)}</span>
+        </button>`).join('')}
+    </div>` : '';
+
+    if (!steps.length) {
+      const curStep = wfAllSteps.find((s) => s.id === wfFilter);
+      return `<div class="tw-trace-wrap">
+        ${wfBarHtml}
+        <div class="tw-trace-empty">
+          ${twIc('trace', 26)}
+          <b>${curStep ? esc(curStep.label) : '当前步骤'} 尚未执行</b>
+          <span>待前置 Workflow 步骤完成后，将在此自动记录模型推理与工具调用轨迹</span>
+        </div>
+      </div>`;
+    }
+
+    const laneCell = (s, lane) => {
+      const hit = s.lane === lane;
+      const w = TW.traceMode === 'duration' ? Math.max(8, Math.round((s.dur / totalDur) * 180)) : TW.traceMode === 'calls' ? 14 : 18;
+      const cls = hit
+        ? `tw-tm-blk ${lane} ${s.status === 'warn' ? 'warn' : ''} ${s.id === sel.id ? 'on' : ''}`
+        : 'tw-tm-blk empty';
+      return hit
+        ? `<button type="button" class="${cls}" style="flex:0 0 ${w}px" data-act="twTraceSelect" data-v="${s.id}" title="Step ${s.step} · ${s.role.toUpperCase()} (${s.dur}s)"></button>`
+        : `<span class="${cls}" style="flex:0 0 ${w}px"></span>`;
+    };
+
+    let lastTurn = 0;
+    const rowsHtml = visible.map((s) => {
+      const turnMark = s.turn !== lastTurn ? `<div class="tw-tr-turn">Turn ${s.turn}</div>` : '';
+      lastTurn = s.turn;
+      const badgeCls = s.role === 'user' ? 'user' : s.role === 'assistant' ? 'asst' : 'tool';
+      const body = s.role === 'tool'
+        ? `<b class="tw-tr-tool">${esc(s.tool)}</b><span class="tw-tr-args">(${esc(s.args)})</span><span class="tw-tr-arrow">→</span><span class="tw-tr-res ${s.status === 'warn' ? 'warn' : ''}">${esc(s.result)}</span>`
+        : `<span class="tw-tr-text">${esc(s.text)}</span>`;
+      return `${turnMark}<button type="button" class="tw-tr-row ${s.id === sel.id ? 'on' : ''}" data-act="twTraceSelect" data-v="${s.id}">
+        <span class="tw-tr-badge ${badgeCls}">${s.role.toUpperCase()}</span>
+        <span class="tw-tr-main">${body}</span>
+        <span class="tw-tr-dur">${s.dur.toFixed(2)}s</span>
+      </button>`;
+    }).join('') || '<div class="t-12 ter" style="padding:24px;text-align:center">没有匹配的轨迹步骤</div>';
+
+    const inspBody = TW.traceInspTab === 'raw'
+      ? `<pre class="tw-tr-raw">${esc(JSON.stringify(sel, null, 2))}</pre>`
+      : TW.traceInspTab === 'preview'
+      ? `<div class="tw-tr-prev">
+          ${sel.thinking ? `<div class="tw-tr-prev-sec"><div class="tw-tr-k">Thinking</div><p>${esc(sel.thinking)}</p></div>` : ''}
+          ${sel.text ? `<div class="tw-tr-prev-sec"><div class="tw-tr-k">Output</div><p>${esc(sel.text)}</p></div>` : ''}
+          ${sel.tool ? `<div class="tw-tr-prev-sec"><div class="tw-tr-k">Tool Call · ${esc(sel.tool)}</div><pre>${esc(sel.args)}</pre>${sel.result ? `<div class="tw-tr-k" style="margin-top:6px">Result</div><pre>${esc(sel.result)}</pre>` : ''}</div>` : ''}
+        </div>`
+      : `<div class="tw-tr-sum">
+          <div class="tw-tr-kv"><span>Source</span><b>Request #${sel.step} ›</b></div>
+          <div class="tw-tr-kv"><span>Status</span><b style="color:${sel.status === 'warn' ? 'var(--tw-warn)' : 'var(--tw-ok)'}">${sel.status === 'warn' ? 'Retried' : 'Completed'}</b></div>
+          ${sel.tok ? `
+            <div class="tw-tr-kv"><span>Tokens</span><b>${sel.tok} tok</b></div>
+            <div class="tw-tr-kv sub"><span>Reasoning</span><span>${sel.reasonTok} tok</span></div>
+            <div class="tw-tr-kv sub"><span>Content</span><span>${sel.outTok} tok</span></div>
+          ` : ''}
+          <div class="tw-tr-sec-title">Preview ›</div>
+          ${sel.thinking ? `<div class="tw-tr-mini-box"><b>Thinking</b><p>${esc(sel.thinking)}</p></div>` : ''}
+          ${sel.tool ? `<div class="tw-tr-mini-code">${esc(sel.tool)}(${esc(sel.args)})</div>` : ''}
+          <div class="tw-tr-sec-title">Request Timing ›</div>
+          <div class="tw-tr-kv"><span>Started</span><span>${sel.started}</span></div>
+          <div class="tw-tr-kv"><span>Total duration</span><b>${sel.dur.toFixed(2)} s</b></div>
+          <div class="tw-tr-kv"><span>TTFT</span><span>${sel.ttft}</span></div>
+          <div class="tw-tr-kv"><span>Generation</span><span>${sel.gen}</span></div>
+          <div class="tw-tr-kv"><span>Throughput</span><span>${sel.tps}</span></div>
+        </div>`;
+
+    return `<div class="tw-trace-wrap">
+      ${wfBarHtml}
+      <div class="tw-trace-bar">
+        <div class="tw-trace-modes">
+          <button type="button" class="tw-trace-mode ${TW.traceMode === 'duration' ? 'on' : ''}" data-act="twTraceMode" data-v="duration">Duration</button>
+          <button type="button" class="tw-trace-mode ${TW.traceMode === 'turns' ? 'on' : ''}" data-act="twTraceMode" data-v="turns">Turns</button>
+          <button type="button" class="tw-trace-mode ${TW.traceMode === 'calls' ? 'on' : ''}" data-act="twTraceMode" data-v="calls">Calls</button>
+        </div>
+        <div style="flex:1"></div>
+        <div class="tw-search" style="width:156px;height:26px;margin:0;border-radius:999px">
+          ${ic('search', 12)}
+          <input type="search" id="twTraceSearch" placeholder="搜索轨迹…" value="${esc(TW.traceQuery)}">
+        </div>
+        <button type="button" class="tw-pill-btn" data-act="twTraceExport" title="导出轨迹日志">${twIc('down', 12)}日志</button>
+      </div>
+
+      <div class="tw-trace-minimap">
+        <div class="tw-tm-lane"><span class="tw-tm-lbl">Input</span><div class="tw-tm-track">${steps.map((s) => laneCell(s, 'input')).join('')}</div></div>
+        <div class="tw-tm-lane"><span class="tw-tm-lbl">Model</span><div class="tw-tm-track">${steps.map((s) => laneCell(s, 'model')).join('')}</div></div>
+        <div class="tw-tm-lane"><span class="tw-tm-lbl">Tools</span><div class="tw-tm-track">${steps.map((s) => laneCell(s, 'tools')).join('')}</div></div>
+      </div>
+
+      <div class="tw-trace-split">
+        <div class="tw-trace-list scroll">${rowsHtml}</div>
+        ${TW.traceInspOpen ? `<aside class="tw-trace-insp">
+          <div class="tw-tr-insp-head">
+            <span class="tw-tr-badge ${sel.role === 'user' ? 'user' : sel.role === 'assistant' ? 'asst' : 'tool'}">${sel.role.toUpperCase()}</span>
+            <span class="t-11 ter">Turn ${sel.turn} · Step ${sel.step}</span>
+            <div style="flex:1"></div>
+            <button type="button" class="tw-icon-btn" data-act="twTraceCloseInsp" title="关闭详情">${ic('x', 12)}</button>
+          </div>
+          <div class="tw-tr-insp-tabs">
+            <button type="button" class="${TW.traceInspTab === 'summary' ? 'on' : ''}" data-act="twTraceInspTab" data-v="summary">Summary</button>
+            <button type="button" class="${TW.traceInspTab === 'preview' ? 'on' : ''}" data-act="twTraceInspTab" data-v="preview">Preview</button>
+            <button type="button" class="${TW.traceInspTab === 'raw' ? 'on' : ''}" data-act="twTraceInspTab" data-v="raw">Raw</button>
+          </div>
+          <div class="tw-tr-insp-body scroll">${inspBody}</div>
+        </aside>` : ''}
+      </div>
+
+      <div class="tw-trace-foot">
+        <span>${totalTurns} 轮 · ${steps.length} 步</span>
+        <span>LLM ${llmDur.toFixed(1)}s · 工具调用 ${toolDur.toFixed(1)}s</span>
+        <span>首 token 平均 1.05s · 92 tok/s</span>
+        <span>缓存命中 94%</span>
+      </div>
+    </div>`;
+  }
+
+  /* ---------------------- Global Page: 观测看板 (All Workspaces & Tasks) ---------------------- */
+  function getTaskMetrics(t, idx = 0) {
+    const seed = (t.id || '').split('').reduce((a, ch) => a + ch.charCodeAt(0), 0) + idx * 17;
+    const turns = 2 + (seed % 5);
+    const steps = turns * 4 + (seed % 5);
+    const toolCalls = Math.max(3, steps - turns - 2);
+    const llmSec = +(6.2 + (seed % 18) * 1.1).toFixed(1);
+    const toolSec = +(1.4 + (seed % 9) * 0.45).toFixed(1);
+    const totalSec = +(llmSec + toolSec).toFixed(1);
+    const inputTok = 4200 + (seed % 14) * 1850;
+    const reasonTok = 1100 + (seed % 9) * 420;
+    const outTok = 680 + (seed % 7) * 210;
+    const totalTok = inputTok + reasonTok + outTok;
+    const cacheRate = 82 + (seed % 16);
+    const ttft = +(0.72 + (seed % 8) * 0.14).toFixed(2);
+    const tps = 78 + (seed % 26);
+    return { turns, steps, toolCalls, llmSec, toolSec, totalSec, inputTok, reasonTok, outTok, totalTok, cacheRate, ttft, tps };
+  }
+
+  function fmtTok(n) {
+    return n >= 1000000 ? `${(n / 1000000).toFixed(2)}M` : n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n);
+  }
+
+  window.pObs = function pObsPage() {
+    const allTasks = DATA.tasks || [];
+    const rangeMul = TW.obsRange === '1d' ? 1 : TW.obsRange === '7d' ? 3 : 8;
+
+    // Drill-down view for a specific task
+    if (TW.obsTaskId) {
+      const t = allTasks.find((x) => x.id === TW.obsTaskId);
+      if (t) {
+        const m = getTaskMetrics(t);
+        const ws = P(t.proj);
+        return `<div class="obs-drill">
+          <div class="obs-drill-head">
+            <button type="button" class="obs-back" data-act="twObsBack">${ic('chev', 13)}<span>观测看板</span></button>
+            <span class="tw-crumb-sep" aria-hidden="true"></span>
+            <span class="t-12 ter">${esc(ws.label)}</span>
+            <span class="tw-crumb-sep" aria-hidden="true"></span>
+            <h1 class="t-14" style="margin:0;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.title)}</h1>
+            ${chip(t.st)}
+            <div style="flex:1"></div>
+            <button type="button" class="btn sm" data-act="twObsOpenTask" data-v="${esc(t.id)}">进入任务对话 ›</button>
+          </div>
+          <div class="obs-drill-kpis">
+            <div class="obs-mini-kpi"><span>执行耗时</span><b>${m.totalSec}s</b><small>LLM ${m.llmSec}s · 工具 ${m.toolSec}s</small></div>
+            <div class="obs-mini-kpi"><span>Token 消耗</span><b>${fmtTok(m.totalTok)}</b><small>输入 ${fmtTok(m.inputTok)} · 思考 ${fmtTok(m.reasonTok)}</small></div>
+            <div class="obs-mini-kpi"><span>轮次与工具</span><b>${m.turns} 轮 / ${m.steps} 步</b><small>工具调用 ${m.toolCalls} 次</small></div>
+            <div class="obs-mini-kpi"><span>延迟与缓存</span><b>${m.cacheRate}% 命中</b><small>TTFT ${m.ttft}s · ${m.tps} tok/s</small></div>
+          </div>
+          <div class="obs-drill-trace">${renderToolTrace(t)}</div>
+        </div>`;
+      }
+      TW.obsTaskId = null;
+    }
+
+    const enriched = allTasks.map((t, i) => ({ t, m: getTaskMetrics(t, i) }));
+    const wsStats = (DATA.projects || []).map((p, idx) => {
+      const items = enriched.filter((x) => x.t.proj === p.n);
+      const tok = items.reduce((s, x) => s + x.m.totalTok, 0) * rangeMul;
+      const inTok = items.reduce((s, x) => s + x.m.inputTok, 0) * rangeMul;
+      const reTok = items.reduce((s, x) => s + x.m.reasonTok, 0) * rangeMul;
+      const outTok = items.reduce((s, x) => s + x.m.outTok, 0) * rangeMul;
+      const calls = items.reduce((s, x) => s + x.m.toolCalls, 0) * rangeMul;
+      const avgSec = items.length ? +(items.reduce((s, x) => s + x.m.totalSec, 0) / items.length).toFixed(1) : 0;
+      const avgCache = items.length ? Math.round(items.reduce((s, x) => s + x.m.cacheRate, 0) / items.length) : 0;
+      const fails = items.filter((x) => x.t.st === 'fail').length;
+      const spark = [34, 58, 46, 72, 65, 88, 76].map((v, k) => Math.max(18, Math.min(96, ((v + idx * 19 + k * 7) % 75) + 20)));
+      return { p, count: items.length, tok, inTok, reTok, outTok, calls, avgSec, avgCache, fails, spark };
+    });
+
+    const shown = enriched.filter((x) => TW.obsWs === 'all' || x.t.proj === TW.obsWs);
+    const totalRuns = shown.length * rangeMul;
+    const totalTok = shown.reduce((s, x) => s + x.m.totalTok, 0) * rangeMul;
+    const totalIn = shown.reduce((s, x) => s + x.m.inputTok, 0) * rangeMul;
+    const totalReason = shown.reduce((s, x) => s + x.m.reasonTok, 0) * rangeMul;
+    const totalOut = shown.reduce((s, x) => s + x.m.outTok, 0) * rangeMul;
+    const totalCalls = shown.reduce((s, x) => s + x.m.toolCalls, 0) * rangeMul;
+    const avgSec = shown.length ? (shown.reduce((s, x) => s + x.m.totalSec, 0) / shown.length).toFixed(1) : '0.0';
+    const avgTtft = shown.length ? (shown.reduce((s, x) => s + x.m.ttft, 0) / shown.length).toFixed(2) : '0.00';
+    const avgTps = shown.length ? Math.round(shown.reduce((s, x) => s + x.m.tps, 0) / shown.length) : 0;
+    const avgCache = shown.length ? Math.round(shown.reduce((s, x) => s + x.m.cacheRate, 0) / shown.length) : 0;
+    const failCount = shown.filter((x) => x.t.st === 'fail').length;
+    const okRate = shown.length ? Math.round(((shown.length - failCount) / shown.length) * 100) : 100;
+
+    // Visual chart data: 7-bucket trend & Token composition donut
+    const trendLabels = TW.obsRange === '1d'
+      ? ['09:00', '11:00', '13:00', '15:00', '17:00', '19:00', '21:00']
+      : TW.obsRange === '7d'
+      ? ['周一', '周二', '周三', '周四', '周五', '周六', '今日']
+      : ['W1', 'W2', 'W3', 'W4', 'W5', 'W6', '本周'];
+    const baseTrend = [42, 68, 54, 86, 74, 62, 92];
+    const wsBias = TW.obsWs === 'all' ? 0 : (TW.obsWs.length * 11) % 24;
+    const trendVals = baseTrend.map((v, i) => Math.max(20, Math.min(98, v - wsBias + ((i % 2) ? 6 : -4))));
+    const polyPts = trendVals.map((v, i) => `${Math.round(24 + i * 52)},${Math.round(98 - v * 0.82)}`).join(' ');
+    const areaPts = `24,98 ${polyPts} 336,98`;
+
+    const tokSum = Math.max(1, totalIn + totalReason + totalOut);
+    const inPct = Math.round((totalIn / tokSum) * 100);
+    const rePct = Math.round((totalReason / tokSum) * 100);
+    const outPct = Math.max(1, 100 - inPct - rePct);
+    const circ = 2 * Math.PI * 36;
+    const inDash = (inPct / 100) * circ;
+    const reDash = (rePct / 100) * circ;
+    const outDash = (outPct / 100) * circ;
+
+    const ringSvg = (pct) => {
+      const r = 13;
+      const c = 2 * Math.PI * r;
+      const off = c * (1 - pct / 100);
+      return `<svg class="obs-ring" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+        <circle cx="17" cy="17" r="${r}" fill="none" stroke="var(--tw-bd)" stroke-width="2.6"/>
+        <circle class="obs-ring-fg" cx="17" cy="17" r="${r}" fill="none" stroke-width="2.6" stroke-linecap="round"
+          stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" transform="rotate(-90 17 17)"/>
+        <text x="17" y="19.5" text-anchor="middle" font-size="8.5" font-weight="600" fill="var(--tw-fg-2)">${pct}%</text>
+      </svg>`;
+    };
+
+    return `<div class="phead">
+      <div class="phead-row">
+        <div>
+          <h1 class="t-h20" style="margin:0">观测看板</h1>
+          <p class="t-12 ter" style="margin:4px 0 0">聚合全部工作空间与任务的执行轨迹、Token 消耗、耗时与缓存命中率，点击任意任务下钻查看详情</p>
+        </div>
+        <div class="sp"></div>
+        <div class="tw-trace-modes" role="group" aria-label="时间范围">
+          <button type="button" class="tw-trace-mode ${TW.obsRange === '1d' ? 'on' : ''}" data-act="twObsRange" data-v="1d">今日</button>
+          <button type="button" class="tw-trace-mode ${TW.obsRange === '7d' ? 'on' : ''}" data-act="twObsRange" data-v="7d">近 7 天</button>
+          <button type="button" class="tw-trace-mode ${TW.obsRange === '30d' ? 'on' : ''}" data-act="twObsRange" data-v="30d">近 30 天</button>
+        </div>
+        <button type="button" class="btn sm" data-act="toast" data-v="已导出全局观测报告（JSON）">${twIc('down', 13)}导出报告</button>
+      </div>
+    </div>
+
+    <div class="pbody scroll obs-body">
+      <section class="obs-kpi-grid">
+        <div class="obs-kpi-card">
+          <div class="obs-kpi-lbl">任务执行总览</div>
+          <div class="obs-kpi-val">${totalRuns} <small>次</small></div>
+          <div class="obs-kpi-sub">成功率 <b>${okRate}%</b> · 异常 ${failCount} 条</div>
+        </div>
+        <div class="obs-kpi-card">
+          <div class="obs-kpi-lbl">Token 总消耗</div>
+          <div class="obs-kpi-val">${fmtTok(totalTok)}</div>
+          <div class="obs-kpi-sub">输入 ${fmtTok(totalIn)} · 思考 ${fmtTok(totalReason)} · 输出 ${fmtTok(totalOut)}</div>
+        </div>
+        <div class="obs-kpi-card">
+          <div class="obs-kpi-lbl">平均端到端耗时</div>
+          <div class="obs-kpi-val">${avgSec} <small>s</small></div>
+          <div class="obs-kpi-sub">首 Token ${avgTtft}s · 吞吐 ${avgTps} tok/s</div>
+        </div>
+        <div class="obs-kpi-card">
+          <div class="obs-kpi-lbl">工具调用与缓存</div>
+          <div class="obs-kpi-val">${avgCache}% <small>命中</small></div>
+          <div class="obs-kpi-sub">工具调用共 <b>${totalCalls}</b> 次</div>
+        </div>
+      </section>
+
+      <section class="obs-charts-grid">
+        <div class="obs-chart-card">
+          <div class="obs-chart-head">
+            <b>Token 消耗与执行活跃趋势</b>
+            <span class="t-11 ter">${TW.obsWs === 'all' ? '全部工作空间' : esc(P(TW.obsWs).label)}</span>
+          </div>
+          <svg class="obs-area-svg" viewBox="0 0 360 120" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="obsAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="var(--tw-primary)" stop-opacity="0.16"/>
+                <stop offset="100%" stop-color="var(--tw-primary)" stop-opacity="0.01"/>
+              </linearGradient>
+            </defs>
+            <line x1="16" y1="26" x2="344" y2="26" stroke="var(--tw-bd)" stroke-dasharray="3 3"/>
+            <line x1="16" y1="62" x2="344" y2="62" stroke="var(--tw-bd)" stroke-dasharray="3 3"/>
+            <line x1="16" y1="98" x2="344" y2="98" stroke="var(--tw-bd)"/>
+            <polygon points="${areaPts}" fill="url(#obsAreaGrad)"/>
+            <polyline points="${polyPts}" fill="none" stroke="var(--tw-primary)" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round"/>
+            ${trendVals.map((v, i) => {
+              const cx = Math.round(24 + i * 52);
+              const cy = Math.round(98 - v * 0.82);
+              return `<circle cx="${cx}" cy="${cy}" r="2.8" fill="var(--tw-card)" stroke="var(--tw-primary)" stroke-width="1.75"/>
+                <text x="${cx}" y="114" text-anchor="middle" font-size="9.5" fill="var(--tw-fg-3)">${trendLabels[i]}</text>`;
+            }).join('')}
+          </svg>
+        </div>
+
+        <div class="obs-chart-card">
+          <div class="obs-chart-head">
+            <b>Token 构成与缓存效率</b>
+            <span class="t-11 ter">总计 ${fmtTok(totalTok)}</span>
+          </div>
+          <div class="obs-donut-layout">
+            <svg class="obs-donut-svg" width="96" height="96" viewBox="0 0 96 96" aria-hidden="true">
+              <circle cx="48" cy="48" r="36" fill="none" stroke="var(--tw-bd)" stroke-width="9"/>
+              <circle cx="48" cy="48" r="36" fill="none" stroke="var(--tw-primary)" stroke-width="9"
+                stroke-dasharray="${inDash.toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 48 48)"/>
+              <circle cx="48" cy="48" r="36" fill="none" stroke="color-mix(in srgb, var(--tw-primary) 52%, transparent)" stroke-width="9"
+                stroke-dasharray="${reDash.toFixed(1)} ${circ.toFixed(1)}" stroke-dashoffset="${(-inDash).toFixed(1)}" transform="rotate(-90 48 48)"/>
+              <circle cx="48" cy="48" r="36" fill="none" stroke="color-mix(in srgb, var(--tw-primary) 22%, transparent)" stroke-width="9"
+                stroke-dasharray="${outDash.toFixed(1)} ${circ.toFixed(1)}" stroke-dashoffset="${(-(inDash + reDash)).toFixed(1)}" transform="rotate(-90 48 48)"/>
+              <text x="48" y="46" text-anchor="middle" font-size="14" font-weight="600" fill="var(--tw-fg)">${avgCache}%</text>
+              <text x="48" y="59" text-anchor="middle" font-size="9" fill="var(--tw-fg-3)">缓存命中</text>
+            </svg>
+            <div class="obs-donut-legend">
+              <div><i style="background:var(--tw-primary)"></i><span>输入上下文</span><b>${inPct}%</b><small>${fmtTok(totalIn)}</small></div>
+              <div><i style="background:color-mix(in srgb, var(--tw-primary) 52%, transparent)"></i><span>推理思考</span><b>${rePct}%</b><small>${fmtTok(totalReason)}</small></div>
+              <div><i style="background:color-mix(in srgb, var(--tw-primary) 24%, transparent)"></i><span>生成输出</span><b>${outPct}%</b><small>${fmtTok(totalOut)}</small></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="obs-section">
+        <div class="obs-sec-head">
+          <h2 class="t-h14" style="margin:0">任务执行明细</h2>
+          <span class="t-12 ter">${shown.length} 条任务 · 点击行下钻查看执行轨迹</span>
+          <div style="flex:1"></div>
+          <div class="obs-ws-select-wrap">
+            <button type="button" class="tw-diff-scope-pill" data-act="twObsWsMenu">
+              ${ic('folder', 12)}
+              <span>${TW.obsWs === 'all' ? '全部工作空间' : esc(P(TW.obsWs).label)}</span>
+              ${ic('chevd', 11)}
+            </button>
+            ${TW.obsWsMenu ? `<div class="tw-menu" data-stop>
+              <button type="button" class="${TW.obsWs === 'all' ? 'on' : ''}" data-act="twObsWs" data-v="all"><span>全部工作空间</span></button>
+              ${(DATA.projects || []).map((p) => `<button type="button" class="${TW.obsWs === p.n ? 'on' : ''}" data-act="twObsWs" data-v="${esc(p.n)}"><span>${esc(p.label)}</span></button>`).join('')}
+            </div>` : ''}
+          </div>
+        </div>
+        <div class="obs-table-wrap">
+          <table class="tbl obs-table">
+            <thead>
+              <tr>
+                <th style="width:28%">任务名称</th>
+                <th style="width:15%">工作空间</th>
+                <th style="width:10%">状态</th>
+                <th style="width:11%">轮次 / 步数</th>
+                <th style="width:14%">耗时 (LLM/工具)</th>
+                <th style="width:10%">Token</th>
+                <th style="width:8%">缓存</th>
+                <th style="width:10%;text-align:right">执行详情</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${shown.map(({ t, m }) => `
+                <tr class="obs-row" data-act="twObsDrill" data-v="${esc(t.id)}">
+                  <td><span class="obs-task-title">${esc(t.title)}${t.workflow ? '<em class="tw-wf-badge sm">Workflow</em>' : ''}</span></td>
+                  <td><span class="t-12 ter">${esc(P(t.proj).label)}</span></td>
+                  <td>${chip(t.st)}</td>
+                  <td class="obs-mono">${m.turns} 轮 / ${m.steps} 步</td>
+                  <td class="obs-mono">${m.totalSec}s <span class="ter">(${m.llmSec}/${m.toolSec})</span></td>
+                  <td class="obs-mono">${fmtTok(m.totalTok)}</td>
+                  <td class="obs-mono">${m.cacheRate}%</td>
+                  <td style="text-align:right"><span class="obs-drill-link">查看轨迹 ›</span></td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>`;
+  };
+
+  /* ---------------------- Global Page: 站点 (Sites & Artifacts Hub) ---------------------- */
+  const SITE_ITEMS = [
+    {
+      id: 'site-1',
+      title: 'AgentSpace Design System',
+      kind: 'site',
+      kindLabel: '站点',
+      url: 'https://agentspace.codearts.site/design-system',
+      scope: '所有人',
+      ts: '6 小时前',
+      owner: '你',
+      taskId: 'T-2108',
+      thumb: 'ds',
+      desc: 'CodeArts 0.2.3 客户端设计规范、语义 Token 与组件交互实时预览站点。',
+    },
+    {
+      id: 'site-2',
+      title: 'AgentSpace 2.0 · 交互原型',
+      kind: 'site',
+      kindLabel: '站点',
+      url: 'https://agentspace.codearts.site/v2-preview',
+      scope: '所有人',
+      ts: '昨天',
+      owner: '你',
+      taskId: 'T-2109',
+      thumb: 'proto',
+      desc: '单 Agent 任务详情、右侧动态工具面板与 Workflow 多阶段执行原型。',
+    },
+    {
+      id: 'site-3',
+      title: '算子开发 Agent 交互设计模式',
+      kind: 'slide',
+      kindLabel: '幻灯片',
+      url: 'https://agentspace.codearts.site/decks/operator-agent',
+      scope: '工作空间',
+      ts: '11月27日',
+      owner: '你',
+      taskId: 'T-2041',
+      thumb: 'slide',
+      desc: '面向算子研发场景的 Agent 编排范式、人机确认边界与可视化验收汇报。',
+    },
+    {
+      id: 'site-4',
+      title: '开发者学习中心 DLC',
+      kind: 'site',
+      kindLabel: '站点',
+      url: 'https://dlc.codearts.site/home',
+      scope: '所有人',
+      ts: '11月25日',
+      owner: '你',
+      taskId: 'T-2108',
+      thumb: 'dlc',
+      desc: '面向内部研发团队的 CodeAgent 快速上手指南、Skill 案例与最佳实践门户。',
+    },
+    {
+      id: 'site-5',
+      title: 'DeepSeek Super-agent 洞察报告',
+      kind: 'page',
+      kindLabel: '页面',
+      url: 'https://agentspace.codearts.site/docs/super-agent',
+      scope: '工作空间',
+      ts: '11月23日',
+      owner: '林知夏',
+      taskId: 'T-2041',
+      thumb: 'doc',
+      desc: 'Super-agent 与轨迹观测体验拆解，对比 AgentSpace 2.0 机会点。',
+    },
+    {
+      id: 'site-6',
+      title: '研发效能与 Token 观测大盘',
+      kind: 'data',
+      kindLabel: '数据看板',
+      url: 'https://agentspace.codearts.site/dash/telemetry',
+      scope: '所有人',
+      ts: '11月21日',
+      owner: '你',
+      taskId: 'T-2109',
+      thumb: 'data',
+      desc: '实时聚合各工作空间任务成功率、延迟分布与上下文缓存命中率。',
+    },
+  ];
+
+  function renderSiteThumb(item) {
+    return `<span class="site-cover-frame cover-${item.thumb}" aria-hidden="true"><img class="site-cover" src="assets/site-covers/${item.thumb}.webp" alt="" decoding="async"></span>`;
+  }
+
+  window.pSites = function pSitesPage() {
+    const q = TW.sitesQuery.trim().toLowerCase();
+    const tabs = [
+      ['all', '全部'],
+      ['site', '站点'],
+      ['page', '页面'],
+      ['slide', '幻灯片'],
+      ['data', '数据看板'],
+    ];
+    const items = SITE_ITEMS.filter((x) => {
+      if (TW.sitesTab !== 'all' && x.kind !== TW.sitesTab) return false;
+      if (q && !`${x.title} ${x.desc} ${x.url} ${x.kindLabel}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+    const preview = TW.sitesPreviewId ? SITE_ITEMS.find((x) => x.id === TW.sitesPreviewId) : null;
+
+    return `<div class="phead">
+      <div class="phead-row">
+        <h1 class="t-h20" style="margin:0">站点</h1>
+        <div class="sp"></div>
+        <div class="tw-search sites-search">
+          ${ic('search', 13)}
+          <input type="search" id="twSitesSearch" placeholder="搜索站点、页面或产物…" value="${esc(TW.sitesQuery)}">
+        </div>
+        <div class="sites-create-wrap">
+          <button type="button" class="sites-create-btn" aria-expanded="${TW.sitesCreateMenu}" data-act="twSitesCreateMenu">${ic('plus', 13)}<span>创建</span>${ic('chevd', 11)}</button>
+          ${TW.sitesCreateMenu ? `<div class="tw-menu" data-stop>
+            <button type="button" data-act="twSitesCreate" data-v="创建一个可分享的产品文档站点">${ic('globe', 13)}<span>新建站点</span></button>
+            <button type="button" data-act="twSitesCreate" data-v="创建一个可交互原型页面并发布">${ic('doc', 13)}<span>新建交互页面</span></button>
+            <button type="button" data-act="twSitesCreate" data-v="生成一套项目方案汇报幻灯片">${ic('board', 13)}<span>新建汇报幻灯片</span></button>
+            <button type="button" data-act="twSitesCreate" data-v="生成一个可视化数据观测看板">${twIc('trace', 13)}<span>新建数据看板</span></button>
+          </div>` : ''}
+        </div>
+      </div>
+      <div class="sites-subbar">
+        <div class="sites-pills" role="tablist" aria-label="站点分类">
+          ${tabs.map(([k, lbl]) => `<button type="button" class="sites-pill ${TW.sitesTab === k ? 'on' : ''}" role="tab" aria-selected="${TW.sitesTab === k}" data-act="twSitesTab" data-v="${k}">${lbl}</button>`).join('')}
+        </div>
+        <div class="sites-view-toggle" role="group" aria-label="切换视图">
+          <button type="button" class="tw-icon-btn ${TW.sitesView === 'grid' ? 'on' : ''}" aria-pressed="${TW.sitesView === 'grid'}" data-act="twSitesView" data-v="grid" title="网格视图">${ic('nav-home', 14)}</button>
+          <button type="button" class="tw-icon-btn ${TW.sitesView === 'list' ? 'on' : ''}" aria-pressed="${TW.sitesView === 'list'}" data-act="twSitesView" data-v="list" title="列表视图">${ic('list', 14)}</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="pbody scroll sites-body">
+      ${items.length
+        ? (TW.sitesView === 'grid'
+            ? `<div class="sites-grid">
+                ${items.map((item) => `
+                  <article class="site-card" data-act="twSitesPreview" data-v="${esc(item.id)}">
+                    <div class="site-card-thumb">${renderSiteThumb(item)}</div>
+                    <div class="site-card-meta">
+                      <div class="site-card-title">${esc(item.title)}</div>
+                      <div class="site-card-sub">
+                        <span>${esc(item.kindLabel)}</span>
+                        <span>·</span>
+                        <span>${esc(item.ts)}</span>
+                        <span style="flex:1"></span>
+                        <span>${ic('globe', 11)} ${esc(item.scope)}</span>
+                      </div>
+                    </div>
+                  </article>`).join('')}
+              </div>`
+            : `<div class="sites-list">
+                ${items.map((item) => `
+                  <div class="site-row" data-act="twSitesPreview" data-v="${esc(item.id)}">
+                    <div class="site-row-thumb">${renderSiteThumb(item)}</div>
+                    <div class="site-row-copy">
+                      <b>${esc(item.title)}</b>
+                      <small>${ic('globe', 11)} ${esc(item.scope)} · ${esc(item.ts)} · ${esc(item.kindLabel)}</small>
+                    </div>
+                    <div class="site-row-owner">${av(item.owner === '你' ? '我' : item.owner[0], '', 22)}<span>${esc(item.owner)}</span></div>
+                    <button type="button" class="tw-icon-btn" data-act="twSitesCopyUrl" data-v="${esc(item.url)}" data-stop title="复制访问链接">${twIc('copy', 13)}</button>
+                  </div>`).join('')}
+              </div>`)
+        : `<div class="empty">${ic('globe', 26)}<p>没有匹配的站点或产物</p></div>`}
+
+      ${preview ? `<div class="sites-modal-mask" data-act="twSitesClosePreview">
+        <div class="sites-modal" data-stop>
+          <div class="sites-modal-head">
+            <div style="min-width:0">
+              <b>${esc(preview.title)}</b>
+              <div class="t-11 ter" style="font-family:var(--tw-mono)">${esc(preview.url)}</div>
+            </div>
+            <div style="flex:1"></div>
+            <button type="button" class="btn sm" data-act="twSitesCopyUrl" data-v="${esc(preview.url)}">${twIc('copy', 12)}复制链接</button>
+            <button type="button" class="btn sm pri" data-act="twSitesOpenTask" data-v="${esc(preview.taskId)}">在任务中迭代 ›</button>
+            <button type="button" class="tw-icon-btn" data-act="twSitesClosePreview" title="关闭">${ic('x', 14)}</button>
+          </div>
+          <div class="sites-modal-stage">${renderSiteThumb(preview)}</div>
+          <div class="sites-modal-foot">
+            <span>${ic('globe', 12)} 可见范围：${esc(preview.scope)} · 最近更新：${esc(preview.ts)}</span>
+            <span>${esc(preview.desc)}</span>
+          </div>
+        </div>
+      </div>` : ''}
+    </div>`;
+  };
+
+  /* ---------------------- Enhanced Global Page: Workspace Detail ---------------------- */
+  const WS_DEFAULT_SKILLS = [
+    { id: 'sk-review', name: '代码检视规范', desc: '提交前自动核对空态兜底、类型约束与命名规范', on: true },
+    { id: 'sk-test', name: '单测自动回归', desc: '改动源码后自动运行关联测试并附带通过率证据', on: true },
+    { id: 'sk-mr', name: 'CodeHub MR 同步', desc: '自动拉取待检视 MR 上下文并生成评审建议', on: true },
+    { id: 'sk-doc', name: '文档与纪要回写', desc: '任务完成后自动整理结构化摘要并同步至知识库', on: false },
+  ];
+
+  function getWsSkills(wsId) {
+    if (!TW.wsSkills[wsId]) {
+      TW.wsSkills[wsId] = Object.fromEntries(WS_DEFAULT_SKILLS.map((s) => [s.id, s.on]));
+    }
+    return TW.wsSkills[wsId];
+  }
+
+  function getWsRules(p) {
+    if (TW.wsRules[p.n] === undefined) {
+      TW.wsRules[p.n] = `# ${p.label} · Agent 执行规范\n\n1. 所有代码修改必须保留旧接口兼容，并补充边界空态单元测试。\n2. 涉及界面样式调整时严格遵循语义 Design Token，兼容深浅主题。\n3. 输出最终产物时附带可追溯的改动文件清单与验证结果。`;
+    }
+    return TW.wsRules[p.n];
+  }
+
+  window.pWorkspace = function pWorkspaceEnhanced() {
+    const p = P(S.workspaceId);
+    const tasks = activeTasks().filter((t) => t.proj === p.n);
+    const arts = tasks.flatMap((t) =>
+      (t.arts || []).filter((a) => !/文件变更/.test(a.n)).map((art, index) => ({ art, task: t, index }))
+    );
+    const connections = S.wsConnections[p.n] || (S.wsConnections[p.n] = WORKSPACE_SYSTEMS.map((x) => x.id));
+    const connected = WORKSPACE_SYSTEMS.filter((x) => connections.includes(x.id));
+    const system = connected.find((x) => x.id === S.wsSystem) || connected[0];
+    const totalPendingSys = connected.reduce((sum, sys) => sum + sys.rows.filter((r) => r.pending).length, 0);
+    const waitTasks = tasks.filter((t) => t.st === 'wait' || t.st === 'fail').length;
+    const avgCache = tasks.length
+      ? Math.round(tasks.reduce((s, t, i) => s + getTaskMetrics(t, i).cacheRate, 0) / tasks.length)
+      : 92;
+
+    const iq = TW.wsItemQuery.trim().toLowerCase();
+    const sysRows = system
+      ? system.rows.filter((x) => (S.wsFilter === 'all' || x.pending) && (!iq || `${x.id} ${x.title} ${x.meta} ${x.owner}`.toLowerCase().includes(iq)))
+      : [];
+
+    const tq = TW.wsTaskQuery.trim().toLowerCase();
+    const filteredTasks = tasks.filter((t) => {
+      if (TW.wsTaskFilter !== 'all' && t.st !== TW.wsTaskFilter) return false;
+      if (tq && !`${t.title} ${t.branch || ''} ${t.now || ''}`.toLowerCase().includes(tq)) return false;
+      return true;
+    });
+
+    const filteredArts = arts.filter(({ art }) => {
+      if (TW.wsArtFilter === 'code') return art.t === 'code';
+      if (TW.wsArtFilter === 'doc') return art.t !== 'code';
+      return true;
+    });
+
+    const skillsMap = getWsSkills(p.n);
+    const wsTabs = [
+      ['overview', '总览', null],
+      ['tasks', '任务', tasks.length],
+      ['artifacts', '任务产物', arts.length],
+      ['rules', '规则与上下文', null],
+      ['settings', '设置', null],
+    ];
+
+    const overviewHtml = `
+      <section class="ws-kpi-strip">
+        <button type="button" class="ws-kpi" data-act="workspaceTab" data-v="tasks">
+          <span>空间任务</span>
+          <b>${tasks.length}</b>
+          <small>${waitTasks ? `${waitTasks} 条待确认` : '全部运行正常'}</small>
+        </button>
+        <div class="ws-kpi">
+          <span>研发待办</span>
+          <b>${totalPendingSys}</b>
+          <small>来自 ${connected.length} 个已连系统</small>
+        </div>
+        <button type="button" class="ws-kpi" data-act="workspaceTab" data-v="artifacts">
+          <span>交付产物</span>
+          <b>${arts.length}</b>
+          <small>文档与代码变更</small>
+        </button>
+        <button type="button" class="ws-kpi" data-act="twWsOpenObs" data-v="${esc(p.n)}">
+          <span>观测健康度</span>
+          <b>${avgCache}%</b>
+          <small>上下文缓存命中 ›</small>
+        </button>
+      </section>
+
+      <section class="workspace-systems">
+        <div class="wb-sec-h">
+          <h2 class="t-h14">已连接的研发系统</h2>
+          <span class="note">${connected.length} 个系统</span>
+          <span class="sp"></span>
+          <button class="btn sm" data-act="wsManage" aria-expanded="${S.wsManage}">${ic('plug', 13)}管理连接</button>
+        </div>
+        ${S.wsManage ? `<div class="card system-connections">
+          <div class="t-12 ter">选择此工作空间连接的研发作业系统</div>
+          ${WORKSPACE_SYSTEMS.map((x) => `
+            <div>
+              <span>${ic(x.icon, 16)}<b>${x.name}</b><small>${x.kind}</small></span>
+              <button role="switch" aria-label="连接 ${x.name}" aria-checked="${connections.includes(x.id)}" class="system-switch ${connections.includes(x.id) ? 'on' : ''}" data-act="wsConnect" data-v="${x.id}">${connections.includes(x.id) ? '已连接' : '连接'}</button>
+            </div>`).join('')}
+          <div><span class="t-11 ter">示例连接，支持一键将事项指派给 Agent</span><button class="btn sm" data-act="wsManage">完成</button></div>
+        </div>` : ''}
+        <div class="system-selector" role="tablist" aria-label="研发作业系统">
+          ${connected.map((x) => `
+            <button role="tab" aria-selected="${system && system.id === x.id}" class="system-tile ${system && system.id === x.id ? 'on' : ''}" data-act="wsSystem" data-v="${x.id}">
+              <span class="system-mark">${ic(x.icon, 20)}</span>
+              <span><b>${x.name}</b><small>${x.kind}</small></span>
+              <span class="system-count">${x.rows.filter((r) => r.pending).length}<small>待我处理</small></span>
+            </button>`).join('')}
+        </div>
+      </section>
+
+      ${system ? `<section class="card system-work-items">
+        <div class="system-work-header">
+          <div>
+            <h2 class="t-h14">${system.name} · ${system.kind}</h2>
+            <p>${esc(p.label)} · ${system.description}</p>
+          </div>
+          <span class="sp"></span>
+          <div class="tw-search" style="width:190px;height:28px;margin:0;border-radius:999px">
+            ${ic('search', 12)}
+            <input type="search" id="twWsItemSearch" placeholder="筛选 ${system.name} 事项…" value="${esc(TW.wsItemQuery)}">
+          </div>
+        </div>
+        <div class="system-work-toolbar">
+          <div class="integration-tabs" role="tablist" aria-label="作业范围">
+            ${[['pending', system.pending], ['all', system.all]].map(([key, label]) => `
+              <button role="tab" aria-selected="${S.wsFilter === key}" class="${S.wsFilter === key ? 'on' : ''}" data-act="wsFilter" data-v="${key}">
+                ${label}<span>${key === 'pending' ? system.rows.filter((x) => x.pending).length : system.rows.length}</span>
+              </button>`).join('')}
+          </div>
+          <span class="sp"></span>
+          <div class="system-view-toggle" role="group" aria-label="作业视图">
+            ${[['list', 'list', '列表视图'], ['cards', 'grid', '卡片视图']].map(([key, icon, label]) => `
+              <button aria-label="${label}" aria-pressed="${S.wsView === key}" class="${S.wsView === key ? 'on' : ''}" data-act="wsView" data-v="${key}">${ic(icon, 15)}</button>`).join('')}
+          </div>
+        </div>
+        <div class="system-items ${S.wsView}">
+          ${sysRows.map((x) => `
+            <article class="system-item ${S.wsItem === x.id ? 'expanded' : ''}">
+              <button class="system-item-main" data-act="wsItem" data-v="${x.id}" aria-expanded="${S.wsItem === x.id}">
+                <span class="system-item-icon">${ic(system.icon, 17)}</span>
+                <span class="system-item-copy">
+                  <span class="system-item-id">${x.id}</span>
+                  <b>${x.title}</b>
+                  <small>${x.meta}</small>
+                </span>
+                <span class="system-item-status">${x.status}</span>
+                <span class="system-item-owner">${x.owner}<small>${x.time}</small></span>
+                ${ic('chevd', 13)}
+              </button>
+              ${S.wsItem === x.id ? `<div class="system-item-detail">
+                <p>${x.detail}</p>
+                <div class="ws-item-actions">
+                  <span class="t-12 ter">所属空间：${esc(p.label)}</span>
+                  <div style="flex:1"></div>
+                  <button type="button" class="tw-pill-btn on" data-act="twWsDispatch" data-v="${esc(`${x.id} ${x.title}：${x.detail}`)}">${ic('spark', 12)}交给 Agent 处理</button>
+                </div>
+              </div>` : ''}
+            </article>`).join('') || '<div class="t-12 ter" style="padding:24px;text-align:center">没有匹配的研发事项</div>'}
+        </div>
+      </section>` : `<section class="card empty">${ic('plug', 28)}<h2 class="t-h16">尚未连接研发系统</h2><p>连接代码仓、需求管理或研发作业系统，集中查看待处理事项。</p><button class="btn" data-act="wsManage">连接研发系统</button></section>`}`;
+
+    const tasksHtml = `
+      <div class="ws-toolbar">
+        <div class="sites-pills">
+          ${[['all', '全部'], ['wait', '待确认'], ['run', '进行中'], ['verify', '待验收'], ['done', '已完成']].map(([k, lbl]) => `
+            <button type="button" class="sites-pill ${TW.wsTaskFilter === k ? 'on' : ''}" data-act="twWsTaskFilter" data-v="${k}">${lbl}</button>`).join('')}
+        </div>
+        <div class="tw-search" style="width:210px;height:30px;margin:0;border-radius:999px">
+          ${ic('search', 12)}
+          <input type="search" id="twWsTaskSearch" placeholder="搜索空间内任务…" value="${esc(TW.wsTaskQuery)}">
+        </div>
+      </div>
+      <div class="ws-task-list">
+        ${filteredTasks.map((t) => `
+          <div class="ws-task-row" data-act="task" data-v="${esc(t.id)}">
+            <div class="ws-task-main">
+              <div class="ws-task-title">
+                <b>${esc(t.title)}</b>
+                ${t.branch ? `<span class="ws-branch-tag">${esc(t.branch)}</span>` : ''}
+              </div>
+              <small>${esc(t.now || t.trigger || '')}</small>
+            </div>
+            ${chip(t.st)}
+            <span class="t-12 ter" style="min-width:56px;text-align:right">${esc(t.ts)}</span>
+            <button type="button" class="tw-pill-btn" data-act="twWsTaskTrace" data-v="${esc(t.id)}" data-stop>轨迹 ›</button>
+          </div>`).join('') || '<div class="empty"><p>当前筛选下没有任务</p></div>'}
+      </div>`;
+
+    const artifactsHtml = `
+      <div class="ws-toolbar">
+        <div class="sites-pills">
+          ${[['all', '全部产物'], ['doc', '文档'], ['code', '代码']].map(([k, lbl]) => `
+            <button type="button" class="sites-pill ${TW.wsArtFilter === k ? 'on' : ''}" data-act="twWsArtFilter" data-v="${k}">${lbl}</button>`).join('')}
+        </div>
+        <span class="t-12 ter">共 ${filteredArts.length} 份可预览产物</span>
+      </div>
+      <div class="cards2">
+        ${filteredArts.map(({ art, task }) => `
+          <button class="card workspace-artifact" data-act="twPaOpenArt" data-v="${esc(task.id)}|${esc(art.n)}">
+            ${fileTypeBadge(art.n)}
+            <span>
+              <b>${esc(art.n)}</b>
+              <small>${esc(task.title)} · ${art.st === 'verify' ? '待验证' : '已验证'}</small>
+            </span>
+            ${ic('chev', 14)}
+          </button>`).join('') || '<p class="ter">暂无匹配产物</p>'}
+      </div>`;
+
+    const rulesHtml = `
+      <div class="ws-rules-grid">
+        <section class="card ws-panel">
+          <div class="ws-panel-head">
+            <div>
+              <h2 class="t-h14" style="margin:0">空间指令（AGENTS.md）</h2>
+              <p class="t-12 ter" style="margin:3px 0 0">在此空间下发起的所有任务都会自动注入以下规则</p>
+            </div>
+            <button type="button" class="tw-pill-btn on" data-act="twWsSaveRules">保存规则</button>
+          </div>
+          <textarea id="twWsRulesInput" class="ws-rules-textarea" rows="7">${esc(getWsRules(p))}</textarea>
+          <div class="ws-index-bar">
+            <span>${ic('check', 12)} 代码与文档上下文已索引（142 个文件 · 2 分钟前同步）</span>
+            <button type="button" class="tw-pill-btn" data-act="toast" data-v="已触发工作空间上下文增量重建">${twIc('refresh', 12)}重建索引</button>
+          </div>
+        </section>
+
+        <section class="card ws-panel">
+          <div class="ws-panel-head">
+            <div>
+              <h2 class="t-h14" style="margin:0">已挂载技能与自动化</h2>
+              <p class="t-12 ter" style="margin:3px 0 0">按工作空间维度启停 Agent 扩展能力</p>
+            </div>
+          </div>
+          <div class="ws-skill-list">
+            ${WS_DEFAULT_SKILLS.map((sk) => {
+              const on = !!skillsMap[sk.id];
+              return `<div class="ws-skill-row">
+                <div>
+                  <b>${esc(sk.name)}</b>
+                  <small>${esc(sk.desc)}</small>
+                </div>
+                <button type="button" role="switch" aria-checked="${on}" class="system-switch ${on ? 'on' : ''}" data-act="twWsToggleSkill" data-v="${sk.id}">${on ? '已启用' : '启用'}</button>
+              </div>`;
+            }).join('')}
+          </div>
+        </section>
+      </div>`;
+
+    const settingsHtml = `
+      <div class="ws-rules-grid">
+        <section class="card workspace-info">
+          <h2 class="t-h14" style="margin:0">基本设置</h2>
+          <label class="t-13 sec" for="workspaceName">工作空间名称</label>
+          <input id="workspaceName" class="workspace-name-input" value="${esc(p.label)}">
+          <label class="t-13 sec" for="workspaceDescription">空间描述</label>
+          <textarea id="workspaceDescription" class="workspace-name-input" rows="3">${esc(p.d)}</textarea>
+          <div class="t-12 ter">执行环境：${p.env === 'cloud' ? '云端沙箱' : '本地目录'} · ${esc(p.path)}</div>
+          <div><button class="btn" data-act="workspaceSave">保存设置</button></div>
+        </section>
+        <section class="card ws-panel">
+          <h2 class="t-h14" style="margin:0">空间维护</h2>
+          <div class="ws-skill-list">
+            <div class="ws-skill-row">
+              <div><b>置顶到左侧导航</b><small>将「${esc(p.label)}」固定在工作空间列表顶部</small></div>
+              <button type="button" class="system-switch ${p.pin ? 'on' : ''}" data-act="spacePin" data-v="${esc(p.n)}">${p.pin ? '已置顶' : '置顶'}</button>
+            </div>
+            <div class="ws-skill-row">
+              <div><b>导出空间配置</b><small>导出 AGENTS.md、连接器与技能清单（JSON）</small></div>
+              <button type="button" class="tw-pill-btn" data-act="toast" data-v="已导出「${esc(p.label)}」空间配置">${twIc('down', 12)}导出</button>
+            </div>
+          </div>
+        </section>
+      </div>`;
+
+    return `<div class="phead">
+      <div class="workspace-breadcrumb">
+        <button class="lk2" data-act="page" data-v="home">工作台</button>
+        <span class="tw-crumb-sep" aria-hidden="true"></span>
+        <span>${esc(p.label)}</span>
+      </div>
+      <div class="phead-row">
+        <span class="workspace-detail-icon">${ic('nav-workspace', 26)}</span>
+        <div style="min-width:0">
+          <h1 class="t-h20" style="margin:0">${esc(p.label)}</h1>
+          <div class="ws-meta-line">
+            <span>${esc(p.d)}</span>
+            <span class="ws-meta-chip">${p.env === 'cloud' ? '云端沙箱' : '本地目录'}</span>
+            <button type="button" class="ws-meta-path" data-act="twDiffCopyPath" data-v="${esc(p.path)}" title="点击复制路径">${esc(p.path)}</button>
+          </div>
+        </div>
+        <div class="sp"></div>
+        <button type="button" class="btn sm" data-act="twWsOpenObs" data-v="${esc(p.n)}">${twIc('trace', 13)}观测看板</button>
+        <button type="button" class="sites-create-btn" data-act="spaceNewTask" data-v="${esc(p.n)}">${ic('plus', 13)}<span>新建任务</span></button>
+      </div>
+      <div class="tabs task-management-tabs" role="tablist" aria-label="工作空间详情">
+        ${wsTabs.map(([key, label, cnt]) => `
+          <button class="tab ${S.workspaceTab === key ? 'on' : ''}" role="tab" aria-selected="${S.workspaceTab === key}" data-act="workspaceTab" data-v="${key}">
+            ${label}${cnt !== null ? `<span class="n">${cnt}</span>` : ''}
+          </button>`).join('')}
+      </div>
+    </div>
+    <div class="pbody scroll workspace-detail">
+      ${S.workspaceTab === 'overview' ? overviewHtml : ''}
+      ${S.workspaceTab === 'tasks' ? tasksHtml : ''}
+      ${S.workspaceTab === 'artifacts' ? artifactsHtml : ''}
+      ${S.workspaceTab === 'rules' ? rulesHtml : ''}
+      ${S.workspaceTab === 'settings' ? settingsHtml : ''}
+    </div>`;
+  };
+
+  /* ---------------------- Global Page: Personal Agent (小码宝) ---------------------- */
+  function paBotAvatar(sz = 36) {
+    return `<img src="assets/personal-assistant.png" width="${sz}" height="${sz}" alt="">`;
+  }
+
+  window.pPersonalAgent = function pPersonalAgentPage() {
+    const botName = TW.paName || '个人助理';
+    const imBound = (typeof localStorage !== 'undefined' && localStorage.getItem('codeagent.welink.botName')) || '';
+    const recentTasks = (DATA.tasks || []).slice(0, 4);
+    const recentArts = (DATA.tasks || [])
+      .flatMap((t) => (t.arts || []).filter((a) => !/文件变更/.test(a.n)).map((a) => ({ a, t })))
+      .slice(0, 4);
+    const suggestions = [
+      '帮我梳理今天待确认的任务',
+      '查看 SpecX 交付的当前卡点',
+      '帮我记一条偏好：汇报尽量控制在 3 条要点内',
+    ];
+
+    return `<div class="pa-shell">
+      <section class="pa-chat-col">
+        <header class="pa-top-bar">
+          <div style="flex:1"></div>
+          <div class="pa-pill-head">
+            ${paBotAvatar(30)}
+            <div class="pa-pill-meta">
+              <div class="pa-pill-name">
+                <b>${esc(botName)}</b>
+              </div>
+              <span class="pa-pill-sub">跟进你的所有任务与记忆</span>
+            </div>
+          </div>
+          <div style="flex:1;display:flex;justify-content:flex-end;gap:6px">
+            <button type="button" class="tw-icon-btn" data-act="twPaToggleRename" title="重命名助手">${twIc('edit', 14)}</button>
+            <button type="button" class="tw-icon-btn ${TW.paSideOpen ? 'on' : ''}" data-act="twPaToggleSide" title="${TW.paSideOpen ? '收起工作台' : '展开工作台'}">${twIc('sideR', 15)}</button>
+          </div>
+        </header>
+
+        ${TW.paRenameOpen ? `<form class="pa-rename-bar" id="paRenameForm">
+          <span class="t-12 ter">给你的 Personal Agent 起个名字：</span>
+          <input id="paRenameInput" value="${esc(botName)}" maxlength="20" placeholder="输入新名称…">
+          <button type="submit" class="tw-pill-btn on">保存</button>
+          <button type="button" class="tw-pill-btn" data-act="twPaToggleRename">取消</button>
+        </form>` : ''}
+
+        <div class="pa-stream scroll" id="paStream">
+          <div class="pa-stream-inner">
+            ${TW.paMsgs.map((m) => `
+              ${m.ts ? `<div class="pa-ts">${esc(m.ts)}</div>` : ''}
+              <div class="pa-msg ${m.role === 'user' ? 'me' : 'ai'}">
+                <div class="pa-bubble">${esc(m.text)}</div>
+              </div>`).join('')}
+
+            <div class="pa-suggestions">
+              ${suggestions.map((s) => `<button type="button" class="pa-sug-btn" data-act="twPaQuick" data-v="${esc(s)}"><span>${esc(s)}</span><i aria-hidden="true">→</i></button>`).join('')}
+            </div>
+          </div>
+        </div>
+
+        <div class="pa-composer-wrap">
+          <form class="pa-composer" id="paChatForm">
+            <button type="button" class="tw-icon-btn" data-act="toast" data-v="可附加文件或直接引用任意任务" title="添加附件">${ic('plus', 15)}</button>
+            <input id="paChatInput" autocomplete="off" placeholder="想做什么事，直接跟我说…">
+            <button type="submit" class="pa-send-btn" aria-label="发送">${ic('send', 14)}</button>
+          </form>
+        </div>
+      </section>
+
+      ${TW.paSideOpen ? `<aside class="pa-side-col">
+        <div class="pa-side-head">
+          <button type="button" class="pa-side-tab ${TW.paSideTab === 'desk' ? 'on' : ''}" data-act="twPaSideTab" data-v="desk">${ic('list', 13)}<span>${esc(botName)}的工作台</span></button>
+          <button type="button" class="pa-side-tab ${TW.paSideTab === 'memory' ? 'on' : ''}" data-act="twPaSideTab" data-v="memory">${ic('spark', 13)}<span>记忆 (${TW.paMemories.length})</span></button>
+          <div style="flex:1"></div>
+          <button type="button" class="tw-icon-btn" data-act="twPaToggleSide" title="收起右侧面板">${twIc('sideR', 14)}</button>
+        </div>
+
+        <div class="pa-side-body scroll">
+          ${TW.paSideTab === 'desk' ? `
+            <div class="pa-badge-wrap">
+              <div class="pa-lanyard" aria-hidden="true"></div>
+              <div class="pa-id-card">
+                <div class="pa-id-top">
+                  <div class="pa-id-avatar-box">${paBotAvatar(46)}</div>
+                  <div class="pa-id-info">
+                    <span class="pa-id-brand">CODEAGENT</span>
+                    <div class="pa-id-name"><b>${esc(botName)}</b><i class="pa-id-ver" title="已激活">✓</i></div>
+                    <span class="pa-id-no">No.001 · Personal Agent</span>
+                  </div>
+                </div>
+                <button type="button" class="pa-id-bind" data-act="page" data-v="im">
+                  <span>${ic('link', 12)} ${imBound ? `已绑定 IM · ${esc(imBound)}` : '绑定 IM，让你更方便地找到我'}</span>
+                  <span>›</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="pa-sec">
+              <div class="pa-sec-head">
+                <b>最近任务</b>
+                <span class="t-11 ter">${recentTasks.length} 条</span>
+              </div>
+              <div class="pa-list">
+                ${recentTasks.map((t) => `
+                  <button type="button" class="pa-item" data-act="task" data-v="${esc(t.id)}">
+                    <span class="pa-item-main">
+                      <b>${esc(t.title)}</b>
+                      <small>${esc(P(t.proj).label)} · ${esc(t.ts)}</small>
+                    </span>
+                    ${chip(t.st)}
+                  </button>`).join('')}
+              </div>
+            </div>
+
+            <div class="pa-sec">
+              <div class="pa-sec-head">
+                <b>工作产物</b>
+                <span class="t-11 ter">${recentArts.length} 份</span>
+              </div>
+              <div class="pa-list">
+                ${recentArts.map(({ a, t }) => `
+                  <button type="button" class="pa-item" data-act="twPaOpenArt" data-v="${esc(t.id)}|${esc(a.n)}">
+                    ${ic(a.t === 'code' ? 'code' : 'doc', 14)}
+                    <span class="pa-item-main">
+                      <b>${esc(a.n)}</b>
+                      <small>${esc(t.title)}</small>
+                    </span>
+                  </button>`).join('')}
+              </div>
+            </div>
+          ` : `
+            <div class="pa-sec">
+              <div class="pa-sec-head">
+                <b>长期记忆</b>
+                <span class="t-11 ter">跨会话自动生效</span>
+              </div>
+              <div class="pa-list">
+                ${TW.paMemories.map((m) => `
+                  <div class="pa-mem-card">
+                    <div class="pa-mem-top">
+                      <span class="pa-mem-tag">${esc(m.tag)}</span>
+                      <button type="button" class="tw-icon-btn" data-act="twPaDelMem" data-v="${esc(m.id)}" title="忘记这条记忆">${ic('x', 11)}</button>
+                    </div>
+                    <p>${esc(m.text)}</p>
+                  </div>`).join('') || '<div class="t-12 ter" style="padding:20px;text-align:center">暂无长期记忆，可在对话中让我记住你的偏好</div>'}
+              </div>
+            </div>
+          `}
+        </div>
+      </aside>` : ''}
+    </div>`;
+  };
+
+  /* ---------------------- Right Panel Shell ---------------------- */
+  function getTabLabel(id, t) {
+    if (id === 'files' && TW.activeFilePath) {
+      return TW.activeFilePath.split('/').pop();
+    }
+    if (id === 'browser' && TW.brUrl) {
+      return TW.brUrl.replace(/^https?:\/\//, '').split('/')[0];
+    }
+    return TOOL_META[id][0];
+  }
+
+  function renderRightArea(t) {
+    if (!S.rOpen) {
+      return `<aside class="tw-rail" aria-label="任务工具">
+        ${TOOL_ORDER.map((id) => `
+          <button type="button" class="tw-rail-btn tip" data-act="twOpenTool" data-v="${id}" data-tip="${TOOL_META[id][0]}" aria-label="${TOOL_META[id][0]}">
+            ${twIc(TOOL_META[id][1], 16)}
+          </button>`).join('')}
+      </aside>`;
+    }
+
+    const splitter = `<div class="rz" data-rz="domRW" data-target=".dom-r" data-min="380" data-max="920" data-inv="1"></div>`;
+    const isEdgePane = TW.activeTool === 'files' || TW.activeTool === 'terminal' || TW.activeTool === 'chat' || TW.activeTool === 'diff' || TW.activeTool === 'trace';
+    const body =
+      TW.activeTool === 'summary' ? renderToolSummary(t)
+      : TW.activeTool === 'files' ? renderToolFiles(t)
+      : TW.activeTool === 'browser' ? renderToolBrowser()
+      : TW.activeTool === 'terminal' ? renderToolTerminal(t)
+      : TW.activeTool === 'chat' ? renderToolChat(t)
+      : TW.activeTool === 'trace' ? renderToolTrace(t)
+      : renderToolDiff(t);
+
+    return `${splitter}<div class="dom-r" style="flex-basis:${S.domRW}px;width:${S.domRW}px">
+      <div class="tw-r-head">
+        <div class="tw-r-tabs" role="tablist" aria-label="任务工具面板">
+          ${TW.openTools.map((id) => `
+            <span class="tw-rtab ${TW.activeTool === id ? 'on' : ''}" role="tab" aria-selected="${TW.activeTool === id}">
+              <button type="button" style="display:inline-flex;align-items:center;gap:6px" data-act="twToolTab" data-v="${id}">
+                ${twIc(TOOL_META[id][1], 13)}<span>${esc(getTabLabel(id, t))}</span>
+              </button>
+              <button type="button" class="tw-rtab-x" data-act="twCloseTool" data-v="${id}" aria-label="关闭 ${TOOL_META[id][0]}">${ic('x', 10)}</button>
+            </span>`).join('')}
+        </div>
+        <div class="tw-add-wrap">
+          <button type="button" class="tw-add-btn" data-act="twToggleAddMenu" title="添加工具">${twIc('plus', 14)}</button>
+          ${TW.addMenuOpen ? `<div class="tw-menu" data-stop>
+            ${TOOL_ORDER.map((id) => `<button type="button" class="${TW.activeTool === id ? 'on' : ''}" data-act="twOpenTool" data-v="${id}">${twIc(TOOL_META[id][1], 14)}<span>${TOOL_META[id][0]}</span></button>`).join('')}
+          </div>` : ''}
+        </div>
+        <div class="tw-r-actions">
+          <button type="button" class="tw-icon-btn" data-act="rfull" title="${S.rFull ? '取消全屏' : '全屏展示'}">${twIc(S.rFull ? 'shrink' : 'expand', 14)}</button>
+          <button type="button" class="tw-icon-btn" data-act="twCollapseR" title="收起工具面板">${twIc('sideR', 15)}</button>
+        </div>
+      </div>
+
+      ${isEdgePane ? body : `<div class="rpane scroll" style="padding:0">${body}</div>`}
+    </div>`;
+  }
+
+  /* ---------------------- Override global pTask() ---------------------- */
+  window.pTask = function pTaskUnified() {
+    const t = T(S.taskId);
+    ensureTaskSync(t);
+
+    return `<div class="three two tw-unified ${S.rFull ? 'rfull' : ''}">
+      <div class="dom-c">
+        <div class="dom-c-h session-header">
+          <button class="task-back" data-act="workspace" data-v="${esc(t.proj)}">${ic('folder', 14)}${esc(P(t.proj).label)}</button>
+          <span class="tw-crumb-sep" aria-hidden="true"></span>
+          <h1 class="t-h16" style="margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.title)}</h1>
+        </div>
+
+        ${t.workflow ? renderWorkflowHeader(t) : ''}
+
+        <div class="stream scroll tw-stream">${renderUnifiedStream(t)}</div>
+
+        <div class="tw-composer-wrap">
+          <div class="cbox"><textarea placeholder="补充要求，或继续追问…"></textarea></div>
+        </div>
+      </div>
+
+      ${renderRightArea(t)}
+    </div>`;
+  };
+
+  /* ---------------------- Action Dispatcher ---------------------- */
+  window.taskWorkspaceAction = function taskWorkspaceAction(act, v) {
+    const t = T(S.taskId);
+    switch (act) {
+      case 'twOpenTool':
+        openTool(v);
+        break;
+      case 'twToolTab':
+        openTool(v);
+        break;
+      case 'twCloseTool':
+        TW.openTools = TW.openTools.filter((x) => x !== v);
+        if (!TW.openTools.length) {
+          S.rOpen = false;
+          S.rFull = false;
+          TW.addMenuOpen = false;
+          restoreRailIfSaved();
+        } else if (TW.activeTool === v) {
+          TW.activeTool = TW.openTools[TW.openTools.length - 1];
+          if (TW.activeTool === 'summary') restoreRailIfSaved();
+        }
+        break;
+      case 'twToggleFolder':
+        TW.fileFoldersClosed[v] = !TW.fileFoldersClosed[v];
+        break;
+      case 'twSendSideChat':
+      case 'twSideChatQuick': {
+        const inp = document.getElementById('twSideChatInput');
+        const q = act === 'twSideChatQuick' ? String(v || '').trim() : (inp ? inp.value.trim() : '');
+        if (!q) { toast('请输入侧边提问内容'); return; }
+        if (!TW.sideChats[t.id]) {
+          TW.sideChats[t.id] = [
+            { role: 'ai', ts: '刚刚', text: `这里是「${t.title}」的侧边聊天，不会打断左侧主任务执行。` },
+          ];
+        }
+        TW.sideChats[t.id].push({ role: 'user', ts: '刚刚', text: q });
+        const reply = q.includes('风险')
+          ? `基于当前任务「${t.title}」，建议重点检查：1) 首屏空态或异步返回为空时的兜底；2) 旧接口字段兼容性；3) 变更文件的回归测试覆盖率。`
+          : q.includes('测试')
+          ? `建议补充 3 类单测：正常数据流、空值/undefined 边界、并发或重试场景。需要的话可以在左侧主对话中直接让我补写。`
+          : `已结合当前上下文分析「${q}」：当前改动集中在 ${getWorkspaceFiles(t).slice(0, 2).map((f) => f.path).join('、')}，逻辑保持向后兼容且未引入额外依赖。`;
+        TW.sideChats[t.id].push({ role: 'ai', ts: '刚刚', text: reply });
+        render();
+        const list = document.querySelector('.tw-chat-list');
+        if (list) list.scrollTop = list.scrollHeight;
+        return;
+      }
+      case 'twClearSideChat':
+        TW.sideChats[t.id] = [
+          { role: 'ai', ts: '刚刚', text: `侧边聊天已清空，随时可以针对「${t.title}」发起临时提问。` },
+        ];
+        break;
+      case 'twTraceMode':
+        TW.traceMode = v;
+        break;
+      case 'twTraceSelect':
+        TW.traceSelectedId = v;
+        TW.traceInspOpen = true;
+        break;
+      case 'twTraceInspTab':
+        TW.traceInspTab = v;
+        break;
+      case 'twTraceCloseInsp':
+        TW.traceInspOpen = false;
+        break;
+      case 'twTraceExport':
+        copyText(JSON.stringify(getTraceSteps(t), null, 2), '已复制 Session 轨迹日志 JSON');
+        break;
+      case 'twObsRange':
+        TW.obsRange = v;
+        break;
+      case 'twObsWsMenu':
+        TW.obsWsMenu = !TW.obsWsMenu;
+        break;
+      case 'twObsWs':
+        TW.obsWs = v;
+        TW.obsWsMenu = false;
+        break;
+      case 'twObsDrill':
+        TW.obsTaskId = v;
+        TW.traceSelectedId = null;
+        TW.traceInspOpen = true;
+        break;
+      case 'twObsBack':
+        TW.obsTaskId = null;
+        break;
+      case 'twObsOpenTask':
+        S.taskId = v;
+        S.page = 'task';
+        TW.obsTaskId = null;
+        openTool('trace');
+        break;
+      case 'twSitesTab':
+        TW.sitesTab = v;
+        break;
+      case 'twSitesView':
+        TW.sitesView = v;
+        break;
+      case 'twSitesCreateMenu':
+        TW.sitesCreateMenu = !TW.sitesCreateMenu;
+        break;
+      case 'twSitesCreate':
+        TW.sitesCreateMenu = false;
+        S.goal = v;
+        S.page = 'new';
+        break;
+      case 'twSitesPreview':
+        TW.sitesPreviewId = v;
+        break;
+      case 'twSitesClosePreview':
+        TW.sitesPreviewId = null;
+        break;
+      case 'twSitesCopyUrl':
+        copyText(v, `已复制站点链接：${v}`);
+        break;
+      case 'twSitesOpenTask':
+        TW.sitesPreviewId = null;
+        S.taskId = v;
+        S.page = 'task';
+        break;
+      case 'twPaToggleSide':
+        TW.paSideOpen = !TW.paSideOpen;
+        break;
+      case 'twPaSideTab':
+        TW.paSideTab = v;
+        break;
+      case 'twPaToggleRename':
+        TW.paRenameOpen = !TW.paRenameOpen;
+        break;
+      case 'twPaDelMem':
+        TW.paMemories = TW.paMemories.filter((m) => m.id !== v);
+        toast('已移除该条记忆');
+        break;
+      case 'twWsOpenObs':
+        TW.obsWs = v || 'all';
+        TW.obsTaskId = null;
+        S.page = 'obs';
+        break;
+      case 'twWsDispatch':
+        S.goal = v;
+        S.page = 'new';
+        toast('已将研发事项带入新建任务');
+        break;
+      case 'twWsTaskFilter':
+        TW.wsTaskFilter = v;
+        break;
+      case 'twWsArtFilter':
+        TW.wsArtFilter = v;
+        break;
+      case 'twWsTaskTrace':
+        S.taskId = v;
+        S.page = 'task';
+        openTool('trace');
+        break;
+      case 'twWsSaveRules': {
+        const el = document.getElementById('twWsRulesInput');
+        if (el) TW.wsRules[S.workspaceId] = el.value;
+        toast('空间指令 AGENTS.md 已保存');
+        break;
+      }
+      case 'twWsToggleSkill': {
+        const map = getWsSkills(S.workspaceId);
+        map[v] = !map[v];
+        toast(map[v] ? '已在该工作空间启用技能' : '已停用该技能');
+        break;
+      }
+      case 'twPaOpenArt': {
+        const [tid, artName] = String(v || '').split('|');
+        if (tid) {
+          S.taskId = tid;
+          S.page = 'task';
+          openFileInTool(T(tid), artName);
+        }
+        break;
+      }
+      case 'twPaQuick':
+      case 'twPaSend': {
+        const inp = document.getElementById('paChatInput');
+        const q = act === 'twPaQuick' ? String(v || '').trim() : (inp ? inp.value.trim() : '');
+        if (!q) return;
+        TW.paMsgs.push({ role: 'user', ts: '', text: q });
+        let reply = '';
+        if (/待确认|任务/.test(q)) {
+          const waits = (DATA.tasks || []).filter((x) => x.st === 'wait');
+          reply = waits.length
+            ? `目前共有 ${waits.length} 条任务在等你拍板：${waits.map((x, i) => `${i + 1}) 「${x.title}」`).join('；')}。你可以直接点击右侧「最近任务」跳转确认，或者告诉我你的倾向，我帮你推进。`
+            : '当前没有阻塞待确认的任务，所有工作空间运行正常。';
+        } else if (/SpecX|卡点/.test(q)) {
+          reply = '「SpecX: 从讨论到可确认的研发输入 · SpecX 交付」目前完成了 Stage 1 的 1.1 读取讨论和 1.2 生成 Spec 草稿，停在 1.3 等待 Owner 确认范围与灰度比例。确认后会自动流转到 Stage 2 开发与验证。';
+        } else if (/记住|偏好|记忆/.test(q)) {
+          const memText = q.replace(/^.*?(记住|偏好|记忆)[：:]?\s*/, '').trim() || q;
+          TW.paMemories.unshift({ id: `m-${Date.now()}`, tag: '偏好', text: memText });
+          TW.paSideOpen = true;
+          TW.paSideTab = 'memory';
+          reply = `好嘞，已经记入长期记忆：「${memText}」。后续在所有工作空间与会话中都会自动按这条偏好执行。`;
+        } else {
+          reply = `收到「${q}」。我已为你整理好执行思路，如果需要我可以立刻在对应工作空间开启独立任务执行，并把进度同步到右侧工作台和 IM 助手。`;
+        }
+        TW.paMsgs.push({ role: 'ai', ts: '', text: reply });
+        render();
+        const st = document.getElementById('paStream');
+        if (st) st.scrollTop = st.scrollHeight;
+        return;
+      }
+      case 'twToggleAddMenu':
+        TW.addMenuOpen = !TW.addMenuOpen;
+        break;
+      case 'twCollapseR':
+        S.rOpen = false;
+        S.rFull = false;
+        TW.addMenuOpen = false;
+        restoreRailIfSaved();
+        break;
+      case 'twRetryTask':
+        t.st = 'run';
+        TW.demoAdvanced[t.id] = false;
+        toast('已重新发起任务运行');
+        break;
+      case 'twSendFollowup': {
+        const q = v.trim();
+        if (!q) { toast('请输入补充要求或追问内容'); return; }
+        if (!TW.followups[t.id]) TW.followups[t.id] = [];
+        const item = {
+          q,
+          pending: true,
+          tool: t.kind === 'code' ? '更新代码与自检' : '补充分析与产物修订',
+          reply: `已收到你的补充要求「${q}」。我已同步更新当前任务上下文与右侧产物预览，你可以直接在右侧「文件」或「变更」面板中核对最新结果。`,
+        };
+        TW.followups[t.id].push(item);
+        render();
+        setTimeout(() => {
+          item.pending = false;
+          render();
+          const st = document.querySelector('.tw-stream');
+          if (st) st.scrollTop = st.scrollHeight;
+        }, 650);
+        return;
+      }
+      case 'twOpenFile':
+        openFileInTool(t, v);
+        break;
+      case 'twFilePreview':
+        TW.filePreviewMode = !TW.filePreviewMode;
+        break;
+      case 'twFileReview':
+        TW.fileReviewOpen = !TW.fileReviewOpen;
+        if (TW.fileReviewOpen) TW.fileTreeOpen = false;
+        break;
+      case 'twFileTree':
+        TW.fileTreeOpen = !TW.fileTreeOpen;
+        if (TW.fileTreeOpen) TW.fileReviewOpen = false;
+        break;
+      case 'twReviewers':
+        TW.reviewersOpen = !TW.reviewersOpen;
+        break;
+      case 'twAddCmt': {
+        const input = document.getElementById('twCmtInput');
+        const text = input ? input.value.trim() : '';
+        if (!text) return;
+        const key = `${t.id}:${TW.activeFilePath}`;
+        if (!TW.comments[key]) {
+          TW.comments[key] = [{ who: '林知夏', time: '5 分钟前', text: '建议核对边界空态与兼容性注释。' }];
+        }
+        TW.comments[key].push({ who: 'Vinnie', time: '刚刚', line: TW.selectedLine, text });
+        TW.selectedLine = null;
+        toast('已添加批注意见');
+        break;
+      }
+      case 'twSelectLine':
+        TW.selectedLine = Number(v) || 1;
+        TW.fileReviewOpen = true;
+        TW.fileTreeOpen = false;
+        break;
+      case 'twClearLine':
+        TW.selectedLine = null;
+        break;
+      case 'twCopyFile': {
+        const files = getWorkspaceFiles(t);
+        const cur = files.find((f) => f.path === TW.activeFilePath) || files[0];
+        copyText(cur ? cur.content : '', '已复制文件内容');
+        break;
+      }
+      case 'twBrMobile':
+        TW.brMobile = !TW.brMobile;
+        break;
+      case 'twTermRun': {
+        const logs = getTermLogs(t);
+        const cmd = String(v || '').trim();
+        if (!cmd) break;
+        if (cmd === 'clear') { TW.termLogs[t.id] = []; break; }
+        logs.push(`$ ${cmd}`);
+        if (cmd.includes('test')) logs.push('✓ 14 passed (14), 0 failed · 284ms');
+        else if (cmd.includes('status')) logs.push(' M src/task/list.ts', ' M src/task/resource.ts');
+        else if (cmd.includes('ls')) logs.push('docs/  src/  tests/  package.json');
+        else logs.push(`✓ 已完成执行：${cmd}`);
+        break;
+      }
+      case 'twTermClear':
+        TW.termLogs[t.id] = [];
+        break;
+      case 'twTermCopy':
+        copyText(getTermLogs(t).join('\n'), '已复制终端日志');
+        break;
+      case 'twDiffTree':
+        TW.diffTreeOpen = !TW.diffTreeOpen;
+        break;
+      case 'twDiffHunk':
+        TW.diffHunkOpen[v] = !TW.diffHunkOpen[v];
+        break;
+      case 'twDiffCopyPatch': {
+        const patch = getDiffFiles(t).map((f) => `--- a/${f.path}\n+++ b/${f.path}\n` + f.lines.map((l) => l[2]).join('\n')).join('\n\n');
+        copyText(patch, '已复制全部变更补丁');
+        break;
+      }
+      case 'twCompressCtx':
+        TW.ctxCompressed[t.id] = true;
+        toast('已演示上下文压缩，规则与文件保持不变');
+        break;
+      case 'twCtxTab':
+        TW.ctxSubTab = v;
+        break;
+      case 'twDecide':
+        DATA.rt.decided[t.id] = Number(v) || 0;
+        t.st = 'verify';
+        if (t.workflow) {
+          const allWf = getWfAllSteps(t);
+          const waitStep = allWf.find((s) => s.st === 'wait');
+          if (waitStep) {
+            waitStep.st = 'done';
+            const nextStep = allWf.find((s) => s.st === 'pend');
+            if (nextStep) {
+              nextStep.st = 'run';
+              TW.wfStep[t.id] = nextStep.id;
+              TW.traceWfStep[t.id] = nextStep.id;
+            }
+          }
+        }
+        toast('已记录你的决定，任务继续推进并汇总产物');
+        break;
+      case 'twWfSelectStep':
+        TW.wfStep[t.id] = v;
+        TW.traceWfStep[t.id] = v;
+        TW.traceSelectedId = null;
+        break;
+      case 'twTraceWfStep': {
+        const curTaskId = S.page === 'obs' && TW.obsTaskId ? TW.obsTaskId : t.id;
+        TW.traceWfStep[curTaskId] = v;
+        if (v !== 'all') TW.wfStep[curTaskId] = v;
+        TW.traceSelectedId = null;
+        break;
+      }
+      case 'twDiffScopeMenu':
+        TW.diffScopeMenu = !TW.diffScopeMenu;
+        TW.diffMoreMenu = false;
+        break;
+      case 'twDiffMoreMenu':
+        TW.diffMoreMenu = !TW.diffMoreMenu;
+        TW.diffScopeMenu = false;
+        break;
+      case 'twDiffScope':
+        TW.diffScope = v;
+        TW.diffScopeMenu = false;
+        break;
+      case 'twDiffMarkAllRead':
+        getDiffFiles(t).forEach((f) => { TW.diffRead[f.path] = true; });
+        TW.diffMoreMenu = false;
+        toast('已将全部变更文件标为已查看');
+        break;
+      case 'twDiffCopyPath':
+        copyText(v, `已复制路径：${v}`);
+        break;
+      case 'twDiffToggleDir':
+        TW.diffFoldersClosed[v] = !TW.diffFoldersClosed[v];
+        break;
+      case 'twDiffJumpFile': {
+        TW.diffActiveFile = v;
+        TW.diffCollapsed[v] = false;
+        render();
+        const files = getDiffFiles(t).filter((f) => {
+          if (TW.diffScope === 'unread' && TW.diffRead[f.path]) return false;
+          if (TW.diffScope === 'read' && !TW.diffRead[f.path]) return false;
+          return true;
+        });
+        const idx = files.findIndex((f) => f.path === v);
+        if (idx >= 0) {
+          const sec = document.getElementById(`tw-diff-sec-${idx}`);
+          if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        return;
+      }
+      case 'twDiffSplit':
+        TW.diffSplit = !TW.diffSplit;
+        break;
+      case 'twDiffWrap':
+        TW.diffWrap = !TW.diffWrap;
+        break;
+      case 'twDiffCollapseAll': {
+        const files = getDiffFiles(t);
+        const allCol = files.every((f) => TW.diffCollapsed[f.path]);
+        files.forEach((f) => { TW.diffCollapsed[f.path] = !allCol; });
+        break;
+      }
+      case 'twDiffToggleFile':
+        TW.diffCollapsed[v] = !TW.diffCollapsed[v];
+        break;
+      case 'twDiffMarkRead':
+        TW.diffRead[v] = !TW.diffRead[v];
+        break;
+      case 'twBrGo': {
+        const url = v.startsWith('http') ? v : `https://${v}`;
+        TW.brUrl = url;
+        TW.brHistory = TW.brHistory.slice(0, TW.brHistIdx + 1);
+        TW.brHistory.push(url);
+        TW.brHistIdx = TW.brHistory.length - 1;
+        break;
+      }
+      case 'twBrBack':
+        if (TW.brHistIdx > 0) {
+          TW.brHistIdx -= 1;
+          TW.brUrl = TW.brHistory[TW.brHistIdx];
+        }
+        break;
+      case 'twBrFwd':
+        if (TW.brHistIdx < TW.brHistory.length - 1) {
+          TW.brHistIdx += 1;
+          TW.brUrl = TW.brHistory[TW.brHistIdx];
+        }
+        break;
+      case 'twBrReload':
+        toast('已刷新浏览器预览');
+        break;
+      case 'twToggleAnnot':
+        TW.brAnnotOpen = !TW.brAnnotOpen;
+        break;
+      case 'twBrAddNote': {
+        const el = document.getElementById('twBrNoteInput');
+        if (el && el.value.trim()) {
+          TW.brNotes.push(el.value.trim());
+          toast('已添加页面元素批注');
+        }
+        break;
+      }
+    }
+    render();
+  };
+
+  /* ---------------------- Input & Form Listeners ---------------------- */
+  document.addEventListener('input', (e) => {
+    if (e.target && e.target.id === 'twFileSearch') {
+      TW.fileQuery = e.target.value;
+      render();
+      const el = document.getElementById('twFileSearch');
+      if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+    } else if (e.target && e.target.id === 'twDiffSearch') {
+      TW.diffQuery = e.target.value;
+      render();
+      const el = document.getElementById('twDiffSearch');
+      if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+    } else if (e.target && e.target.id === 'twTraceSearch') {
+      TW.traceQuery = e.target.value;
+      render();
+      const el = document.getElementById('twTraceSearch');
+      if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+    } else if (e.target && e.target.id === 'twSitesSearch') {
+      TW.sitesQuery = e.target.value;
+      render();
+      const el = document.getElementById('twSitesSearch');
+      if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+    } else if (e.target && e.target.id === 'twWsItemSearch') {
+      TW.wsItemQuery = e.target.value;
+      render();
+      const el = document.getElementById('twWsItemSearch');
+      if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+    } else if (e.target && e.target.id === 'twWsTaskSearch') {
+      TW.wsTaskQuery = e.target.value;
+      render();
+      const el = document.getElementById('twWsTaskSearch');
+      if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+    }
+  });
+
+  document.addEventListener('submit', (e) => {
+    if (e.target && e.target.id === 'twBrForm') {
+      e.preventDefault();
+      const inp = document.getElementById('twBrInput');
+      if (inp && inp.value.trim()) {
+        window.taskWorkspaceAction('twBrGo', inp.value.trim());
+      }
+    } else if (e.target && e.target.id === 'twTermForm') {
+      e.preventDefault();
+      const inp = document.getElementById('twTermInput');
+      if (inp && inp.value.trim()) {
+        window.taskWorkspaceAction('twTermRun', inp.value.trim());
+        const nextInp = document.getElementById('twTermInput');
+        if (nextInp) nextInp.focus();
+      }
+    } else if (e.target && e.target.id === 'paChatForm') {
+      e.preventDefault();
+      window.taskWorkspaceAction('twPaSend');
+      const nextInp = document.getElementById('paChatInput');
+      if (nextInp) nextInp.focus();
+    } else if (e.target && e.target.id === 'paRenameForm') {
+      e.preventDefault();
+      const inp = document.getElementById('paRenameInput');
+      if (inp && inp.value.trim()) {
+        TW.paName = inp.value.trim();
+        try { localStorage.setItem('codeagent.pa.name', TW.paName); } catch {}
+        TW.paRenameOpen = false;
+        render();
+        toast(`已将 Personal Agent 重命名为「${TW.paName}」`);
+      }
+    }
+  });
+
+  document.addEventListener('click', (e) => {
+    let changed = false;
+    if (TW.addMenuOpen && !e.target.closest('.tw-add-wrap')) {
+      TW.addMenuOpen = false;
+      changed = true;
+    }
+    if (TW.diffScopeMenu && !e.target.closest('.tw-diff-scope-wrap')) {
+      TW.diffScopeMenu = false;
+      changed = true;
+    }
+    if (TW.diffMoreMenu && !e.target.closest('.tw-diff-more-wrap')) {
+      TW.diffMoreMenu = false;
+      changed = true;
+    }
+    if (TW.obsWsMenu && !e.target.closest('.obs-ws-select-wrap')) {
+      TW.obsWsMenu = false;
+      changed = true;
+    }
+    if (TW.sitesCreateMenu && !e.target.closest('.sites-create-wrap')) {
+      TW.sitesCreateMenu = false;
+      changed = true;
+    }
+    if (changed) render();
+    if (typeof hideTaskPreview === 'function') hideTaskPreview();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.target && e.target.id === 'twSideChatInput' && e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      window.taskWorkspaceAction('twSendSideChat');
+    } else if (e.key === 'Escape' && TW.addMenuOpen) {
+      TW.addMenuOpen = false;
+      render();
+    }
+  });
+
+  document.addEventListener('pointermove', (e) => {
+    if (typeof hideTaskPreview === 'function' && !e.target.closest('.rail, [data-preview], [data-preview-rule]')) {
+      hideTaskPreview();
+    }
+  });
+})();
