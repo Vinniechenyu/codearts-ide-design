@@ -3087,7 +3087,6 @@ html[data-mode="dark"] .im-hero-art {
   height: 100%;
   min-height: 0;
   overflow: hidden;
-  background: var(--tw-card);
 }
 .pa-chat-col {
   flex: 1;
@@ -3275,7 +3274,6 @@ html[data-mode="dark"] .im-hero-art {
   width: 380px;
   flex: 0 0 380px;
   border-left: 1px solid var(--tw-bd);
-  background: var(--tw-tray);
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -3289,7 +3287,6 @@ html[data-mode="dark"] .im-hero-art {
   gap: 4px;
   padding: 0 12px;
   border-bottom: 1px solid var(--tw-bd);
-  background: var(--tw-card);
 }
 .pa-side-tab {
   display: inline-flex;
