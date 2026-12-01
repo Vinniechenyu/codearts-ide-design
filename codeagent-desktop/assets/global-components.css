@@ -262,6 +262,9 @@ html[data-theme="as2"] .launch-idea {
   border: 1px solid var(--gc-bd) !important;
   transition: border-color 150ms var(--gc-ease), background-color 150ms var(--gc-ease), box-shadow 150ms var(--gc-ease), transform 180ms var(--gc-ease);
 }
+html[data-mode="dark"] :is(.rule-card, .expert-section .rcard) {
+  --gc-card: #202020;
+}
 html[data-theme="as2"] .kb-card:hover,
 html[data-theme="as2"] .rule-card:hover,
 html[data-theme="as2"] .rcard:hover,
@@ -440,8 +443,8 @@ html[data-theme="as2"] body :is(.launch-composer,.reference-composer,.tw-compose
 .task-table-link { display:block; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left; color:inherit; font:inherit; }
 .task-table-link:hover { text-decoration:underline; }
 
-html[data-theme="as2"] .wb>.workbench-analytics { align-self:start; padding-bottom:0; }
-html[data-theme="as2"] .wb>.recent-compact { align-self:start; }
+html[data-theme="as2"] .wb>.workbench-analytics { align-self:stretch; padding-bottom:0; }
+html[data-theme="as2"] .wb>.recent-compact { align-self:stretch; }
 .wb>.recent-compact .wb-sec-h .sp { flex:1; }
 html[data-theme="as2"] .wb>.recent-compact .recent-compact-row {
   display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; gap:8px;

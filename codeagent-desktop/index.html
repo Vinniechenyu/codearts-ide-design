@@ -243,6 +243,11 @@ body.rzing *{cursor:col-resize!important}
   white-space:nowrap;opacity:0;pointer-events:none;transition:opacity var(--mo-state) var(--ease) 400ms;z-index:40}
 .rail:not(.collapsed) .tip::after{display:none}
 .tip:hover::after{opacity:1}
+.rail.collapsed :is(.btn-new,.nav-item.tip,.rail-toggle,.acct):is(:hover,:focus-visible)::after{
+  content:attr(aria-label);position:fixed;left:56px;top:auto;transform:none;align-self:center;
+  background:var(--text-1);color:var(--surface-1);font:500 12px/16px var(--font-sans, sans-serif);
+  padding:5px 8px;border-radius:6px;white-space:nowrap;pointer-events:none;opacity:1;z-index:200;
+}
 
 /* ===================== 通用组件 ===================== */
 .chip{height:24px;display:inline-flex;align-items:center;gap:6px;padding:0 10px;border-radius:var(--r-full);
@@ -3418,13 +3423,14 @@ function acctPanel() {
 
 const THREE = ['task', 'review'];
 
-const extensions = [['skill', '技能', 'spark'], ['conn', '连接器', 'link'], ['plugin', '插件', 'nav-extension'], ['expert', '专家', 'bot'], ['collection', '合集', 'nav-collection']];
+const extensions = [['expert', '专家', 'bot'], ['skill', '技能', 'spark'], ['conn', '连接器', 'link'], ['plugin', '插件', 'nav-extension'], ['collection', '合集', 'nav-collection']];
 const taskSections = [['board', '任务看板', 'board'], ['scheduled', '定时任务', 'clock'], ['event', '事件触发任务', 'event-trigger']];
 
 function railMenu(label, icon, action, items, active) {
   return `<div class="rail-popover-wrap">
-    <button class="nav-item ${active ? 'on' : ''}" aria-label="${label}" title="${label}" aria-haspopup="menu" data-act="${action}" data-v="${items[0][0]}">${ic(icon)}<span class="nm">${label}</span></button>
+    <button class="nav-item ${active ? 'on' : ''}" aria-label="${label}" aria-haspopup="menu" data-act="${action}" data-v="${items[0][0]}">${ic(icon)}<span class="nm">${label}</span></button>
     <div class="rail-popover" role="menu" aria-label="${label}">
+      ${S.railOpen ? '' : `<div class="popover-heading">${label}</div>`}
       ${items.map(([key,name,glyph]) => `<button class="popover-item ${active === key ? 'on' : ''}" role="menuitem" data-act="${action}" data-v="${key}">${ic(glyph)}<span>${name}</span></button>`).join('')}
     </div>
   </div>`;
@@ -3441,6 +3447,8 @@ function autoGroups() {
     </section>`;
   }).join('');
 }
+function taskListState(st) { return st === 'verify' ? 'wait' : st; }
+function taskListLabel(st) { return taskListState(st) === 'wait' ? '待输入' : STATUS[st].t; }
 function compactTasks() {
   return `<div class="rail-popover-wrap compact-tasks">
     <button class="nav-item" aria-label="任务列表" aria-haspopup="dialog" aria-controls="compact-tasks">${ic('list')}</button>
@@ -3449,8 +3457,8 @@ function compactTasks() {
       <div class="popover-scroll">${DATA.projects.map(project => `<section>
         <div class="popover-project">${ic(project.kind === 'code' ? 'nav-repo' : 'folder',14)}<span>${esc(project.label)}</span></div>
         ${activeTasks().filter(task=>task.proj===project.n).map(task=>`<button class="popover-item task-popover-item ${S.page === 'task' && S.taskId === task.id ? 'on' : ''}" data-act="task" data-v="${task.id}">
-          <span class="task-status-dot" style="background:var(--${STATUS[task.st].k}-solid)"></span>
-          <span><b>${esc(task.title)}</b><small>${STATUS[task.st].t} · ${esc(task.ts)}</small></span>
+          ${task.st==='run'?'<span class="task-running-ring" aria-hidden="true"></span>':`<span class="task-status-dot" style="background:var(--${STATUS[taskListState(task.st)].k}-solid)"></span>`}
+          <span><b>${esc(task.title)}</b><small>${taskListLabel(task.st)} · ${esc(task.ts)}</small></span>
         </button>`).join('')}
       </section>`).join('')}${autoGroups()}</div>
     </div>
@@ -3459,13 +3467,13 @@ function compactTasks() {
 
 const railOptions = {
   railSort: [['priority','待办优先'],['recent','最近更新'],['name','任务名称']],
-  railStatus: [['all','全部'],['wait','待输入'],['run','运行中'],['verify','待验收'],['done','已完成'],['fail','失败']],
+  railStatus: [['all','全部'],['wait','待输入'],['run','运行中'],['done','已完成'],['fail','失败']],
   get railScope() { return [['all','全部工作空间'],...modeProjects().map(p=>[p.n,p.label])]; }
 };
 const railLabel = key => railOptions[key].find(([value])=>value===S[key])[1];
 function railTasks() {
   const tasks=activeTasks().filter(t=>(S.railScope==='all'||t.proj===S.railScope) &&
-    (S.railStatus==='all'||t.st===S.railStatus) && taskMatches(t,S.railQuery,'all'));
+    (S.railStatus==='all'||taskListState(t.st)===S.railStatus) && taskMatches(t,S.railQuery,'all'));
   const priority=['wait','fail','verify','run','done'];
   function age(t) {
     const digits=(t.ts.match(/\d+/g)||[]).map(Number);
@@ -3481,9 +3489,10 @@ function sideGlyph(name) {
   return `<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="${path}"/></svg>`;
 }
 function railTaskRow(t) {
-  const badge={wait:'待输入',fail:'失败',verify:'待验收',done:t.ts};
+  const state=taskListState(t.st);
+  const badge={wait:'待输入',fail:'失败',done:t.ts};
   return `<div class="personal-line" data-preview="${t.id}"><button class="personal-row ${S.page==='task' && S.taskId===t.id?'on':''}" data-act="task" data-v="${t.id}">
-    <span>${esc(t.title)}</span><small class="rs-${t.st}" aria-label="${STATUS[t.st].t}">${esc(badge[t.st]||'')}</small></button>
+    <span>${esc(t.title)}</span><small class="rs-${state}${state==='run'?' task-running-ring':''}" aria-label="${taskListLabel(state)}">${esc(badge[state]||'')}</small></button>
     <span class="task-quick"><button data-act="taskPin" data-v="${t.id}" aria-label="${t.pinned?'取消置顶':'置顶任务'}">${sideGlyph('pin')}</button><button data-act="railArchive" data-v="${t.id}" aria-label="归档任务">${sideGlyph('archive')}</button></span></div>`;
 
 }
@@ -3524,7 +3533,7 @@ function workspaceRail() {
 }
 function shell() {
   const item = ([p, i, n, badge]) => `
-    <button class="nav-item tip ${S.page === p || (p === 'board' && S.page === 'auto') ? 'on' : ''}" data-act="page" data-v="${p}" aria-label="${n}${badge ? ' '+badge : ''}" title="${n}${badge ? ' '+badge : ''}">
+    <button class="nav-item tip ${S.page === p || (p === 'board' && S.page === 'auto') ? 'on' : ''}" data-act="page" data-v="${p}" aria-label="${n}${badge ? ' '+badge : ''}">
       ${p === 'pagent' ? '<img src="assets/personal-assistant.png" width="18" height="18" alt="">' : ic(i)}<span class="nm">${n}${badge && S.railOpen ? `<small class="nav-beta">${badge}</small>` : ''}</span>
 
     </button>`;
@@ -3575,12 +3584,12 @@ function shell() {
       <div class="rail-foot">
         <div class="acct-wrap" style="margin-top:0;padding-top:0;border-top:0">
           ${S.acct ? acctPanel() : ''}
-          <button class="acct tip" data-act="acct" data-tip="个人中心">
+          <button class="acct tip" aria-label="个人中心" data-act="acct" data-tip="个人中心">
             ${av('我', '', 28)}
             <span class="acct-t"><span class="acct-n">Vinnie</span></span>
           </button>
         </div>
-        <button class="iconbtn rail-toggle" data-act="toggleRail" aria-expanded="${S.railOpen}" aria-label="${S.railOpen?'收起导航':'展开导航'}" title="${S.railOpen?'收起导航':'展开导航'}">${ic('panel')}</button>
+        <button class="iconbtn rail-toggle" data-act="toggleRail" aria-expanded="${S.railOpen}" aria-label="${S.railOpen?'收起导航':'展开导航'}">${ic('panel')}</button>
       </div>
     </nav>
     <div class="rz" data-rz="railW" data-target=".rail" data-min="180" data-max="360"></div>
@@ -3962,7 +3971,7 @@ function bList(list) {
       const updated = t.ts.startsWith('已跑') ? '—' : t.ts;
       return `<tr data-act="task" data-v="${t.id}">
         <td><button class="task-table-link" data-act="task" data-v="${t.id}">${esc(t.title)}</button></td>
-        <td>${esc(rule ? rule.n : t.title)}</td><td>${t.st==='fail'?chip(t.st):chip(t.st==='verify'?'wait':t.st).replace('需要你','待输入')}</td>
+        <td>${esc(rule ? rule.n : t.title)}</td><td>${chip(taskListState(t.st)).replace('需要你','待输入')}</td>
         <td>${ic(type==='定时'?'clock':type==='事件'?'event-trigger':'doc',14)}${type}触发</td>
         <td>${ic(cloud?'cloud':'monitor',14)}${cloud?'云端':'本地'}</td>
         <td>${esc(t.createdAt || started?.[1] || '—')}</td>
@@ -4863,25 +4872,46 @@ function catalogShelf() {
   const groups=S.expertTab==='conn'?DATA.connGroups.map(([n,x])=>[n==='已接入'?'研发与交付':n,x.slice(0,3)]):
     S.expertTab==='plugin'?pluginCatalog.map(x=>[x.cat,[x]]):
     ['元技能','开发者工具','生成器'].map(cat=>[cat,DATA.skills.filter(x=>x.cat===cat).slice(0,3)]);
-  return `<section aria-label="精选推荐" class="ext-featured"><h2>精选推荐</h2><div class="ext-shelf">${groups.map(([name,items],i)=>`<article><header class="ext-banner tone-${i}"><b>${name}</b>${ic(['spark','nav-extension','board'][i],31)}</header><div>${items.map(x=>`<button data-act="catalogPick" data-v="${esc(x.n)}">${esc(x.n)}${ic('chev',12)}</button>`).join('')}</div></article>`).join('')}</div></section>`;
+  const covers={
+    skill:['task-illustrations/skill-guide.jpg','site-covers/proto.webp','site-covers/ds.webp'],
+    conn:['site-covers/slide.webp','site-covers/proto.webp','task-illustrations/design-model.jpg'],
+    plugin:['site-covers/doc.webp','task-illustrations/q1.jpg','site-covers/data.webp']
+  }[S.expertTab];
+  return `<section aria-label="精选推荐" class="ext-featured"><h2>精选推荐</h2><div class="ext-shelf" data-catalog="${S.expertTab}">${groups.map(([name,items],i)=>`
+    <article>
+      <div class="ext-shelf-copy">
+        <h3>${esc(name)}</h3>
+        ${items.map(x=>`<button data-act="catalogPick" data-v="${esc(x.n)}">${ic(x.ico || ['spark','code','board'][i],14)}<span>${esc(x.n)}</span></button>`).join('')}
+      </div>
+      <img class="ext-shelf-art" src="assets/${covers[i]}" alt="">
+    </article>`).join('')}</div></section>`;
 }
 function pExpert() {
   const key=S.expertTab,label=extensions.find(t=>t[0]===key)[1],catalog=['skill','conn','plugin'].includes(key);
   const mine=catalog&&shelf.mine;
   return `<div class="phead"><div class="phead-row ext-toolbar">
     ${mine?`<button class="ext-back" data-act="catalogMine">${ic('chev',16,'ext-reverse')} 我的${label}</button>`:sectionTitleTabs('扩展分类',extensions,key,'etab')}
-    <div class="sp"></div>${catalog?`<label class="integration-search">${ic('search',14)}<input id="catalogQuery" aria-label="搜索${label}" placeholder="搜索${mine?'我的':''}${label}…" value="${esc(shelf.query).replaceAll('"','&quot;')}"></label>${mine?'':`<button class="ext-mine" data-act="catalogMine">${ic('user',14)}我的${label}</button>`}`:`<div class="srch">${ic('search',14)}搜索${label}</div>`}</div></div>
+    <div class="sp"></div>${catalog||key==='expert'?`<label class="integration-search">${ic('search',14)}<input id="catalogQuery" aria-label="搜索${label}" placeholder="搜索${mine?'我的':''}${label}…" value="${esc(shelf.query).replaceAll('"','&quot;')}"></label>${mine||!catalog?'':`<button class="ext-mine" data-act="catalogMine">${ic('user',14)}我的${label}</button>`}`:`<div class="srch">${ic('search',14)}搜索${label}</div>`}</div></div>
     <div class="pbody scroll">${catalog?`
       ${mine?'':catalogShelf()}
       ${key==='skill'&&!mine?`<div class="pills ext-cats">${SK_CATS.map(c=>`<button class="pill ${S.skCat===c?'on':''}" data-act="skCat" data-v="${c}">${c}<span class="cn">${DATA.skills.filter(x=>c==='全部'||x.cat===c).length}</span></button>`).join('')}</div>`:''}
       ${key==='conn'&&!mine?`<div class="integration-tabs ext-cats">${[['all','全部'],['connected','已连接'],['available','可连接']].map(([v,n])=>`<button class="${S.connFilter===v?'on':''}" data-act="connFilter" data-v="${v}">${n}</button>`).join('')}</div>`:''}
-      <div id="catalogResults" class="${key==='conn'?'integration-directory':''}">${catalogResult()}</div>`:key==='expert'?expertDirectory():'<div class="collection-empty"><span class="folder-art" aria-hidden="true"><span class="folder-back"></span><span class="folder-paper paper-one"></span><span class="folder-paper paper-two"></span><span class="folder-front"></span></span><span>暂无合集</span></div>'}</div>`;
+      ${key==='plugin'&&!mine?'<h2 class="ext-list-title">全部插件</h2>':''}
+      <div id="catalogResults" class="${key==='conn'?'integration-directory':''}">${catalogResult()}</div>`:key==='expert'?`<div id="catalogResults">${expertDirectory()}</div>`:'<div class="collection-empty"><span class="folder-art" aria-hidden="true"><span class="folder-back"></span><span class="folder-paper paper-one"></span><span class="folder-paper paper-two"></span><span class="folder-front"></span></span><span>暂无合集</span></div>'}</div>`;
 }
 function expertDirectory() {
+  const query = shelf.query.trim().toLowerCase();
+  const experts = DATA.experts.filter(x => [x.n, x.en, ...x.tags, x.d].join(' ').toLowerCase().includes(query));
+  if (!experts.length) return '<div class="empty">没有匹配的专家</div>';
   const featured = ['演示文稿生成专家','代码检视专家','技术方案设计专家']
-    .map(name => DATA.experts.find(expert => expert.n === name)).filter(Boolean);
-  return `<section class="expert-section"><h2>推荐专家</h2>${exGrid(featured)}</section>
-    <section class="expert-section"><h2>全部专家</h2>${exGrid(DATA.experts)}</section>`;
+    .map(name => experts.find(expert => expert.n === name)).filter(Boolean);
+  return `${featured.length ? `<section class="expert-section"><h2>推荐专家</h2><div class="featured-experts">${featured.map(x=>`
+      <article class="expert-profile">
+        <img class="profile-portrait" src="${AVA[avKey(x.n)]}" alt="">
+        <div><h3>${esc(x.n)}</h3><p>${x.tags.map(esc).join(' · ')}</p></div>
+        <span class="expert-invite"><button class="btn sm acc" aria-label="邀请${esc(x.n)}" data-act="toast" data-v="已邀请「${esc(x.n)}」">邀请</button></span>
+      </article>`).join('')}</div></section>` : ''}
+    <section class="expert-section"><h2>全部专家</h2>${exGrid(experts)}</section>`;
 }
 function exGrid(list) {
   return `<div class="rgrid">${list.map(x => `
@@ -5512,7 +5542,7 @@ document.addEventListener('pointerdown', e => {
 
 // 输入只写状态、不重渲染，保证任何一次重绘都不会冲掉已输入的目标
 document.addEventListener('input', e => {
-  if(e.target.id==='catalogQuery'){shelf.query=e.target.value;document.getElementById('catalogResults').innerHTML=catalogResult();return;}
+  if(e.target.id==='catalogQuery'){shelf.query=e.target.value;document.getElementById('catalogResults').innerHTML=S.expertTab==='expert'?expertDirectory():catalogResult();return;}
   const k = e.target.dataset && e.target.dataset.sync;
   if (!k) return;
   S[k] = e.target.value;
