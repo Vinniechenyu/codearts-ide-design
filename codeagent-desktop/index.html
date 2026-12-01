@@ -2580,9 +2580,9 @@ html[data-theme="as2"] .ui-mac{--ui-mac-ink:var(--devui-text);--ui-mac-text:var(
 <link rel="stylesheet" href="assets/affect-refinement.css?v=3">
 <link rel="stylesheet" href="assets/dumate-skin.css?v=1">
 <link rel="stylesheet" href="assets/knowledge-center.css">
-<link rel="stylesheet" href="assets/obsidian-prism.css?v=14">
+<link rel="stylesheet" href="assets/obsidian-prism.css?v=16">
 <link rel="stylesheet" href="assets/task-workspace.css?v=33">
-<link rel="stylesheet" href="assets/global-components.css?v=13">
+<link rel="stylesheet" href="assets/global-components.css?v=16">
 <script src="assets/desktop-settings.js"></script>
 </head>
 <body>
@@ -4918,8 +4918,12 @@ function exGrid(list) {
     <div class="rwrap">
       <article class="rcard">
         <span class="rsign">${esc(x.en)}</span>
-        <div class="expert-heading"><img src="${AVA[avKey(x.n)]}" alt=""><h3 class="rname">${esc(x.n)}</h3></div>
-        <div class="rtags">${x.tags.map(t => `<span class="rtag">${esc(t)}</span>`).join('')}</div>
+        <div class="expert-heading">
+          <img src="${AVA[avKey(x.n)]}" alt="">
+          <div><h3 class="rname">${esc(x.n)}</h3>
+            <div class="rtags">${x.tags.map(t => `<span class="rtag">${esc(t)}</span>`).join('')}</div>
+          </div>
+        </div>
         <div class="rdiv"></div>
         <p class="rdesc">${esc(x.d)}</p>
         <span class="expert-invite"><button class="btn sm acc" data-act="toast" data-v="已邀请「${esc(x.n)}」">邀请</button></span>

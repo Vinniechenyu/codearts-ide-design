@@ -24,7 +24,7 @@ html[data-theme="as2"] {
   --gc-fg-2: var(--op-fg-2, var(--md-text-secondary, var(--text-2, #595959)));
   --gc-fg-3: var(--op-fg-3, var(--md-text-tertiary, var(--text-3, #808080)));
   --gc-bd: var(--op-border-1, var(--md-border-subtle, var(--border-subtle, rgba(0, 0, 0, 0.08))));
-  --gc-card-outline: color-mix(in srgb, var(--gc-fg) 22%, var(--stage-background, var(--gc-bg)));
+  --gc-card-outline: color-mix(in srgb, var(--gc-fg) var(--gc-outline-weight, 7%), var(--stage-background, var(--gc-bg)));
   --gc-bd-2: var(--op-border-2, var(--md-divider, var(--border-strong, rgba(0, 0, 0, 0.14))));
   --gc-hover: var(--op-hover, var(--md-sidebar-hover, var(--int-subtle, rgba(0, 0, 0, 0.05))));
   --gc-primary: var(--op-primary, var(--md-brand-solid, var(--brand-solid, #6920dc)));
@@ -35,6 +35,10 @@ html[data-theme="as2"] {
   --gc-focus-halo: var(--op-focus-halo, color-mix(in srgb, var(--gc-primary) 16%, transparent));
   --gc-sh-sm: var(--op-sh-sm, var(--md-el-1, 0 1px 2px rgba(0, 0, 0, 0.05)));
   --gc-sh-lg: var(--op-sh-lg, var(--md-el-2, 0 12px 32px rgba(0, 0, 0, 0.14)));
+}
+
+html[data-mode="dark"] {
+  --gc-outline-weight: 8%;
 }
 
 /* ==========================================================================
@@ -270,8 +274,6 @@ html[data-theme="as2"] .stage :is(
   .obs-kpi-card, .obs-chart-card, .obs-table-wrap, .im-channel-row, .launch-idea
 ) {
   background:transparent !important;
-}
-html[data-theme="as2"] .stage :is(.expert-profile, .expert-section .rcard, .ext-shelf article, .skill-cards .ecard2) {
   border-color:var(--gc-card-outline) !important;
 }
 html[data-theme="as2"] .kb-card:hover,
@@ -279,7 +281,7 @@ html[data-theme="as2"] .rule-card:hover,
 html[data-theme="as2"] .rcard:hover,
 html[data-theme="as2"] .kc-tile:hover,
 html[data-theme="as2"] .system-tile:hover {
-  border-color: var(--gc-bd) !important;
+  border-color: var(--gc-card-outline) !important;
   box-shadow:var(--gc-sh-sm);
 }
 

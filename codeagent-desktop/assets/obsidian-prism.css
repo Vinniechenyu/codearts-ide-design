@@ -1219,8 +1219,8 @@ html[data-theme="as2"][data-prism-palette] .kc-tile {
   border-radius: 12px !important;
   box-shadow: var(--op-sh-sm) !important;
 }
-html[data-theme="as2"][data-mode="dark"] .wb :is(.kcard, .workspace-section, .recent-compact, .workbench-analytics .anafold-b) {
-  background: #202020 !important;
+html[data-theme="as2"] .wb :is(.kcard, .workspace-section, .recent-compact, .workbench-analytics .anafold-b) {
+  background: transparent !important;
 }
 html[data-theme="as2"][data-prism-palette] .kstat-v2 .kc-hero {
   background: var(--op-hero-bg) !important;
@@ -1870,12 +1870,12 @@ html[data-theme="as2"] .rail :is(.rail-top .btn-new>span,.rail-nav>.nav-group .n
   padding-top:4px;
 }
 .rgrid .rcard {padding:14px!important;height:100%}
-.rgrid .rtags {margin-bottom:8px}
+.expert-heading .rtags {margin:4px 0 0}
 .rgrid .rdiv {margin-bottom:8px}
 .rgrid .rdesc {line-height:18px;min-height:36px}
 .rgrid .rfoot {margin-top:auto;padding-top:8px}
-.expert-heading {display:flex;align-items:center;gap:8px;margin-bottom:8px}
-.expert-heading img {width:32px;height:32px;border-radius:12px;object-fit:cover}
+.expert-heading {display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center;gap:12px;margin-bottom:8px}
+.expert-heading img {width:52px;height:52px;border-radius:50%;object-fit:cover}
 .expert-heading .rname {margin:0}
 .im-mark {display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#c73540;color:white;font-weight:700}
 .im-config {display:grid;gap:12px;border-top:1px solid var(--border-subtle);margin-top:16px;padding-top:16px}
