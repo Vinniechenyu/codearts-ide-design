@@ -1411,23 +1411,25 @@
             <b>Token 消耗与执行活跃趋势</b>
             <span class="t-11 ter">${TW.obsWs === 'all' ? '全部工作空间' : esc(P(TW.obsWs).label)}</span>
           </div>
-          <svg class="obs-area-svg" viewBox="0 0 360 120" preserveAspectRatio="none" aria-hidden="true">
-            <defs>
-              <linearGradient id="obsAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="var(--tw-primary)" stop-opacity="0.16"/>
-                <stop offset="100%" stop-color="var(--tw-primary)" stop-opacity="0.01"/>
-              </linearGradient>
-            </defs>
-            <line x1="16" y1="26" x2="344" y2="26" stroke="var(--tw-bd)" stroke-dasharray="3 3"/>
-            <line x1="16" y1="62" x2="344" y2="62" stroke="var(--tw-bd)" stroke-dasharray="3 3"/>
-            <line x1="16" y1="98" x2="344" y2="98" stroke="var(--tw-bd)"/>
-            <polygon points="${areaPts}" fill="url(#obsAreaGrad)"/>
-            <polyline points="${polyPts}" fill="none" stroke="var(--tw-primary)" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round"/>
+          <svg class="obs-area-svg" aria-hidden="true">
+            <svg viewBox="0 0 360 120" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="obsAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="var(--tw-primary)" stop-opacity="0.16"/>
+                  <stop offset="100%" stop-color="var(--tw-primary)" stop-opacity="0.01"/>
+                </linearGradient>
+              </defs>
+              <line x1="16" y1="26" x2="344" y2="26" stroke="var(--tw-bd)" stroke-dasharray="3 3"/>
+              <line x1="16" y1="62" x2="344" y2="62" stroke="var(--tw-bd)" stroke-dasharray="3 3"/>
+              <line x1="16" y1="98" x2="344" y2="98" stroke="var(--tw-bd)"/>
+              <polygon points="${areaPts}" fill="url(#obsAreaGrad)"/>
+              <polyline points="${polyPts}" fill="none" stroke="var(--tw-primary)" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round"/>
+            </svg>
             ${trendVals.map((v, i) => {
-              const cx = Math.round(24 + i * 52);
-              const cy = Math.round(98 - v * 0.82);
-              return `<circle cx="${cx}" cy="${cy}" r="2.8" fill="var(--tw-card)" stroke="var(--tw-primary)" stroke-width="1.75"/>
-                <text x="${cx}" y="114" text-anchor="middle" font-size="9.5" fill="var(--tw-fg-3)">${trendLabels[i]}</text>`;
+              const cx = (24 + i * 52) / 360 * 100;
+              const cy = Math.round(98 - v * 0.82) / 120 * 100;
+              return `<circle cx="${cx}%" cy="${cy}%" r="2.8" fill="var(--tw-card)" stroke="var(--tw-primary)" stroke-width="1.75"/>
+                <text x="${cx}%" y="95%" text-anchor="middle" font-size="11" fill="var(--tw-fg-3)">${trendLabels[i]}</text>`;
             }).join('')}
           </svg>
         </div>
