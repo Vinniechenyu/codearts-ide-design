@@ -293,47 +293,285 @@
     syncAccountPanel();
   }
 
-  // Rasterize one repeating type sample. Only the wave animates on a click.
+  // Living 60fps HiDPI Interactive Glyph Field on the New Task (.launch-surface) canvas
   document.documentElement.toggleAttribute('data-glyphs-off', localStorage.getItem('codeagent.glyphs') === 'off');
-  const tile = document.createElement('canvas');
-  tile.width = 640;
-  tile.height = 180;
-  const ink = tile.getContext('2d');
-  if (ink) {
-    ink.font = '20px monospace';
-    const glyphs = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
-    let seed = 73;
-    for (let y = 23; y < tile.height; y += 30) {
-      for (let x = 0; x < tile.width; x += 16) {
-        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-        ink.fillText(glyphs[seed % glyphs.length], x, y);
+
+  const GLYPH_BASE = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  const GLYPH_ACTIVE = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  const CELL_X = 6.6;
+  const CELL_Y = 10.8;
+  let gfCanvas = null;
+  let gfCtx = null;
+  let gfRaf = 0;
+  let gfW = 0;
+  let gfH = 0;
+  let gfCols = 0;
+  let gfRows = 0;
+  let gfSeeds = null;
+  const gfPtr = { tx: -9999, ty: -9999, x: -9999, y: -9999, active: 0, targetActive: 0 };
+  const gfRipples = [];
+
+  function parseHexOrRgb(str, fallback) {
+    if (!str) return fallback;
+    const s = str.trim();
+    if (s.startsWith('#')) {
+      const h = s.slice(1);
+      if (h.length === 3) return [parseInt(h[0]+h[0],16), parseInt(h[1]+h[1],16), parseInt(h[2]+h[2],16)];
+      if (h.length >= 6) return [parseInt(h.slice(0,2),16), parseInt(h.slice(2,4),16), parseInt(h.slice(4,6),16)];
+    }
+    const m = s.match(/rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/);
+    if (m) return [+m[1], +m[2], +m[3]];
+    return fallback;
+  }
+
+  function ensureGlyphField() {
+    if (document.documentElement.hasAttribute('data-glyphs-off') || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (gfRaf) { cancelAnimationFrame(gfRaf); gfRaf = 0; }
+      return;
+    }
+    const field = document.querySelector('.launch-surface .launch-glyphs');
+    if (!field) {
+      if (gfRaf) { cancelAnimationFrame(gfRaf); gfRaf = 0; }
+      gfCanvas = null;
+      gfCtx = null;
+      return;
+    }
+    if (!gfCanvas || !gfCanvas.isConnected || gfCanvas.parentElement !== field) {
+      gfCanvas = document.createElement('canvas');
+      gfCanvas.className = 'launch-glyph-canvas';
+      field.replaceChildren(gfCanvas);
+      gfCtx = gfCanvas.getContext('2d', { alpha: true });
+      gfW = 0;
+    }
+    if (!gfRaf) gfRaf = requestAnimationFrame(renderGlyphFrame);
+  }
+
+  function resizeGlyphCanvas(rect) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(1, Math.round(rect.width));
+    const h = Math.max(1, Math.round(rect.height));
+    if (w === gfW && h === gfH) return;
+    gfW = w;
+    gfH = h;
+    gfCanvas.width = Math.round(w * dpr);
+    gfCanvas.height = Math.round(h * dpr);
+    gfCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const cellX = CELL_X;
+    const cellY = CELL_Y;
+    gfCols = Math.ceil(w / cellX) + 1;
+    gfRows = Math.ceil(h / cellY) + 1;
+    const total = gfCols * gfRows;
+    gfSeeds = new Uint32Array(total);
+    let seed = 1337;
+    for (let i = 0; i < total; i++) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      gfSeeds[i] = seed;
+    }
+  }
+
+  function renderGlyphFrame(now) {
+    gfRaf = 0;
+    if (!gfCanvas || !gfCanvas.isConnected || document.documentElement.hasAttribute('data-glyphs-off')) return;
+    const rect = gfCanvas.parentElement.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) {
+      gfRaf = requestAnimationFrame(renderGlyphFrame);
+      return;
+    }
+    resizeGlyphCanvas(rect);
+
+    const t = now * 0.001;
+    // Silky damped pointer inertia
+    if (gfPtr.targetActive > 0) {
+      if (gfPtr.x < -1000) { gfPtr.x = gfPtr.tx; gfPtr.y = gfPtr.ty; }
+      gfPtr.x += (gfPtr.tx - gfPtr.x) * 0.14;
+      gfPtr.y += (gfPtr.ty - gfPtr.y) * 0.14;
+    }
+    gfPtr.active += (gfPtr.targetActive - gfPtr.active) * 0.09;
+
+    // Theme-adaptive ink + brand accent
+    const pal = currentPalette();
+    const cs = getComputedStyle(document.documentElement);
+    const accentRgb = parseHexOrRgb(
+      cs.getPropertyValue('--op-primary') || cs.getPropertyValue('--md-brand-solid'),
+      pal.dark ? [138, 180, 248] : [105, 32, 220]
+    );
+    const baseRgb = pal.dark ? [208, 214, 236] : [132, 124, 162];
+    const baseMinA = pal.dark ? 0.014 : 0.018;
+    const baseAmpA = pal.dark ? 0.068 : 0.072;
+    const hotMaxA = pal.dark ? 0.42 : 0.34;
+
+    // Prune finished ripples
+    for (let i = gfRipples.length - 1; i >= 0; i--) {
+      if (now - gfRipples[i].t0 > gfRipples[i].dur) gfRipples.splice(i, 1);
+    }
+
+    const ctx = gfCtx;
+    ctx.clearRect(0, 0, gfW, gfH);
+
+    // Subtle bottom-up atmospheric mist (light whisper of brand tint at bottom)
+    const mist = ctx.createRadialGradient(gfW * 0.46, gfH * 1.08, 20, gfW * 0.46, gfH * 1.08, Math.max(gfW, gfH) * 0.62);
+    mist.addColorStop(0, `rgba(${accentRgb[0]},${accentRgb[1]},${accentRgb[2]},${pal.dark ? 0.055 : 0.048})`);
+    mist.addColorStop(0.45, `rgba(${accentRgb[0]},${accentRgb[1]},${accentRgb[2]},${pal.dark ? 0.018 : 0.016})`);
+    mist.addColorStop(1, `rgba(${accentRgb[0]},${accentRgb[1]},${accentRgb[2]},0)`);
+    ctx.fillStyle = mist;
+    ctx.fillRect(0, 0, gfW, gfH);
+
+    // Subtle silky optical halo under pointer
+    if (gfPtr.active > 0.02) {
+      const grad = ctx.createRadialGradient(gfPtr.x, gfPtr.y, 0, gfPtr.x, gfPtr.y, 185);
+      grad.addColorStop(0, `rgba(${accentRgb[0]},${accentRgb[1]},${accentRgb[2]},${(0.075 * gfPtr.active).toFixed(3)})`);
+      grad.addColorStop(1, `rgba(${accentRgb[0]},${accentRgb[1]},${accentRgb[2]},0)`);
+      ctx.fillStyle = grad;
+      ctx.fillRect(gfPtr.x - 190, gfPtr.y - 190, 380, 380);
+    }
+
+    ctx.font = '400 9px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    const cellX = CELL_X;
+    const cellY = CELL_Y;
+    const spotR = 175;
+    const spotR2 = spotR * spotR;
+
+    // Precompute quantized ambient alpha buckets for locked 60fps
+    const ambientStyles = new Array(16);
+    for (let b = 0; b < 16; b++) {
+      const a = baseMinA + (b / 15) * baseAmpA;
+      ambientStyles[b] = `rgba(${baseRgb[0]},${baseRgb[1]},${baseRgb[2]},${a.toFixed(3)})`;
+    }
+
+    let lastStyle = '';
+    for (let r = 0; r < gfRows; r++) {
+      const y = r * cellY + cellY * 0.5;
+      const yNorm = y / gfH;
+      // Soft cloud-like interference waves (creates organic shimmering patches like silk mist)
+      const rS1 = Math.sin(r * 0.09 - t * 0.38);
+      const rC2 = Math.cos(r * 0.055 + t * 0.24) * 1.4;
+      for (let c = 0; c < gfCols; c++) {
+        const x = c * cellX + cellX * 0.5;
+        const idx = r * gfCols + c;
+        const s = gfSeeds[idx];
+
+        const cloud = 0.5 + 0.5 * Math.sin(c * 0.068 + rC2 - t * 0.62) * Math.cos(c * 0.042 - r * 0.06 + t * 0.31 + rS1);
+        const vertBoost = 0.55 + yNorm * 0.55;
+
+        let energy = 0;
+        if (gfPtr.active > 0.01) {
+          const dx = x - gfPtr.x;
+          const dy = y - gfPtr.y;
+          const d2 = dx * dx + dy * dy;
+          if (d2 < spotR2) {
+            const k = 1 - Math.sqrt(d2) / spotR;
+            energy = k * k * gfPtr.active * 0.9;
+          }
+        }
+
+        for (let i = 0; i < gfRipples.length; i++) {
+          const rp = gfRipples[i];
+          const p = (now - rp.t0) / rp.dur;
+          if (p < 0) continue;
+          const ease = 1 - Math.pow(1 - p, 2.5);
+          const curR = rp.maxR * ease;
+          const dist = Math.hypot(x - rp.x, y - rp.y);
+          const diff = Math.abs(dist - curR);
+          if (diff < rp.band) {
+            const env = Math.sin(p * Math.PI);
+            const ring = Math.cos((diff / rp.band) * Math.PI * 0.5);
+            const eVal = ring * ring * env * rp.strength;
+            if (eVal > energy) energy = eVal;
+          }
+        }
+
+        let ch;
+        let style;
+        if (energy > 0.03) {
+          const alpha = (baseMinA + cloud * baseAmpA) * vertBoost + energy * hotMaxA;
+          const mix = Math.min(1, energy * 1.15);
+          const R = Math.round(baseRgb[0] + (accentRgb[0] - baseRgb[0]) * mix);
+          const G = Math.round(baseRgb[1] + (accentRgb[1] - baseRgb[1]) * mix);
+          const B = Math.round(baseRgb[2] + (accentRgb[2] - baseRgb[2]) * mix);
+          style = `rgba(${R},${G},${B},${alpha.toFixed(3)})`;
+          if (energy > 0.22) {
+            const phase = Math.floor(t * (7 + (s & 3)) + (s >>> 8));
+            ch = GLYPH_ACTIVE[phase % GLYPH_ACTIVE.length];
+          } else {
+            ch = GLYPH_BASE[s % GLYPH_BASE.length];
+          }
+        } else {
+          const bucket = Math.max(0, Math.min(15, Math.round(cloud * vertBoost * 13)));
+          style = ambientStyles[bucket];
+          const slowDrift = (s & 31) === 0 ? Math.floor(t * 0.45 + (s >>> 5)) : s;
+          ch = GLYPH_BASE[slowDrift % GLYPH_BASE.length];
+        }
+
+        if (style !== lastStyle) {
+          ctx.fillStyle = style;
+          lastStyle = style;
+        }
+        ctx.fillText(ch, x, y);
       }
     }
-    document.documentElement.style.setProperty('--launch-glyph-tile', 'url(' + tile.toDataURL() + ')');
+
+    gfRaf = requestAnimationFrame(renderGlyphFrame);
   }
-  document.addEventListener('click', event => {
-    const surface = event.target.closest('.launch-surface');
-    if (!surface || !ink || document.documentElement.hasAttribute('data-glyphs-off') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  document.addEventListener('pointermove', (event) => {
+    const surface = event.target.closest && event.target.closest('.launch-surface');
+    if (!surface || !gfCanvas) {
+      gfPtr.targetActive = 0;
+      return;
+    }
+    const rect = gfCanvas.getBoundingClientRect();
+    gfPtr.tx = event.clientX - rect.left;
+    gfPtr.ty = event.clientY - rect.top;
+    gfPtr.targetActive = 1;
+  }, { passive: true });
+
+  document.addEventListener('pointerleave', () => { gfPtr.targetActive = 0; });
+
+  document.addEventListener('click', (event) => {
+    const surface = event.target.closest && event.target.closest('.launch-surface');
+    if (!surface || !gfCanvas || document.documentElement.hasAttribute('data-glyphs-off')) return;
     if (event.target.closest('button,a,input,textarea,select,label,[role=menu],.launch-composer,.launch-idea,h1,h2')) return;
-    const field = surface.querySelector('.launch-glyphs');
-    const rect = field.getBoundingClientRect();
+    const rect = gfCanvas.getBoundingClientRect();
     const x = event.clientX - rect.left;
     const y = event.clientY - rect.top;
-    const radius = Math.min(340, Math.hypot(rect.width, rect.height) * 0.3);
-    const wave = document.createElement('span');
-    wave.className = 'launch-glyph-wave';
-    Object.assign(wave.style, {left:(x-radius)+'px', top:(y-radius)+'px', width:2*radius+'px', height:2*radius+'px'});
-    field.replaceChildren(wave);
-    const motion = wave.animate([
-      {transform:'scale(.07)', opacity:0},
-      {transform:'scale(.23)', opacity:1, offset:.18},
-      {transform:'scale(.68)', opacity:.68, offset:.58},
-      {transform:'scale(1)', opacity:0}
-    ], {
-      duration:2800, easing:'ease-in-out'
-    });
-    motion.onfinish = () => wave.remove();
+    const maxR = Math.min(460, Math.hypot(rect.width, rect.height) * 0.44);
+    gfRipples.push({ x, y, t0: performance.now(), dur: 1950, maxR, band: 76, strength: 1.0 });
+    gfRipples.push({ x, y, t0: performance.now() + 140, dur: 2200, maxR: maxR * 0.78, band: 54, strength: 0.58 });
   }, true);
+
+  // Subtle resonance pulse when typing inside the New Task composer
+  let lastTypePulse = 0;
+  document.addEventListener('input', (event) => {
+    if (!gfCanvas || !event.target || !event.target.closest('.launch-composer')) return;
+    const now = performance.now();
+    if (now - lastTypePulse < 420) return;
+    lastTypePulse = now;
+    const rect = gfCanvas.getBoundingClientRect();
+    const cRect = event.target.closest('.launch-composer').getBoundingClientRect();
+    gfRipples.push({
+      x: cRect.left - rect.left + cRect.width * 0.5,
+      y: cRect.top - rect.top + cRect.height * 0.5,
+      t0: now,
+      dur: 1500,
+      maxR: Math.max(260, cRect.width * 0.65),
+      band: 62,
+      strength: 0.42,
+    });
+  });
+
+  // Watch DOM updates to mount/pause the glyph canvas cleanly when navigating
+  const gfMountObs = new MutationObserver(() => ensureGlyphField());
+  document.addEventListener('DOMContentLoaded', () => {
+    ensureGlyphField();
+    gfMountObs.observe(document.body, { childList: true, subtree: true });
+  });
+  if (document.readyState !== 'loading') {
+    ensureGlyphField();
+    gfMountObs.observe(document.body, { childList: true, subtree: true });
+  }
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
