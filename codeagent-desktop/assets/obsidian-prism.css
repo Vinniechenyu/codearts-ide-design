@@ -1717,7 +1717,7 @@ html[data-theme="as2"] .launch-stack { gap: 32px !important; }
 .space-children .personal-row {padding-right:10px}
 html[data-theme="as2"] .task-launch-inner {
   justify-content:flex-start;
-  padding-block:clamp(24px, calc(27vh - 115px), 176px) 24px !important;
+  padding-block:clamp(24px, calc(36vh - 155px), 248px) 24px !important;
 }
 .space-row,.personal-line {position:relative}
 .space-quick,.task-quick {position:absolute;right:5px;top:50%;transform:translateY(-50%);display:flex;visibility:hidden;gap:2px}
@@ -1847,8 +1847,7 @@ html[data-theme="as2"]:is([data-codearts-theme="dark"],[data-prism-mode="dark"])
 .ext-featured h2,.ext-list-title {font-size:15px;font-weight:600;margin:0 0 12px}
 .ext-shelf {
   display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));
-  gap:12px;
+  row-gap:12px;
   overflow:auto;
   margin:-12px;
   padding:12px;
@@ -1888,8 +1887,6 @@ html:is([data-mode=dark],[data-codearts-theme=dark]) .ext-shelf article {backgro
 #catalogResults.integration-directory > section + section {margin-top:20px}
 #catalogResults.integration-directory h2 {margin:0 0 8px}
 .ext-name small {display:block;margin-top:3px;color:var(--text-3)}
-#catalogResults :is(.skill-cards,.integration-list) {grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr))}
-#catalogResults .skill-cards[data-catalog="plugin"] {grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}
 .skill-cards .ecard2 p {color:var(--text-2);font-size:12px;line-height:1.6;margin:8px 0 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .skill-cards[data-catalog="skill"] .ecard2 p {-webkit-line-clamp:2}
 html[data-theme=as2] #catalogResults .ecard2:is(:hover,:focus-within) {box-shadow:0 4px 14px rgba(0,0,0,.13)!important;border-color:var(--border-subtle);transform:none}
@@ -1903,8 +1900,7 @@ html[data-theme="as2"] .rail :is(.rail-top .btn-new>span,.rail-nav>.nav-group .n
 .im-channel-row>div {flex:1;min-width:0}
 .im-channel-row .btn {flex:none}
 .pbody .rgrid {
-  gap:18px;
-  grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));
+  row-gap:18px;
   padding-top:4px;
 }
 .rgrid .rcard {padding:14px!important;height:100%}
@@ -1973,8 +1969,13 @@ html[data-glyphs-off] .launch-glyphs {display:none}
 .expert-section h2 { margin:0 0 12px; font-size:15px; line-height:22px; font-weight:600; }
 .featured-experts {
   display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));
-  gap:10px;
+  row-gap:10px;
+}
+.pbody:has(#catalogResults) :is(.featured-experts, .rgrid, .ext-shelf, .skill-cards, .integration-list) {
+  --catalog-column-gap:16px;
+  --catalog-sixth:calc((100% - 5 * var(--catalog-column-gap)) / 6);
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,max(270px,var(--catalog-sixth))),1fr));
+  column-gap:var(--catalog-column-gap);
 }
 .expert-profile {
   --portrait-tone:#bca5ec;
