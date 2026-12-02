@@ -2581,8 +2581,8 @@ html[data-theme="as2"] .ui-mac{--ui-mac-ink:var(--devui-text);--ui-mac-text:var(
 <link rel="stylesheet" href="assets/dumate-skin.css?v=1">
 <link rel="stylesheet" href="assets/knowledge-center.css">
 <link rel="stylesheet" href="assets/obsidian-prism.css?v=21">
-<link rel="stylesheet" href="assets/task-workspace.css?v=56">
-<link rel="stylesheet" href="assets/editorial-art/series.css">
+<link rel="stylesheet" href="assets/task-workspace.css?v=57">
+<link rel="stylesheet" href="assets/editorial-art/series.css?v=2">
 <link rel="stylesheet" href="assets/global-components.css?v=16">
 <script src="assets/desktop-settings.js"></script>
 </head>
@@ -4936,7 +4936,13 @@ function pImAssistant() {
   const botName=localStorage.getItem('codeagent.welink.botName') || '';
   return `<div class="pbody scroll im-center-body">
     <div class="im-hero-wrap">
-      <div class="im-hero-art editorial-art art-assistant" aria-hidden="true"></div>
+      <svg class="im-hero-art" viewBox="0 0 128 92" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="16" y="43" width="66" height="38" rx="13"/>
+        <path d="M47 43v-9m-31 24h-4v9h4m66-9h4v9h-4M34 57v3m29-3v3m-22 8q7 6 14 0"/>
+        <circle cx="47" cy="30" r="3.5"/>
+        <path d="M79 9h27a8 8 0 0 1 8 8v10a8 8 0 0 1-8 8H85l-11 8v-9a8 8 0 0 1-5-7V18a9 9 0 0 1 10-9Z"/>
+        <path d="M81 22h21"/>
+      </svg>
       <h1 class="im-hero-title">IM 助手</h1>
       <p class="im-hero-sub">在聊天中 @ 助手，发起任务、接收结果。</p>
       <div class="im-channel im-hero-card">

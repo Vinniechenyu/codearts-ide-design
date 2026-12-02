@@ -16,3 +16,18 @@
 .art-scales { --art-paper:#b093fb; --art-image:url("scales.webp"); }
 .art-folder { --art-paper:#d4fb98; --art-image:url("folder.webp"); }
 .art-assistant { --art-paper:#fd8a92; --art-image:url("assistant.webp"); }
+
+/* Tint the paper and the light areas of each drawing together. */
+:is(.ext-shelf-art, .site-cover-frame).editorial-art {
+  --cover-tint:#e3d9fb;
+  background-image:linear-gradient(var(--cover-tint), var(--cover-tint)), var(--art-image);
+  background-blend-mode:multiply, normal;
+  background-size:100% 100%, contain;
+  background-origin:border-box, content-box;
+}
+:is(.ext-shelf-art, .site-cover-frame):is(.art-notebook, .art-report, .art-domino) { --cover-tint:#add5ea; }
+:is(.ext-shelf-art, .site-cover-frame):is(.art-browser, .art-route) { --cover-tint:#e2f4ba; }
+:is(.ext-shelf-art, .site-cover-frame):is(.art-layers, .art-book, .art-review) { --cover-tint:#ffdbce; }
+.site-card-thumb .site-cover-frame.editorial-art { background-size:100% 100%, auto 70%; }
+.collection-empty .editorial-art { filter:grayscale(1) brightness(.94); }
+html:is([data-mode="dark"], [data-codearts-theme="dark"]) .collection-empty .editorial-art { filter:grayscale(1) invert(.88); }

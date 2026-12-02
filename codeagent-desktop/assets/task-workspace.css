@@ -2787,9 +2787,9 @@ html[data-mode="dark"] :is(.obs-kpi-card, .obs-chart-card, .obs-table-wrap) {
   text-align: center;
 }
 .im-hero-art {
-  width: 220px;
-  height: 132px;
-  border-radius: 10px;
+  width: 128px;
+  height: 92px;
+  color: var(--tw-fg-2);
   margin-bottom: 14px;
 }
 .im-hero-title {
