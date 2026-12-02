@@ -97,6 +97,7 @@
 
   const INLINE_ICONS = {
     diff: (sz) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6"/><path d="M12 10v6"/><path d="M9 18h6"/></svg>`,
+    fileTree: (sz) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v15h5M4 9h5M12 9h8M12 19h8"/></svg>`,
     sideR: (sz) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M15 3v18"/></svg>`,
     down: (sz) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`,
     copy: (sz) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`,
@@ -708,8 +709,8 @@
             ${twIc(TW.filePreviewMode ? 'code' : 'eye', 13)}${TW.filePreviewMode ? '显示源码' : '预览'}
           </button>` : ''}
           <button type="button" class="tw-icon-btn" data-act="twCopyFile" title="复制文件内容">${twIc('copy', 14)}</button>
-          <button type="button" class="tw-icon-btn ${TW.fileReviewOpen ? 'on' : ''}" data-act="twFileReview" title="批注检视">${twIc('msg', 14)}</button>
-          <button type="button" class="tw-icon-btn ${TW.fileTreeOpen ? 'on' : ''}" data-act="twFileTree" title="${TW.fileTreeOpen ? '收起文件树' : '展开文件树'}">${twIc('sideR', 14)}</button>
+          <button type="button" class="tw-icon-btn" data-act="twDownloadFile" title="下载文件" aria-label="下载文件">${twIc('down', 14)}</button>
+          <button type="button" class="tw-icon-btn ${TW.fileTreeOpen ? 'on' : ''}" data-act="twFileTree" aria-expanded="${TW.fileTreeOpen}" title="${TW.fileTreeOpen ? '收起文件树' : '展开文件树'}">${twIc('fileTree', 14)}</button>
         </div>
       </div>
 
@@ -2516,10 +2517,6 @@
       case 'twFilePreview':
         TW.filePreviewMode = !TW.filePreviewMode;
         break;
-      case 'twFileReview':
-        TW.fileReviewOpen = !TW.fileReviewOpen;
-        if (TW.fileReviewOpen) TW.fileTreeOpen = false;
-        break;
       case 'twFileTree':
         TW.fileTreeOpen = !TW.fileTreeOpen;
         if (TW.fileTreeOpen) TW.fileReviewOpen = false;
@@ -2548,11 +2545,21 @@
       case 'twClearLine':
         TW.selectedLine = null;
         break;
-      case 'twCopyFile': {
+      case 'twCopyFile':
+      case 'twDownloadFile': {
         const files = getWorkspaceFiles(t);
         const cur = files.find((f) => f.path === TW.activeFilePath) || files[0];
-        copyText(cur ? cur.content : '', '已复制文件内容');
-        break;
+        if (act === 'twCopyFile') {
+          copyText(cur.content, '已复制文件内容');
+        } else {
+          const url = URL.createObjectURL(new Blob([cur.content], { type: 'application/octet-stream' }));
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = cur.name;
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+        return;
       }
       case 'twBrCss':
       case 'twBrPick': {
