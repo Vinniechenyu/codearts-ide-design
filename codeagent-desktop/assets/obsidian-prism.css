@@ -2014,3 +2014,46 @@ html[data-mode="dark"] .profile-portrait {background:#303030}
   content:""; display:block; width:58%; height:3px; background:#d4d4d4;
 }
 .collection-empty .folder-front { background:#c6c6c6; backdrop-filter:none; }
+
+.launch-composer .launch-pop {
+  position:fixed; inset:auto; margin:0; max-width:calc(100vw - 12px);
+  min-width:0; overflow:auto; overscroll-behavior:contain;
+}
+.launch-add:popover-open {display:flex; align-items:flex-start}
+.launch-add-root {width:154px; flex-shrink:0}
+.launch-picker {width:min(246px,45vw); min-width:0; padding:4px 3px 4px 8px; border-left:1px solid var(--devui-ai-border-soft)}
+.launch-picker label {display:flex; align-items:center; gap:7px; padding:7px 9px; border-radius:7px; background:var(--devui-ai-sunken)}
+.launch-picker input {width:100%; min-width:0; border:0; background:transparent; color:inherit}
+.launch-results {max-height:min(210px,30vh); overflow:auto; margin-top:4px}
+.launch-results img,.lc-expert img {border-radius:50%}
+.launch-results em,.launch-results b {overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.launch-results p {padding:8px; color:var(--devui-aide-text)}
+.launch-policy {width:292px}
+.launch-composer [data-danger],.launch-composer [data-danger] :is(svg,b,em) {color:var(--devui-danger-text)}
+.launch-policy-button {font-family:inherit; white-space:nowrap}
+@media(max-width:760px) {
+  .launch-policy-button span {display:none}
+  .lc-bar {flex-wrap:wrap}
+}
+
+.client-controls {display:flex; align-items:center; gap:2px}
+.client-controls::before {content:""; width:1px; height:16px; margin:0 6px; background:var(--border)}
+.client-controls button {display:grid; place-items:center; width:28px; height:28px; color:var(--text-2); border-radius:6px}
+.client-controls button:hover {background:var(--devui-ai-hover); color:var(--text-1)}
+.client-controls [data-v="close"]:hover {background:var(--devui-danger); color:white}
+.client-paused {position:fixed; inset:0; width:100vw; height:100dvh; max-width:none; max-height:none; border:0; margin:0; color:var(--gc-fg); background:var(--gc-card)}
+.client-paused[open] {display:grid; place-content:center; justify-items:center; gap:14px}
+.client-paused button {padding:7px 14px; background:var(--gc-hover); border-radius:7px; color:inherit}
+@media(max-width:800px) {
+  .titlebar .tb-search {position:static; transform:none; width:auto; min-width:0; flex:1}
+  .tb-search span {overflow:hidden; white-space:nowrap; text-overflow:ellipsis}
+}
+@media(max-width:520px) {
+  .titlebar .tb-space>.t-13,.titlebar .tb-search span {display:none}
+  .titlebar .tb-search {justify-content:center; flex:0 0 30px}
+  .client-controls button {width:24px}
+}
+.settings-avatar-options {display:flex; align-items:center; flex-wrap:wrap; gap:8px 20px}
+.settings-avatar-options label {display:inline-flex; align-items:center; gap:6px; white-space:nowrap}
+.settings-avatar-options input {margin:0}
+.settings-build-info dd {margin:0; overflow-wrap:anywhere; color:var(--gc-fg-2)}

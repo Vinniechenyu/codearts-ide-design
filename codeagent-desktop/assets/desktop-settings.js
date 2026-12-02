@@ -1,14 +1,22 @@
+const logLevels=['debug','info','warn','error'];
+function clientLogLevel() {
+  const level=localStorage.getItem('codeagent.logLevel');
+  return logLevels.includes(level)?level:'info';
+}
+function clientLog(level,message) {
+  if(logLevels.indexOf(level)>=logLevels.indexOf(clientLogLevel()))console[level]('[CodeAgent Desktop]',message);
+}
 const avatarColors=['#665276','#465d92','#796139','#935b41','#386a68','#4d6476'];
 function settingsAvatarColor() {
   const color=localStorage.getItem('codeagent.avatarColor');
   return avatarColors.includes(color)?color:avatarColors[0];
 }
 function openDesktopSettings(initial) {
-  const tabs=[['profile','个人资料','user'],['usage','订阅与用量','board'],['prefs','偏好设置','settings'],['keys','快捷键','term'],['archive','已归档','folder']];
+  const tabs=[['profile','个人资料','user'],['usage','订阅与用量','board'],['prefs','偏好设置','settings'],['keys','快捷键','term'],['general','通用设置','settings'],['archive','已归档','folder'],['about','关于','info']];
   const dialog=document.createElement('dialog');
   dialog.className='desktop-settings';
   dialog.setAttribute('aria-label','设置');
-  dialog.innerHTML=`<nav><h2>设置</h2><small>个人</small>${tabs.map(([id,label,icon])=>(id==='archive'?'<small>应用与数据</small>':'')+`<button data-tab="${id}">${ic(icon,16)}${label}</button>`).join('')}</nav><section></section><button class="settings-close" aria-label="关闭设置">${ic('x',18)}</button>`;
+  dialog.innerHTML=`<nav><h2>设置</h2><small>个人</small>${tabs.map(([id,label,icon])=>(id==='general'?'<small>应用与数据</small>':'')+`<button data-tab="${id}">${ic(icon,16)}${label}</button>`).join('')}</nav><section></section><button class="settings-close" aria-label="关闭设置">${ic('x',18)}</button>`;
   const panel=dialog.querySelector('section');
   let current=initial;
   function draw() {
@@ -17,12 +25,19 @@ function openDesktopSettings(initial) {
     if(current==='profile') {
       const color=localStorage.getItem('codeagent.avatarColor');
       const emoji=localStorage.getItem('codeagent.avatarIcon')==='emoji';
-      body=`<p>头像与账号资料</p><div class="settings-row">${av('我','',38)}<b>Vinnie</b></div><h3>头像</h3><div class="settings-block"><div class="settings-pair"><b>背景色</b><button data-reset>恢复默认</button></div><div class="settings-colors">${avatarColors.map((c,i)=>`<button style="background:${c}" data-color="${c}" aria-label="${['紫色','靛蓝','琥珀','陶土','青绿','蓝灰'][i]}" aria-pressed="${color===c}"></button>`).join('')}</div><div class="settings-pair"><b>图标</b><label><input type="radio" name="avatar" value="initial" ${!emoji?'checked':''}> 用户名首字符</label><label><input type="radio" name="avatar" value="emoji" ${emoji?'checked':''}> Emoji</label></div></div>`;
+      body=`<p>头像与账号资料</p><div class="settings-row">${av('我','',38)}<b>Vinnie</b></div><h3>头像</h3><div class="settings-block"><div class="settings-pair"><b>背景色</b><button data-reset>恢复默认</button></div><div class="settings-colors">${avatarColors.map((c,i)=>`<button style="background:${c}" data-color="${c}" aria-label="${['紫色','靛蓝','琥珀','陶土','青绿','蓝灰'][i]}" aria-pressed="${color===c}"></button>`).join('')}</div><div class="settings-pair"><b>图标</b><div class="settings-avatar-options" role="group" aria-label="头像图标"><label><input type="radio" name="avatar" value="initial" ${!emoji?'checked':''}> 用户名首字符</label><label><input type="radio" name="avatar" value="emoji" ${emoji?'checked':''}> Emoji</label></div></div></div>`;
     } else if(current==='usage') {
       body='<h3>本月任务额度</h3><div class="settings-block"><b>3.4k / 5.0k</b><progress value="3400" max="5000"></progress><p>编程任务 2.1k · 通用任务 1.3k</p></div>';
     } else if(current==='prefs') {
       const themes=window.obsidianPrism.palettes;
       body=`<div class="settings-block"><label class="settings-pair">外观<select data-palette>${themes.map(p=>`<option value="${p.id}" ${window.obsidianPrism.getState().palette===p.id?'selected':''}>${p.name}</option>`).join('')}</select></label><label class="settings-pair">背景字符波纹<input type="checkbox" role="switch" data-glyph ${localStorage.getItem('codeagent.glyphs')!=='off'?'checked':''}></label></div>`;
+    } else if(current==='general') {
+      body=`<h3>高级设置</h3><div class="settings-block"><label class="settings-pair">最小日志等级（log level）<select data-log-level>${logLevels.map(level=>`<option${level===clientLogLevel()?' selected':''}>${level}</option>`).join('')}</select></label></div>`;
+    } else if(current==='about') {
+      const info=window.codeagentBuildInfo;
+      const time=value=>value?new Date(value).toLocaleString('zh-CN',{hour12:false}):'未记录';
+      const rows=[['插件版本',info.pluginVersion||'未提供'],['CLI SDK 版本',info.cliSdkVersion||'未提供'],['最近构建时间',time(info.builtAt)],['Commit 号',info.commit||'未记录'],['Commit 时间',time(info.commitTime)],['最后提交时间',time(info.desktopCommitTime)],['Workflow 引擎版本',info.workflowVersion||'未提供']];
+      body=`<h3>CodeAgent Desktop</h3><dl class="settings-block settings-build-info">${rows.map(([label,value])=>`<div class="settings-pair"><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>`;
     } else if(current==='keys') {
       body='<div class="settings-block"><div class="settings-pair">全局搜索<kbd>⌘ / Ctrl K</kbd></div><div class="settings-pair">关闭弹窗<kbd>Esc</kbd></div><div class="settings-pair">发送消息<kbd>Enter</kbd></div><div class="settings-pair">输入框换行<kbd>Shift Enter</kbd></div></div>';
     } else {
@@ -44,6 +59,7 @@ function openDesktopSettings(initial) {
     draw();
   };
   dialog.onchange=({target})=>{
+    if(target.matches('[data-log-level]')&&logLevels.includes(target.value))localStorage.setItem('codeagent.logLevel',target.value);
     if(target.matches('[data-palette]'))window.obsidianPrism.setPalette(target.value);
     if(target.matches('[data-glyph]')){
       localStorage.setItem('codeagent.glyphs',target.checked?'on':'off');

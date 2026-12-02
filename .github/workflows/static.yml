@@ -31,6 +31,31 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Record desktop build information
+        env:
+          PLUGIN_VERSION: ${{ vars.CODEAGENT_PLUGIN_VERSION }}
+          CLI_SDK_VERSION: ${{ vars.CODEAGENT_CLI_SDK_VERSION }}
+          WORKFLOW_VERSION: ${{ vars.CODEAGENT_WORKFLOW_VERSION }}
+        run: |
+          python3 - <<'PYTHON'
+          import datetime, json, os, pathlib, subprocess
+          def git(*args):
+              return subprocess.check_output(["git", *args], text=True).strip()
+          info = {
+              "builtAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+              "commit": git("rev-parse", "HEAD"),
+              "commitTime": git("log", "-1", "--format=%cI"),
+              "desktopCommitTime": git("log", "-1", "--format=%cI", "--", "codeagent-desktop"),
+              "pluginVersion": os.environ["PLUGIN_VERSION"],
+              "cliSdkVersion": os.environ["CLI_SDK_VERSION"],
+              "workflowVersion": os.environ["WORKFLOW_VERSION"],
+          }
+          pathlib.Path("codeagent-desktop/assets/build-info.js").write_text(
+              "window.codeagentBuildInfo = " + json.dumps(info) + ";\n"
+          )
+          PYTHON
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
