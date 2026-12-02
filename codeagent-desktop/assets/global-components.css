@@ -158,6 +158,12 @@ html[data-theme="as2"] .kc-dialog textarea {
   font-size: 13px;
   transition: border-color 150ms var(--gc-ease), box-shadow 150ms var(--gc-ease);
 }
+html[data-theme="as2"] .kc-toolbar :is(select,.integration-search) {
+  box-sizing: border-box;
+  height: 34px;
+  background: var(--gc-subtle) !important;
+  border-color: var(--gc-bd) !important;
+}
 html[data-theme="as2"] .board-search:focus-within,
 html[data-theme="as2"] .integration-search:focus-within,
 html[data-theme="as2"] .kc-toolbar select:focus,

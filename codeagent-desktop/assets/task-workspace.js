@@ -511,13 +511,6 @@
             <p class="tw-prose">${esc(f.reply)}</p>`}
       `).join('')}
 
-      ${isRunning ? `
-        <div>
-          <button type="button" class="tw-demo-advance" data-act="twDemoAdvance">
-            ${ic('play', 12)}推进演示：返回结果
-          </button>
-        </div>` : ''}
-
       ${showDelivery ? (() => {
         const totalAdd = diffs.reduce((s, f) => s + f.add, 0);
         const totalDel = diffs.reduce((s, f) => s + f.del, 0);
@@ -1079,7 +1072,7 @@
 
     return `<div class="tw-wf-bar">
       <div class="tw-wf-top">
-        <span class="tw-wf-title">${esc(t.title)}</span>
+        <span class="tw-wf-title">${esc(wf.name||t.title)}</span>
         <div style="flex:1"></div>
         <div class="tw-wf-dots" title="Workflow 步骤进度">
           ${allSteps.map((s) => `<button type="button" class="tw-wf-dot ${s.st} ${active && active.id === s.id ? 'on' : ''}" data-act="twWfSelectStep" data-v="${esc(s.id)}" title="${esc(s.label)}"></button>`).join('')}
@@ -1558,7 +1551,7 @@
       ts: '6 小时前',
       owner: '你',
       taskId: 'T-2108',
-      thumb: 'puzzle',
+      thumb: 'design-system',
       desc: 'CodeArts 0.2.3 客户端设计规范、语义 Token 与组件交互实时预览站点。',
     },
     {
@@ -1571,7 +1564,7 @@
       ts: '昨天',
       owner: '你',
       taskId: 'T-2109',
-      thumb: 'browser',
+      thumb: 'prototype',
       desc: '单 Agent 任务详情、右侧动态工具面板与 Workflow 多阶段执行原型。',
     },
     {
@@ -1584,7 +1577,7 @@
       ts: '11月27日',
       owner: '你',
       taskId: 'T-2041',
-      thumb: 'layers',
+      thumb: 'slides',
       desc: '面向算子研发场景的 Agent 编排范式、人机确认边界与可视化验收汇报。',
     },
     {
@@ -1597,7 +1590,7 @@
       ts: '11月25日',
       owner: '你',
       taskId: 'T-2108',
-      thumb: 'book',
+      thumb: 'learning',
       desc: '面向内部研发团队的 CodeAgent 快速上手指南、Skill 案例与最佳实践门户。',
     },
     {
@@ -1610,7 +1603,7 @@
       ts: '11月23日',
       owner: '林知夏',
       taskId: 'T-2041',
-      thumb: 'report',
+      thumb: 'insights',
       desc: 'Super-agent 与轨迹观测体验拆解，对比 AgentSpace 2.0 机会点。',
     },
     {
@@ -1623,13 +1616,13 @@
       ts: '11月21日',
       owner: '你',
       taskId: 'T-2109',
-      thumb: 'growth',
+      thumb: 'telemetry',
       desc: '实时聚合各工作空间任务成功率、延迟分布与上下文缓存命中率。',
     },
   ];
 
   function renderSiteThumb(item) {
-    return `<span class="site-cover-frame editorial-art art-${item.thumb}" aria-hidden="true"></span>`;
+    return `<span class="site-cover-frame">${coverArt(item.thumb)}</span>`;
   }
 
   window.pSites = function pSitesPage() {
@@ -1991,6 +1984,7 @@
           <input id="workspaceName" class="workspace-name-input" value="${esc(p.label)}">
           <label class="t-13 sec" for="workspaceDescription">空间描述</label>
           <textarea id="workspaceDescription" class="workspace-name-input" rows="3">${esc(p.d)}</textarea>
+          ${workspaceAppearanceEditor(p)}
           <div class="t-12 ter">执行环境：${p.env === 'cloud' ? '云端沙箱' : '本地目录'} · ${esc(p.path)}</div>
           <div><button class="btn" data-act="workspaceSave">保存设置</button></div>
         </section>
@@ -2016,7 +2010,7 @@
         <span>${esc(p.label)}</span>
       </div>
       <div class="phead-row">
-        <span class="workspace-detail-icon">${ic('nav-workspace', 26)}</span>
+        <span class="workspace-detail-icon">${workspaceGlyph(p,26)}</span>
         <div style="min-width:0">
           <h1 class="t-h20" style="margin:0">${esc(p.label)}</h1>
           <div class="ws-meta-line">
@@ -2174,7 +2168,7 @@
               </div>
             </div>
           ` : `
-            <div class="pa-sec">
+            <div class="pa-sec pa-memory">
               <div class="pa-sec-head">
                 <b>长期记忆</b>
                 <span class="t-11 ter">跨会话自动生效</span>
@@ -2261,13 +2255,17 @@
   window.pTask = function pTaskUnified() {
     const t = T(S.taskId);
     ensureTaskSync(t);
+    const amount = Number.isFinite(t.creditsUsed) ? t.creditsUsed.toLocaleString('zh-CN') : '—';
+    const creditLabel = amount === '—' ? '暂无当前任务的积分记录' : `当前任务已使用 ${amount} 积分`;
 
     return `<div class="three two tw-unified ${S.rFull ? 'rfull' : ''}">
       <div class="dom-c">
         <div class="dom-c-h session-header">
-          <button class="task-back" data-act="workspace" data-v="${esc(t.proj)}">${ic('folder', 14)}${esc(P(t.proj).label)}</button>
+          <button class="task-back" data-act="workspace" data-v="${esc(t.proj)}">${workspaceGlyph(P(t.proj),14,'folder')}${esc(P(t.proj).label)}</button>
           <span class="tw-crumb-sep" aria-hidden="true"></span>
           <h1 class="t-h16" style="margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.title)}</h1>
+          ${taskMoreButton(t,'detail')}
+          <span class="tw-task-credits" role="img" aria-label="${creditLabel}" title="${creditLabel}">${ic('spark',14)}<b>${amount}</b></span>
         </div>
 
         ${t.workflow ? renderWorkflowHeader(t) : ''}

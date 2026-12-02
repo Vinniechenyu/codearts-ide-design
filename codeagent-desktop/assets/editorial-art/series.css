@@ -29,5 +29,5 @@
 :is(.ext-shelf-art, .site-cover-frame):is(.art-browser, .art-route) { --cover-tint:#e2f4ba; }
 :is(.ext-shelf-art, .site-cover-frame):is(.art-layers, .art-book, .art-review) { --cover-tint:#ffdbce; }
 .site-card-thumb .site-cover-frame.editorial-art { background-size:100% 100%, auto 70%; }
-.collection-empty .editorial-art { filter:grayscale(1) brightness(.94); }
-html:is([data-mode="dark"], [data-codearts-theme="dark"]) .collection-empty .editorial-art { filter:grayscale(1) invert(.88); }
+.collection-empty .art-folder { background-color:transparent; filter:grayscale(1) contrast(1.6); mix-blend-mode:multiply; }
+html:is([data-mode="dark"], [data-codearts-theme="dark"]) .collection-empty .art-folder { filter:grayscale(1) contrast(1.6) invert(1); mix-blend-mode:screen; }
