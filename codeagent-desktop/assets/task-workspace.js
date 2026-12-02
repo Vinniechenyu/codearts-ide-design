@@ -306,14 +306,26 @@
     openTool('files');
   }
 
-  function highlightCodeLine(raw) {
-    const line = String(raw || '');
-    if (/^\s*\/\//.test(line)) return `<span class="tw-syn-cm">${esc(line)}</span>`;
-    let out = esc(line);
-    out = out.replace(/(&#39;[^&#]*&#39;|&quot;[^&]*&quot;|`[^`]*`)/g, '<span class="tw-syn-str">$1</span>');
-    out = out.replace(/\b(export|import|from|async|await|function|const|let|var|return|if|else|interface|type|describe|it|expect)\b/g, '<span class="tw-syn-kw">$1</span>');
-    out = out.replace(/\b(\d+)\b/g, '<span class="tw-syn-num">$1</span>');
-    return out;
+  function highlightedLines(text, language) {
+    const aliases = { htm:'markup', mjs:'javascript', cjs:'javascript', py:'python', sh:'bash', yml:'yaml' };
+    const key = Object.hasOwn(aliases, language) ? aliases[language] : language;
+    const grammar = Object.hasOwn(Prism.languages, key) && Prism.languages[key];
+    if (!grammar || typeof grammar !== 'object') return text.split('\n').map(esc);
+    const lines = [''];
+    function append(token, classes) {
+      if (Array.isArray(token)) {
+        token.forEach(item => append(item, classes));
+      } else if (typeof token === 'string') {
+        token.split('\n').forEach((part, i) => {
+          if (i) lines.push('');
+          if (part) lines[lines.length - 1] += classes ? `<span class="${classes}">${esc(part)}</span>` : esc(part);
+        });
+      } else {
+        append(token.content, [classes, ...[token.type].concat(token.alias || []).map(type => 'tw-syn-' + type)].filter(Boolean).join(' '));
+      }
+    }
+    append(Prism.tokenize(text, grammar), '');
+    return lines;
   }
 
   function copyText(text, msg) {
@@ -334,15 +346,22 @@
         ${rows.map((cols, ri) => `<tr>${cols.map((c) => `<${ri === 0 ? 'th' : 'td'} style="text-align:left;padding:7px 9px;border-bottom:1px solid var(--tw-bd);color:${ri === 0 ? 'var(--tw-fg)' : 'var(--tw-fg-2)'}">${esc(c)}</${ri === 0 ? 'th' : 'td'}>`).join('')}</tr>`).join('')}
       </table>`;
     }
-    return `<div class="tw-md">${raw
-      .split('\n')
-      .map((line) => {
-        if (line.startsWith('## ')) return `<h2>${esc(line.slice(3))}</h2>`;
-        if (line.startsWith('# ')) return `<h1>${esc(line.slice(2))}</h1>`;
-        if (line.startsWith('- ')) return `<li>${esc(line.slice(2))}</li>`;
-        return line.trim() ? `<p>${esc(line)}</p>` : '';
-      })
-      .join('')}</div>`;
+    const lines = raw.split('\n');
+    const blocks = [];
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      const fence = /^ {0,3}(`{3,}|~{3,})\s*([\w-]*)/.exec(line);
+      if (fence) {
+        const code = [];
+        const end = new RegExp('^ {0,3}' + fence[1][0] + '{' + fence[1].length + ',}\\s*$');
+        while (++i < lines.length && !end.test(lines[i])) code.push(lines[i]);
+        blocks.push(`<pre class="tw-highlight"><code>${highlightedLines(code.join('\n'), fence[2].toLowerCase()).join('\n')}</code></pre>`);
+      } else if (line.startsWith('## ')) blocks.push(`<h2>${esc(line.slice(3))}</h2>`);
+      else if (line.startsWith('# ')) blocks.push(`<h1>${esc(line.slice(2))}</h1>`);
+      else if (line.startsWith('- ')) blocks.push(`<li>${esc(line.slice(2))}</li>`);
+      else if (line.trim()) blocks.push(`<p>${esc(line)}</p>`);
+    }
+    return `<div class="tw-md">${blocks.join('')}</div>`;
   }
 
   /* ---------------------- Center Stream (Reference Timeline) ---------------------- */
@@ -663,7 +682,7 @@
     const wsLabel = P(t.proj).label;
     const parts = [wsLabel, ...active.path.split('/')];
     const canPreview = supportsFilePreview(active.name);
-    const lines = String(active.content || '').split('\n');
+    const language = active.name.split('.').pop().toLowerCase();
     const cmtKey = `${t.id}:${active.path}`;
     const cmts = TW.comments[cmtKey] || [
       { who: '林知夏', time: '5 分钟前', text: '建议核对边界空态与兼容性注释。' },
@@ -705,9 +724,12 @@
           ${parts.map((p, i) => (i === parts.length - 1 ? `<b>${esc(p)}</b>` : `<span>${esc(p)}</span><span class="tw-bc-slash">/</span>`)).join('')}
         </div>
         <div class="tw-file-actions">
-          ${canPreview ? `<button type="button" class="tw-pill-btn" data-act="twFilePreview">
-            ${twIc(TW.filePreviewMode ? 'code' : 'eye', 13)}${TW.filePreviewMode ? '显示源码' : '预览'}
-          </button>` : ''}
+          ${canPreview ? `<div class="tw-file-modes" role="tablist" aria-label="文件视图">
+            ${[['source', '源码', 'code'], ['preview', '预览', 'eye']].map(([mode, label, icon]) => {
+              const selected = TW.filePreviewMode === (mode === 'preview');
+              return `<button type="button" class="tw-icon-btn" role="tab" id="tw-mode-${mode}" aria-selected="${selected}" aria-controls="tw-file-content" tabindex="${selected ? 0 : -1}" data-act="twFilePreview" data-v="${mode}" title="${label}" aria-label="${label}">${twIc(icon, 15)}</button>`;
+            }).join('')}
+          </div>` : ''}
           <button type="button" class="tw-icon-btn" data-act="twCopyFile" title="复制文件内容">${twIc('copy', 14)}</button>
           <button type="button" class="tw-icon-btn" data-act="twDownloadFile" title="下载文件" aria-label="下载文件">${twIc('down', 14)}</button>
           <button type="button" class="tw-icon-btn" data-act="twFileTree" aria-expanded="${TW.fileTreeOpen}" title="${TW.fileTreeOpen ? '收起文件树' : '展开文件树'}">${twIc(TW.fileTreeOpen ? 'folderOpen' : 'folder', 15)}</button>
@@ -716,13 +738,13 @@
 
       <div class="tw-files-split">
         <div class="tw-files-main">
-          <div class="tw-files-body">
+          <div class="tw-files-body" id="tw-file-content" ${canPreview ? `role="tabpanel" aria-labelledby="tw-mode-${TW.filePreviewMode ? 'preview' : 'source'}"` : ''}>
             ${canPreview && TW.filePreviewMode
               ? renderFilePreview(active.content, active.name)
-              : `<div class="tw-src">${lines.map((ln, i) => {
+              : `<div class="tw-src tw-highlight">${highlightedLines(active.content, language).map((ln, i) => {
                   const lnNo = i + 1;
                   const isHl = TW.selectedLine === lnNo;
-                  return `<div class="tw-src-line ${isHl ? 'hl' : ''}"><button type="button" class="tw-src-ln" data-act="twSelectLine" data-v="${lnNo}" title="点击第 ${lnNo} 行发起行内批注">${lnNo}</button><span class="tw-src-code">${highlightCodeLine(ln)}</span></div>`;
+                  return `<div class="tw-src-line ${isHl ? 'hl' : ''}"><button type="button" class="tw-src-ln" data-act="twSelectLine" data-v="${lnNo}" title="点击第 ${lnNo} 行发起行内批注">${lnNo}</button><span class="tw-src-code">${ln}</span></div>`;
                 }).join('')}</div>`}
           </div>
         </div>
@@ -960,21 +982,19 @@
           </div>` : ''}
         </div>
 
-        <div class="tw-diff-right-tools">
-          <div class="tw-diff-toolgroup">
-            <div class="tw-diff-more-wrap">
-              <button type="button" class="tw-icon-btn" data-act="twDiffMoreMenu" title="更多变更操作">${ic('more', 14)}</button>
-              ${TW.diffMoreMenu ? `<div class="tw-menu" data-stop>
-                <button type="button" data-act="twDiffCopyPatch">${twIc('copy', 13)}<span>复制全部补丁</span></button>
-                <button type="button" data-act="twDiffMarkAllRead">${ic('check', 13)}<span>全部标为已查看</span></button>
-              </div>` : ''}
-            </div>
-            <button type="button" class="tw-icon-btn" data-act="toast" data-v="已刷新变更列表" title="刷新变更">${twIc('refresh', 13)}</button>
-            <button type="button" class="tw-icon-btn ${TW.diffWrap ? 'on' : ''}" data-act="twDiffWrap" title="${TW.diffWrap ? '取消自动换行' : '自动换行'}">${ic('list', 13)}</button>
-            <button type="button" class="tw-icon-btn" data-act="twDiffCollapseAll" title="${allCollapsed ? '展开全部文件' : '折叠全部文件'}">${ic(allCollapsed ? 'chevd' : 'chev', 13)}</button>
-            <button type="button" class="tw-icon-btn ${TW.diffSplit ? 'on' : ''}" data-act="twDiffSplit" title="${TW.diffSplit ? '切换为统一视图' : '切换为并排对比'}">${twIc('sideR', 13)}</button>
+        <div class="tw-file-actions">
+          <div class="tw-diff-more-wrap">
+            <button type="button" class="tw-icon-btn" data-act="twDiffMoreMenu" title="更多变更操作">${ic('more', 14)}</button>
+            ${TW.diffMoreMenu ? `<div class="tw-menu" data-stop>
+              <button type="button" data-act="twDiffCopyPatch">${twIc('copy', 13)}<span>复制全部补丁</span></button>
+              <button type="button" data-act="twDiffMarkAllRead">${ic('check', 13)}<span>全部标为已查看</span></button>
+            </div>` : ''}
           </div>
-          <button type="button" class="tw-icon-btn tw-diff-tree-btn ${TW.diffTreeOpen ? 'on' : ''}" data-act="twDiffTree" title="${TW.diffTreeOpen ? '收起已更改文件树' : '展开已更改文件树'}">${ic('folder', 14)}</button>
+          <button type="button" class="tw-icon-btn" data-act="toast" data-v="已刷新变更列表" title="刷新变更">${twIc('refresh', 13)}</button>
+          <button type="button" class="tw-icon-btn" aria-pressed="${TW.diffWrap}" data-act="twDiffWrap" title="${TW.diffWrap ? '取消自动换行' : '自动换行'}">${ic('list', 13)}</button>
+          <button type="button" class="tw-icon-btn" data-act="twDiffCollapseAll" title="${allCollapsed ? '展开全部文件' : '折叠全部文件'}">${ic(allCollapsed ? 'chevd' : 'chev', 13)}</button>
+          <button type="button" class="tw-icon-btn" aria-pressed="${TW.diffSplit}" data-act="twDiffSplit" title="${TW.diffSplit ? '切换为统一视图' : '切换为并排对比'}">${twIc('sideR', 13)}</button>
+          <button type="button" class="tw-icon-btn" aria-expanded="${TW.diffTreeOpen}" data-act="twDiffTree" title="${TW.diffTreeOpen ? '收起已更改文件树' : '展开已更改文件树'}">${twIc(TW.diffTreeOpen ? 'folderOpen' : 'folder', 15)}</button>
         </div>
       </div>
 
@@ -1006,15 +1026,15 @@
                   <button type="button" class="tw-hunk-link" data-act="twDiffHunk" data-v="${esc(f.path)}">${hunkOpen ? '收起' : '展开'}</button>
                 </div>` : ''}
                 ${hunkOpen && f.ctxLines ? `<div class="tw-diff-code ${TW.diffWrap ? 'wrap' : ''}">
-                  ${f.ctxLines.map(([ln, code]) => `<div class="tw-diff-line ctx"><span class="tw-dl-no">${ln}</span><span class="tw-dl-sign"></span><span class="tw-dl-code">${highlightCodeLine(code)}</span></div>`).join('')}
+                  ${f.ctxLines.map(([ln, code]) => `<div class="tw-diff-line ctx"><span class="tw-dl-no">${ln}</span><span class="tw-dl-sign"></span><span class="tw-dl-code tw-highlight">${highlightedLines(code, f.path.split('.').pop())[0]}</span></div>`).join('')}
                 </div>` : ''}
                 ${TW.diffSplit
                   ? `<div class="tw-diff-split">
-                      <div class="tw-diff-code ${TW.diffWrap ? 'wrap' : ''}">${f.lines.filter((l) => l[0] !== 'add').map(([tp, ln, code]) => `<div class="tw-diff-line ${tp}"><span class="tw-dl-no">${ln}</span><span class="tw-dl-sign">${tp === 'del' ? '−' : ''}</span><span class="tw-dl-code">${highlightCodeLine(code)}</span></div>`).join('')}</div>
-                      <div class="tw-diff-code ${TW.diffWrap ? 'wrap' : ''}">${f.lines.filter((l) => l[0] !== 'del').map(([tp, ln, code]) => `<div class="tw-diff-line ${tp}"><span class="tw-dl-no">${ln}</span><span class="tw-dl-sign">${tp === 'add' ? '+' : ''}</span><span class="tw-dl-code">${highlightCodeLine(code)}</span></div>`).join('')}</div>
+                      <div class="tw-diff-code ${TW.diffWrap ? 'wrap' : ''}">${f.lines.filter((l) => l[0] !== 'add').map(([tp, ln, code]) => `<div class="tw-diff-line ${tp}"><span class="tw-dl-no">${ln}</span><span class="tw-dl-sign">${tp === 'del' ? '−' : ''}</span><span class="tw-dl-code tw-highlight">${highlightedLines(code, f.path.split('.').pop())[0]}</span></div>`).join('')}</div>
+                      <div class="tw-diff-code ${TW.diffWrap ? 'wrap' : ''}">${f.lines.filter((l) => l[0] !== 'del').map(([tp, ln, code]) => `<div class="tw-diff-line ${tp}"><span class="tw-dl-no">${ln}</span><span class="tw-dl-sign">${tp === 'add' ? '+' : ''}</span><span class="tw-dl-code tw-highlight">${highlightedLines(code, f.path.split('.').pop())[0]}</span></div>`).join('')}</div>
                     </div>`
                   : `<div class="tw-diff-code ${TW.diffWrap ? 'wrap' : ''}">
-                      ${f.lines.map(([tp, ln, code]) => `<div class="tw-diff-line ${tp}"><span class="tw-dl-no">${ln}</span><span class="tw-dl-sign">${tp === 'add' ? '+' : tp === 'del' ? '−' : ''}</span><span class="tw-dl-code">${highlightCodeLine(code)}</span></div>`).join('')}
+                      ${f.lines.map(([tp, ln, code]) => `<div class="tw-diff-line ${tp}"><span class="tw-dl-no">${ln}</span><span class="tw-dl-sign">${tp === 'add' ? '+' : tp === 'del' ? '−' : ''}</span><span class="tw-dl-code tw-highlight">${highlightedLines(code, f.path.split('.').pop())[0]}</span></div>`).join('')}
                     </div>`}`}
             </section>`;
           }).join('') || '<div class="t-12 ter" style="padding:28px;text-align:center">当前筛选下没有变更文件</div>'}
@@ -2515,8 +2535,10 @@
         openFileInTool(t, v);
         break;
       case 'twFilePreview':
-        TW.filePreviewMode = !TW.filePreviewMode;
-        break;
+        TW.filePreviewMode = v === 'preview';
+        render();
+        document.getElementById('tw-mode-' + v)?.focus();
+        return;
       case 'twFileTree':
         TW.fileTreeOpen = !TW.fileTreeOpen;
         if (TW.fileTreeOpen) TW.fileReviewOpen = false;
@@ -2872,6 +2894,12 @@
   });
 
   document.addEventListener('keydown', (e) => {
+    if (e.target.closest('[data-act="twFilePreview"]') && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) {
+      e.preventDefault();
+      const preview = e.key === 'End' || (e.key !== 'Home' && !TW.filePreviewMode);
+      window.taskWorkspaceAction('twFilePreview', preview ? 'preview' : 'source');
+      return;
+    }
     if (e.target && e.target.id === 'twSideChatInput' && e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       window.taskWorkspaceAction('twSendSideChat');

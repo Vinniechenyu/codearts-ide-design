@@ -148,11 +148,12 @@
   background: var(--tw-hover);
   color: var(--tw-fg);
 }
-.tw-rtab.on {
-  background: var(--tw-subtle);
+.tw-rtab.on,
+.tw-file-modes [aria-selected="true"] {
+  background: color-mix(in srgb, var(--tw-fg) 10%, var(--tw-bg));
   color: var(--tw-fg);
-  border: 1px solid var(--tw-bd);
 }
+.tw-file-modes { display: inline-flex; gap: 2px; }
 .tw-rtab-x {
   display: inline-grid;
   place-items: center;
@@ -557,7 +558,8 @@
   flex-direction: column;
   overflow: hidden;
 }
-.tw-file-toolbar {
+.tw-file-toolbar,
+.tw-diff-toolbar {
   flex: 0 0 42px;
   height: 42px;
   display: flex;
@@ -594,7 +596,7 @@
   gap: 4px;
   flex: 0 0 auto;
 }
-.tw-file-actions [aria-expanded="true"] { color: var(--tw-fg); }
+.tw-file-actions :is([aria-expanded="true"], [aria-pressed="true"]) { color: var(--tw-fg); }
 .tw-files-body {
   flex: 1;
   overflow: auto;
@@ -861,10 +863,12 @@
   color: var(--tw-primary);
   opacity: 1;
 }
-.tw-syn-kw { color: var(--syn-kw, var(--tw-primary)); font-weight: 500; }
-.tw-syn-str { color: var(--syn-str, var(--tw-ok)); }
-.tw-syn-cm { color: var(--syn-cm, var(--tw-fg-3)); font-style: italic; }
-.tw-syn-num { color: var(--syn-num, var(--tw-warn)); }
+.tw-highlight :is(.tw-syn-keyword,.tw-syn-tag,.tw-syn-title,.tw-syn-bold) { color:var(--tw-primary); font-weight:500; }
+.tw-highlight :is(.tw-syn-string,.tw-syn-attr-value,.tw-syn-url,.tw-syn-code) { color:var(--syn-str); }
+.tw-highlight :is(.tw-syn-function,.tw-syn-property,.tw-syn-attr-name,.tw-syn-class-name,.tw-syn-selector) { color:var(--tw-info); }
+.tw-highlight :is(.tw-syn-number,.tw-syn-boolean,.tw-syn-constant) { color:var(--syn-num); }
+.tw-highlight .tw-syn-comment { color:var(--tw-fg-3); font-style:italic; }
+.tw-md pre.tw-highlight { overflow:auto; padding:10px 12px; border-radius:6px; background:var(--tw-subtle); }
 .tw-cmt-line {
   display: inline-block;
   padding: 0 5px;
@@ -1053,6 +1057,18 @@
   padding: 20px 24px 0 !important;
 }
 .tw-unified .composer {padding-top:0}
+html[data-theme="as2"] body .tw-unified .reference-composer {
+  border-color:color-mix(in srgb, var(--tw-fg) 7%, transparent) !important;
+  box-shadow:none !important;
+}
+html[data-theme="as2"] body .tw-unified .reference-composer:focus-within {
+  border-color:color-mix(in srgb, var(--tw-primary) 35%, transparent) !important;
+  box-shadow:none !important;
+}
+html[data-theme="as2"] body .tw-unified .reference-composer__paper {
+  border:0 !important;
+  box-shadow:none !important;
+}
 .tw-unified .reference-composer textarea {height:48px;min-height:48px}
 .tw-unified .reference-composer__toolbar {margin-top:4px}
 .tw-user-bubble {
@@ -1550,17 +1566,6 @@ html[data-mode="dark"] .tw-br-empty-art { filter:grayscale(1) invert(1); }
   min-height: 0;
   overflow: hidden;
 }
-.tw-diff-toolbar {
-  flex: 0 0 42px;
-  height: 42px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 0 12px;
-  border-bottom: 1px solid var(--tw-bd);
-  background: var(--tw-card);
-}
 .tw-diff-scope-wrap,
 .tw-diff-more-wrap {
   position: relative;
@@ -1574,48 +1579,10 @@ html[data-mode="dark"] .tw-br-empty-art { filter:grayscale(1) invert(1); }
   align-items: center;
   gap: 6px;
   height: 28px;
-  padding: 0 10px;
-  border-radius: 999px;
-  background: var(--tw-subtle);
-  border: 1px solid var(--tw-bd);
+  padding: 0;
   font-size: 12px;
   font-weight: 500;
   color: var(--tw-fg);
-}
-.tw-diff-scope-pill:hover {
-  border-color: var(--tw-bd-2);
-}
-.tw-diff-right-tools {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.tw-diff-toolgroup {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  height: 28px;
-  padding: 0 4px;
-  border-radius: 999px;
-  background: var(--tw-subtle);
-  border: 1px solid var(--tw-bd);
-}
-.tw-diff-toolgroup .tw-icon-btn {
-  width: 24px;
-  height: 24px;
-  border-radius: 999px;
-}
-.tw-diff-tree-btn {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  border: 1px solid var(--tw-bd);
-  background: var(--tw-subtle);
-}
-.tw-diff-tree-btn.on {
-  background: var(--tw-primary-soft);
-  border-color: var(--tw-primary-bd);
-  color: var(--tw-primary);
 }
 .tw-diff-split-body {
   display: flex;
