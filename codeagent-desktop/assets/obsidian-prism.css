@@ -1688,7 +1688,10 @@ html[data-theme="as2"] .launch-stack { gap: 32px !important; }
 .space-row .ico:last-child {justify-self:center}
 .space-children {margin-left:27px}
 .space-children .personal-row {padding-right:10px}
-html[data-theme="as2"] .task-launch-inner {justify-content:center;padding-block:clamp(24px,5vh,72px)!important}
+html[data-theme="as2"] .task-launch-inner {
+  justify-content:flex-start;
+  padding-block:clamp(24px, calc(20vh - 72px), 136px) 24px !important;
+}
 .space-row,.personal-line {position:relative}
 .space-quick,.task-quick {position:absolute;right:5px;top:50%;transform:translateY(-50%);display:flex;visibility:hidden;gap:2px}
 .space-quick button,.task-quick button {width:24px;height:24px;display:grid;place-items:center;border-radius:6px}
