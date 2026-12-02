@@ -72,6 +72,7 @@
     brHistIdx: -1,
     brAnnotOpen: false,
     brMobile: false,
+    brZoom: 100,
     brNotes: [],
     // Terminal tool
     termLogs: {},            // { [taskId]: string[] }
@@ -120,7 +121,7 @@
     chat: ['侧边聊天', 'msg'],
     trace: ['观测看板', 'trace'],
   };
-  const TOOL_ORDER = ['summary', 'files', 'browser', 'terminal', 'diff', 'chat', 'trace'];
+  const TOOL_ORDER = ['files', 'terminal', 'browser', 'diff', 'chat', 'trace'];
 
   function getWorkspaceFiles(t) {
     const list = [];
@@ -758,27 +759,49 @@
 
   /* ---------------------- Right Panel: Browser / Terminal / Diff ---------------------- */
   function renderToolBrowser() {
+    const zoomIcon = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></svg>';
     const canBack = TW.brHistIdx > 0;
     const canFwd = TW.brHistIdx < TW.brHistory.length - 1;
-    return `<div class="tw-pane-pad">
+    return `<div class="tw-browser-pane" style="--br-scale:${TW.brZoom / 100}">
       <form class="tw-br-bar" id="twBrForm">
-        <button type="button" class="iconbtn" data-act="twBrBack" ${canBack ? '' : 'disabled'} title="返回">${ic('chev', 13)}</button>
-        <button type="button" class="iconbtn" data-act="twBrFwd" ${canFwd ? '' : 'disabled'} title="前进">${ic('chev', 13)}</button>
-        <button type="button" class="iconbtn" data-act="twBrReload" title="刷新">${twIc('refresh', 13)}</button>
-        <input class="tw-br-url" id="twBrInput" placeholder="输入网址，按 Enter 打开…" value="${esc(TW.brUrl)}">
-        <button type="button" class="tw-pill-btn ${TW.brMobile ? 'on' : ''}" data-act="twBrMobile" ${TW.brUrl ? '' : 'disabled'} title="切换桌面/移动端宽度">${TW.brMobile ? '移动 375' : '桌面'}</button>
-        <button type="button" class="tw-pill-btn ${TW.brAnnotOpen ? 'on' : ''}" data-act="twToggleAnnot" ${TW.brUrl ? '' : 'disabled'}>批注</button>
-        ${TW.brUrl ? `<a class="tw-icon-btn" href="${esc(TW.brUrl)}" target="_blank" rel="noopener" title="在浏览器中打开">${ic('ne', 13)}</a>` : ''}
+        <div class="tw-br-nav" role="group" aria-label="网页导航">
+          <button type="button" class="tw-icon-btn" data-act="twBrBack" ${canBack ? '' : 'disabled'} aria-label="后退">${ic('back', 15)}</button>
+          <button type="button" class="tw-icon-btn" data-act="twBrFwd" ${canFwd ? '' : 'disabled'} aria-label="前进">${ic('back', 15)}</button>
+          <button type="button" class="tw-icon-btn" data-act="twBrReload" ${TW.brUrl ? '' : 'disabled'} aria-label="刷新">${twIc('refresh', 15)}</button>
+        </div>
+        <div class="tw-br-address"><input class="tw-br-url" id="twBrInput" aria-label="网址" placeholder="输入 URL…" value="${esc(TW.brUrl).replaceAll('"','&quot;')}">
+          <button type="button" class="tw-icon-btn" data-act="twBrExternal" ${TW.brUrl ? '' : 'disabled'} aria-label="在外部浏览器打开">${ic('ne', 15)}</button>
+        </div>
+        <div class="tw-br-actions" role="group" aria-label="页面评审">
+          <button type="button" class="tw-icon-btn" data-act="twBrPick" ${TW.brUrl ? '' : 'disabled'} aria-label="选择元素"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 3l5 17 3.3-6.2L19 11z"/></svg></button>
+          <button type="button" class="tw-icon-btn" data-act="twToggleAnnot" aria-pressed="${TW.brAnnotOpen}" ${TW.brUrl ? '' : 'disabled'} aria-label="评论">${twIc('msg', 15)}</button>
+          <button type="button" class="tw-icon-btn" data-act="twBrCss" ${TW.brUrl ? '' : 'disabled'} aria-label="CSS 检查器">${ic('code', 15)}</button>
+        </div>
+        <div class="tw-br-actions tw-br-view" role="group" aria-label="浏览器工具">
+          <button type="button" class="tw-icon-btn" popovertarget="twBrScale" popovertargetaction="show" aria-label="浏览器缩放（${TW.brZoom}%）">${zoomIcon}</button>
+          <button type="button" class="tw-icon-btn" popovertarget="twBrMore" aria-label="更多浏览器操作">${ic('more', 15)}</button>
+        </div>
+        <div popover role="group" aria-label="浏览器缩放工具栏" id="twBrScale" class="board-pop tw-br-scale">
+          <div class="tw-br-stepper">
+            <span class="tw-br-scale-label">${zoomIcon}缩放</span>
+            <button type="button" data-act="twBrZoom" data-v="-10" aria-label="缩小" ${TW.brZoom <= 50 ? 'disabled' : ''}>−</button>
+            <button type="button" data-act="twBrZoom" data-v="0" aria-label="重置缩放为 100%" title="重置缩放">${TW.brZoom}%</button>
+            <button type="button" data-act="twBrZoom" data-v="10" aria-label="放大" ${TW.brZoom >= 200 ? 'disabled' : ''}>+</button>
+            <span class="tw-br-scale-divider" aria-hidden="true"></span>
+            <button type="button" data-act="rfull" aria-label="${S.rFull ? '退出全屏' : '全屏展示'}" title="${S.rFull ? '退出全屏' : '全屏展示'}">${twIc(S.rFull ? 'shrink' : 'expand', 14)}</button>
+          </div>
+        </div>
+        <div popover id="twBrMore" class="board-pop tw-br-more">
+          <button type="button" data-act="twBrShare" ${TW.brUrl ? '' : 'disabled'}>${ic('link', 15)}分享链接</button>
+          <button type="button" data-act="twBrDevTools">${ic('term', 15)}打开开发者工具</button>
+          <button type="button" data-act="twBrMobile" aria-pressed="${TW.brMobile}">${ic('monitor', 15)}设备工具栏<span>${TW.brMobile ? '移动端 375px' : '桌面'}</span></button>
+        </div>
       </form>
       ${TW.brUrl
-        ? `<iframe class="tw-br-frame ${TW.brMobile ? 'mobile' : ''}" src="${esc(TW.brUrl)}" sandbox="allow-scripts allow-same-origin"></iframe>`
+        ? `<iframe class="tw-br-frame ${TW.brMobile ? 'mobile' : ''}" src="${esc(TW.brUrl).replaceAll('"','&quot;')}" sandbox="allow-scripts allow-same-origin"></iframe>`
         : `<div class="tw-br-empty">
-            ${ic('globe', 24)}
-            <div>暂无浏览器预览</div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
-              <button type="button" class="tw-pill-btn" data-act="twBrGo" data-v="http://127.0.0.1:8123/">打开本地预览</button>
-              <button type="button" class="tw-pill-btn" data-act="twBrGo" data-v="https://example.com/">打开示例页</button>
-            </div>
+            <img class="tw-br-empty-art" src="assets/editorial-art/browser.webp" alt="">
+            <div>输入网址，或打开对话中的链接</div>
           </div>`}
       ${TW.brAnnotOpen ? `
         <div class="tw-annot-box">
@@ -815,15 +838,7 @@
 
   function renderToolTerminal(t) {
     const logs = getTermLogs(t);
-    const wsPath = (P(t.proj).path || '~/workspace').replace(/^\/Users\/[^/]+/, '~');
     return `<div class="tw-term-pane">
-      <div class="tw-term-head">
-        <span class="tw-term-shell">${ic('term', 12)}<span>zsh</span><i class="tw-term-path">${esc(wsPath)}</i></span>
-        <div style="flex:1"></div>
-        <button type="button" class="tw-pill-btn" data-act="twTermRun" data-v="pnpm test --run">${ic('play', 11)}重跑测试</button>
-        <button type="button" class="tw-pill-btn" data-act="twTermClear">清空</button>
-        <button type="button" class="tw-pill-btn" data-act="twTermCopy">复制</button>
-      </div>
       <div class="tw-term-screen" onclick="const el=document.getElementById('twTermInput');if(el&&!window.getSelection().toString())el.focus()">
         ${logs.map((line) => {
           const text = String(line || '');
@@ -1522,7 +1537,7 @@
       ts: '6 小时前',
       owner: '你',
       taskId: 'T-2108',
-      thumb: 'ds',
+      thumb: 'puzzle',
       desc: 'CodeArts 0.2.3 客户端设计规范、语义 Token 与组件交互实时预览站点。',
     },
     {
@@ -1535,7 +1550,7 @@
       ts: '昨天',
       owner: '你',
       taskId: 'T-2109',
-      thumb: 'proto',
+      thumb: 'browser',
       desc: '单 Agent 任务详情、右侧动态工具面板与 Workflow 多阶段执行原型。',
     },
     {
@@ -1548,7 +1563,7 @@
       ts: '11月27日',
       owner: '你',
       taskId: 'T-2041',
-      thumb: 'slide',
+      thumb: 'layers',
       desc: '面向算子研发场景的 Agent 编排范式、人机确认边界与可视化验收汇报。',
     },
     {
@@ -1561,7 +1576,7 @@
       ts: '11月25日',
       owner: '你',
       taskId: 'T-2108',
-      thumb: 'dlc',
+      thumb: 'book',
       desc: '面向内部研发团队的 CodeAgent 快速上手指南、Skill 案例与最佳实践门户。',
     },
     {
@@ -1574,7 +1589,7 @@
       ts: '11月23日',
       owner: '林知夏',
       taskId: 'T-2041',
-      thumb: 'doc',
+      thumb: 'report',
       desc: 'Super-agent 与轨迹观测体验拆解，对比 AgentSpace 2.0 机会点。',
     },
     {
@@ -1587,13 +1602,13 @@
       ts: '11月21日',
       owner: '你',
       taskId: 'T-2109',
-      thumb: 'data',
+      thumb: 'growth',
       desc: '实时聚合各工作空间任务成功率、延迟分布与上下文缓存命中率。',
     },
   ];
 
   function renderSiteThumb(item) {
-    return `<span class="site-cover-frame cover-${item.thumb}" aria-hidden="true"><img class="site-cover" src="assets/site-covers/${item.thumb}.webp" alt="" decoding="async"></span>`;
+    return `<span class="site-cover-frame editorial-art art-${item.thumb}" aria-hidden="true"></span>`;
   }
 
   window.pSites = function pSitesPage() {
@@ -2162,6 +2177,7 @@
 
   /* ---------------------- Right Panel Shell ---------------------- */
   function getTabLabel(id, t) {
+    if (id === 'terminal') return 'zsh';
     if (id === 'files' && TW.activeFilePath) {
       return TW.activeFilePath.split('/').pop();
     }
@@ -2173,7 +2189,8 @@
 
   function renderRightArea(t) {
     if (!S.rOpen) {
-      return `<aside class="tw-rail" aria-label="任务工具">
+      return `<button type="button" class="tw-icon-btn tw-panel-open" data-act="twOpenTool" data-v="${TW.activeTool}" aria-expanded="false" title="展开右侧面板" aria-label="展开右侧面板">${twIc('sideR', 15)}</button>
+      <aside class="tw-rail" aria-label="任务工具">
         ${TOOL_ORDER.map((id) => `
           <button type="button" class="tw-rail-btn tip" data-act="twOpenTool" data-v="${id}" data-tip="${TOOL_META[id][0]}" aria-label="${TOOL_META[id][0]}">
             ${twIc(TOOL_META[id][1], 16)}
@@ -2182,7 +2199,7 @@
     }
 
     const splitter = `<div class="rz" data-rz="domRW" data-target=".dom-r" data-min="380" data-max="920" data-inv="1"></div>`;
-    const isEdgePane = TW.activeTool === 'files' || TW.activeTool === 'terminal' || TW.activeTool === 'chat' || TW.activeTool === 'diff' || TW.activeTool === 'trace';
+    const isEdgePane = TW.activeTool === 'browser' || TW.activeTool === 'files' || TW.activeTool === 'terminal' || TW.activeTool === 'chat' || TW.activeTool === 'diff' || TW.activeTool === 'trace';
     const body =
       TW.activeTool === 'summary' ? renderToolSummary(t)
       : TW.activeTool === 'files' ? renderToolFiles(t)
@@ -2206,12 +2223,12 @@
         <div class="tw-add-wrap">
           <button type="button" class="tw-add-btn" data-act="twToggleAddMenu" title="添加工具">${twIc('plus', 14)}</button>
           ${TW.addMenuOpen ? `<div class="tw-menu" data-stop>
-            ${TOOL_ORDER.map((id) => `<button type="button" class="${TW.activeTool === id ? 'on' : ''}" data-act="twOpenTool" data-v="${id}">${twIc(TOOL_META[id][1], 14)}<span>${TOOL_META[id][0]}</span></button>`).join('')}
+            ${[...TOOL_ORDER, 'summary'].map((id) => `<button type="button" class="${TW.activeTool === id ? 'on' : ''}" data-act="twOpenTool" data-v="${id}">${twIc(TOOL_META[id][1], 14)}<span>${TOOL_META[id][0]}</span></button>`).join('')}
           </div>` : ''}
         </div>
         <div class="tw-r-actions">
           <button type="button" class="tw-icon-btn" data-act="rfull" title="${S.rFull ? '取消全屏' : '全屏展示'}">${twIc(S.rFull ? 'shrink' : 'expand', 14)}</button>
-          <button type="button" class="tw-icon-btn" data-act="twCollapseR" title="收起工具面板">${twIc('sideR', 15)}</button>
+          <button type="button" class="tw-icon-btn" data-act="twCollapseR" aria-expanded="true" title="收起右侧面板" aria-label="收起右侧面板">${twIc('sideR', 15)}</button>
         </div>
       </div>
 
@@ -2527,6 +2544,46 @@
         copyText(cur ? cur.content : '', '已复制文件内容');
         break;
       }
+      case 'twBrCss':
+      case 'twBrPick': {
+        document.querySelector('#twBrMore:popover-open')?.hidePopover();
+        const frame = document.querySelector('.tw-br-frame');
+        const doc = frame?.contentDocument;
+        if (!doc?.body) { toast('此网页受跨域限制，请在外部浏览器中检查元素'); return; }
+        if (doc._twPicker) doc.removeEventListener('click', doc._twPicker, true);
+        doc._twPicker = (event) => {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          const element = event.target;
+          const style = frame.contentWindow.getComputedStyle(element);
+          const label = element.tagName.toLowerCase() + (element.id ? '#' + element.id : '');
+          toast(act === 'twBrCss' ? label + ' · ' + style.display + ' · ' + style.fontSize + ' · ' + style.color : '已选择 ' + label);
+        };
+        doc.addEventListener('click', doc._twPicker, { capture:true, once:true });
+        toast('点击预览中的元素'); return;
+      }
+      case 'twBrShare':
+        copyText(TW.brUrl, '已复制网页链接');
+        document.querySelector('#twBrMore:popover-open')?.hidePopover();
+        return;
+      case 'twBrExternal':
+        window.open(TW.brUrl, '_blank', 'noopener,noreferrer');
+        return;
+      case 'twBrDevTools':
+        document.querySelector('#twBrMore:popover-open')?.hidePopover();
+        toast('请使用 ' + (/Mac/.test(navigator.platform) ? '⌥⌘I' : 'Ctrl+Shift+I') + ' 打开宿主浏览器开发者工具');
+        return;
+      case 'twBrZoom': {
+        TW.brZoom = Number(v) ? Math.max(50, Math.min(200, TW.brZoom + Number(v))) : 100;
+        const pane = document.querySelector('.tw-browser-pane');
+        pane.style.setProperty('--br-scale', TW.brZoom / 100);
+        pane.querySelector('[popovertarget="twBrScale"]').setAttribute('aria-label', `浏览器缩放（${TW.brZoom}%）`);
+        const bar = pane.querySelector('#twBrScale');
+        bar.querySelector('[data-v="0"]').textContent = TW.brZoom + '%';
+        bar.querySelector('[data-v="-10"]').disabled = TW.brZoom <= 50;
+        bar.querySelector('[data-v="10"]').disabled = TW.brZoom >= 200;
+        return;
+      }
       case 'twBrMobile':
         TW.brMobile = !TW.brMobile;
         break;
@@ -2542,12 +2599,6 @@
         else logs.push(`✓ 已完成执行：${cmd}`);
         break;
       }
-      case 'twTermClear':
-        TW.termLogs[t.id] = [];
-        break;
-      case 'twTermCopy':
-        copyText(getTermLogs(t).join('\n'), '已复制终端日志');
-        break;
       case 'twDiffTree':
         TW.diffTreeOpen = !TW.diffTreeOpen;
         break;
@@ -2692,6 +2743,24 @@
   };
 
   /* ---------------------- Input & Form Listeners ---------------------- */
+  const zoomHoverArea = '[popovertarget="twBrScale"], #twBrScale';
+  let zoomCloseTimer;
+  document.addEventListener('pointerover', (e) => {
+    if (e.pointerType !== 'mouse' || !e.target.closest(zoomHoverArea)) return;
+    clearTimeout(zoomCloseTimer);
+    if (e.target.closest('[popovertarget="twBrScale"]')) {
+      document.getElementById('twBrScale').showPopover();
+    }
+  });
+  document.addEventListener('pointerout', (e) => {
+    if (e.pointerType !== 'mouse' || !e.target.closest(zoomHoverArea) ||
+        e.relatedTarget?.closest?.(zoomHoverArea)) return;
+    const popover = document.querySelector('#twBrScale:popover-open');
+    if (popover) zoomCloseTimer = setTimeout(() => {
+      if (popover.isConnected && !popover.querySelector(':focus-visible')) popover.hidePopover();
+    }, 200);
+  });
+
   document.addEventListener('input', (e) => {
     if (e.target && e.target.id === 'twFileSearch') {
       TW.fileQuery = e.target.value;

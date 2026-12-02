@@ -1,0 +1,18 @@
+/* Shared editorial illustrations for both themes. */
+.editorial-art { display:block; background:var(--art-paper) var(--art-image) center / contain no-repeat; }
+.art-review { --art-paper:#fd8a91; --art-image:url("review.webp"); }
+.art-shield { --art-paper:#d3fb95; --art-image:url("shield.webp"); }
+.art-puzzle { --art-paper:#b194fb; --art-image:url("puzzle.webp"); }
+.art-domino { --art-paper:#f9f7f2; --art-image:url("domino.webp"); }
+.art-checklist { --art-paper:#b296fb; --art-image:url("checklist.webp"); }
+.art-notebook { --art-paper:#faf8f3; --art-image:url("notebook.webp"); }
+.art-layers { --art-paper:#fd8c93; --art-image:url("layers.webp"); }
+.art-route { --art-paper:#d4fb95; --art-image:url("route.webp"); }
+.art-browser { --art-paper:#d3fb95; --art-image:url("browser.webp"); }
+.art-book { --art-paper:#fd8d94; --art-image:url("book.webp"); }
+.art-growth { --art-paper:#b296fb; --art-image:url("growth.webp"); }
+.art-bell { --art-paper:#f9f7f3; --art-image:url("bell.webp"); }
+.art-report { --art-paper:#f9f7f2; --art-image:url("report.webp"); }
+.art-scales { --art-paper:#b093fb; --art-image:url("scales.webp"); }
+.art-folder { --art-paper:#d4fb98; --art-image:url("folder.webp"); }
+.art-assistant { --art-paper:#fd8a92; --art-image:url("assistant.webp"); }
