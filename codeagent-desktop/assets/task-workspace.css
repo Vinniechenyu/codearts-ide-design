@@ -148,12 +148,24 @@
   background: var(--tw-hover);
   color: var(--tw-fg);
 }
-.tw-rtab.on,
-.tw-file-modes [aria-selected="true"] {
+.tw-rtab.on {
   background: color-mix(in srgb, var(--tw-fg) 10%, var(--tw-bg));
   color: var(--tw-fg);
 }
-.tw-file-modes { display: inline-flex; gap: 2px; }
+.tw-file-modes {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--tw-bd);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--tw-fg) 5%, var(--tw-bg));
+}
+.tw-file-modes .tw-icon-btn { width: 28px; height: 24px; border-radius: 5px; }
+.tw-file-modes .tw-icon-btn[aria-selected="true"] {
+  background: color-mix(in srgb, var(--tw-fg) 16%, var(--tw-bg));
+  color: var(--tw-fg);
+}
 .tw-rtab-x {
   display: inline-grid;
   place-items: center;
