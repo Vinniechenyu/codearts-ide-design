@@ -573,10 +573,6 @@
   align-items: center;
   gap: 5px;
   height: 26px;
-  padding: 0 10px;
-  border-radius: 999px;
-  background: var(--tw-subtle);
-  border: 1px solid var(--tw-bd);
   font-size: 11.5px;
   color: var(--tw-fg-3);
   font-family: var(--tw-mono);
