@@ -3569,13 +3569,13 @@ function shell() {
       </div>
       <div class="rail-nav scroll">
         <div class="nav-group" style="margin-top:0">
-          ${item(['home','nav-home','工作台'])}
-          ${item(['pagent','pagent','个人助理'])}
+          ${item(['home','nav-home','工作台','Beta'])}
+          ${item(['pagent','pagent','个人助理','探索'])}
           ${railMenu('我的任务','nav-tasks','managementTab',taskSections,S.page === 'board' ? 'board' : ['auto','ruleDetail'].includes(S.page) ? S.autoTab : '')}
           ${railMenu('扩展','nav-extension','extension',extensions,S.page === 'expert' ? S.expertTab : '')}
           ${item(['knowledge','doc','知识中心','Beta'])}
-          ${item(['sites','site','站点'])}
-          ${item(['im','mobile','IM 助手'])}
+          ${item(['sites','site','站点','探索'])}
+          ${item(['im','mobile','IM 助手','Beta'])}
           ${item(['obs','trace','观测看板'])}
         </div>
         ${S.railOpen ? `<div class="rail-sections">${workspaceRail()}
