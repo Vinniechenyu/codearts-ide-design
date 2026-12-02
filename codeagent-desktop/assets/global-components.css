@@ -428,7 +428,7 @@ html[data-theme="as2"] .app:has(.tw-unified) .titlebar [data-act="toggleR"] {
 }
 
 /* Composite fields own the editing indicator, including their leading icons. */
-html[data-theme="as2"] :is(.launch-composer,.reference-composer,.tw-composer,.board-search,.integration-search,.tw-search,.tw-term-input,.tw-browser-bar,.wb-box,.cbox) :is(input,textarea):is(:focus,:focus-visible) {
+html[data-theme="as2"] :is(.launch-composer,.reference-composer,.tw-composer,.tw-chat-box,.board-search,.integration-search,.tw-search,.tw-term-input,.tw-browser-bar,.wb-box,.cbox) :is(input,textarea):is(:focus,:focus-visible) {
   outline:none!important;
   box-shadow:none!important;
   border-color:transparent!important;

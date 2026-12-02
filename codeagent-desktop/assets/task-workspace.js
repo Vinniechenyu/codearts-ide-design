@@ -890,14 +890,7 @@
   }
 
   function renderToolChat(t) {
-    const msgs = TW.sideChats[t.id] || [
-      {
-        role: 'ai',
-        ts: '刚刚',
-        text: `这里是「${t.title}」的侧边聊天，不会打断左侧主任务执行。你可以随时让我解释某段改动、排查边界风险或补充测试思路。`,
-      },
-    ];
-    const quicks = ['解释当前改动', '检查边界风险', '补充测试用例'];
+    const msgs = TW.sideChats[t.id] || [];
     return `<div class="tw-chat-pane">
       <div class="tw-chat-head">
         <span class="t-12" style="font-weight:500;color:var(--tw-fg)">侧边聊天</span>
@@ -910,9 +903,6 @@
           <div class="tw-chat-msg ${m.role === 'user' ? 'me' : 'ai'}">
             <div class="tw-chat-bubble">${esc(m.text)}</div>
           </div>`).join('')}
-        <div class="tw-chat-quicks">
-          ${quicks.map((q) => `<button type="button" class="tw-pill-btn" data-act="twSideChatQuick" data-v="${esc(q)}">${esc(q)}</button>`).join('')}
-        </div>
       </div>
       <div class="tw-chat-foot">
         <div class="tw-chat-box">
@@ -2318,16 +2308,10 @@
       case 'twToggleFolder':
         TW.fileFoldersClosed[v] = !TW.fileFoldersClosed[v];
         break;
-      case 'twSendSideChat':
-      case 'twSideChatQuick': {
-        const inp = document.getElementById('twSideChatInput');
-        const q = act === 'twSideChatQuick' ? String(v || '').trim() : (inp ? inp.value.trim() : '');
+      case 'twSendSideChat': {
+        const q = document.getElementById('twSideChatInput')?.value.trim();
         if (!q) { toast('请输入侧边提问内容'); return; }
-        if (!TW.sideChats[t.id]) {
-          TW.sideChats[t.id] = [
-            { role: 'ai', ts: '刚刚', text: `这里是「${t.title}」的侧边聊天，不会打断左侧主任务执行。` },
-          ];
-        }
+        TW.sideChats[t.id] ||= [];
         TW.sideChats[t.id].push({ role: 'user', ts: '刚刚', text: q });
         const reply = q.includes('风险')
           ? `基于当前任务「${t.title}」，建议重点检查：1) 首屏空态或异步返回为空时的兜底；2) 旧接口字段兼容性；3) 变更文件的回归测试覆盖率。`
@@ -2341,9 +2325,7 @@
         return;
       }
       case 'twClearSideChat':
-        TW.sideChats[t.id] = [
-          { role: 'ai', ts: '刚刚', text: `侧边聊天已清空，随时可以针对「${t.title}」发起临时提问。` },
-        ];
+        TW.sideChats[t.id] = [];
         break;
       case 'twTraceMode':
         TW.traceMode = v;

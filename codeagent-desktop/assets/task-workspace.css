@@ -57,6 +57,7 @@
   max-width: calc(100% - 481px) !important;
 }
 .three.two.tw-unified.rfull > .dom-r {max-width:none;min-width:0}
+.tw-unified .session-header .task-back { padding-inline-end:0; }
 .three.two.tw-unified .dom-c-h.session-header {
   min-height: var(--session-header-height) !important;
   height: var(--session-header-height) !important;
@@ -775,7 +776,6 @@
   align-items: center;
   gap: 8px;
   padding: 0 14px;
-  border-bottom: 1px solid var(--tw-bd);
 }
 .tw-chat-list {
   flex: 1;
@@ -806,16 +806,9 @@
   background: var(--tw-primary-soft);
   border-color: var(--tw-primary-bd);
 }
-.tw-chat-quicks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 4px;
-}
 .tw-chat-foot {
   flex: 0 0 auto;
   padding: 10px 12px 12px;
-  border-top: 1px solid var(--tw-bd);
 }
 .tw-chat-box {
   display: flex;
@@ -826,6 +819,7 @@
   background: var(--tw-card);
   border: 1px solid var(--tw-bd-2);
 }
+.tw-chat-box:has(textarea:focus) { border-color:var(--devui-brand); }
 .tw-chat-box textarea {
   flex: 1;
   min-width: 0;

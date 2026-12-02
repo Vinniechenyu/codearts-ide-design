@@ -1662,6 +1662,8 @@ html[data-theme="as2"] .launch-stack { gap: clamp(40px, 5.5vh, 64px) !important;
 .rail-task-text small {color:var(--text-3);font-size:10px;font-weight:400}
 .rule-head strong {flex:1}
 .rule-more>button {opacity:0}
+.rule-more .board-pop {padding:4px}
+.rule-more .board-pop button {width:100%}
 .rule-card:hover .rule-more>button,.rule-card:focus-within .rule-more>button {opacity:1}
 .personal {padding:2px 6px}
 .personal-head,.personal-head button,.personal-row,.rail-fly button {display:flex;align-items:center}
@@ -1703,7 +1705,12 @@ html[data-theme="as2"] .launch-stack { gap: clamp(40px, 5.5vh, 64px) !important;
 .peek-people i {font-size:10px;background:var(--surface-2);border-radius:50%;padding:4px;font-style:normal}
 .peek-owner {color:var(--text-2);font-size:12px;line-height:1.8}
 
-.rail-submenu[popover] {width:158px}
+#railFilters,.rail-submenu[popover] {width:max-content;max-width:calc(100vw - 12px)}
+#railFilters {min-width:min(236px,calc(100vw - 12px))}
+.rail-submenu[popover] {min-width:min(158px,calc(100vw - 12px))}
+#railFilters button {white-space:nowrap}
+#railFilters [data-rail-menu]>span,#railFilters button>svg {flex:none}
+#railFilters small,#railFilters [data-rail-set]>span {min-width:0;overflow:hidden;text-overflow:ellipsis}
 .rail-fly [aria-expanded=true] {background:var(--int-subtle)}
 .personal-row {height:34px;min-height:34px;box-sizing:border-box}
 
@@ -1766,6 +1773,8 @@ html[data-theme="as2"] .rail :is(.space-row .nm, .personal-row>span, #railRuleRo
 #boardFilters {width:190px;left:auto;right:anchor(right)}
 #boardFilters button,#boardFilters label {width:100%;display:flex;align-items:center;gap:8px;padding:8px;border-radius:6px;font:inherit;margin:0;cursor:pointer}
 #boardFilters button {justify-content:space-between}
+#boardFilters input[type=checkbox] {accent-color:var(--devui-brand)}
+#boardFilters input[type=checkbox]:focus-visible {outline:2px solid var(--devui-brand);outline-offset:2px}
 #boardFilters label:hover {background:var(--int-subtle)}
 #boardChips {display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:1px solid var(--border-subtle);border-radius:12px;padding:8px 12px;margin-top:10px}
 #boardChips:empty {display:none}
@@ -2037,7 +2046,7 @@ html[data-mode="dark"] .profile-portrait {background:#303030}
 }
 
 .client-controls {display:flex; align-items:center; gap:2px}
-.client-controls::before {content:""; width:1px; height:16px; margin:0 6px; background:var(--border)}
+.client-controls::before {content:""; flex:0 0 1px; height:16px; margin:0 6px; background:var(--border-strong)}
 .client-controls button {display:grid; place-items:center; width:28px; height:28px; color:var(--text-2); border-radius:6px}
 .client-controls button:hover {background:var(--devui-ai-hover); color:var(--text-1)}
 .client-controls [data-v="close"]:hover {background:var(--devui-danger); color:white}
