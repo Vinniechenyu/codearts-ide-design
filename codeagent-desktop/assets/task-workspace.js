@@ -17,7 +17,7 @@
     fileQuery: '',
     fileTreeOpen: true,
     fileFoldersClosed: {},   // { [dirName]: boolean }
-    filePreviewMode: false,  // false = source/code view, true = rendered markdown/table preview
+    filePreviewMode: false,
     fileReviewOpen: false,
     reviewersOpen: false,
     selectedLine: null,      // line number clicked for inline annotation
@@ -264,6 +264,7 @@
       TW.activeTool = 'summary';
       TW.addMenuOpen = false;
       TW.activeFilePath = null;
+      TW.filePreviewMode = false;
       TW.fileReviewOpen = false;
     }
   }
@@ -292,11 +293,15 @@
     S.rOpen = true;
   }
 
+  function supportsFilePreview(name) {
+    return /\.(md|markdown|html?|csv)$/i.test(name);
+  }
+
   function openFileInTool(t, filePath) {
     const files = getWorkspaceFiles(t);
     const target = files.find((f) => f.path === filePath || f.name === filePath) || files[0];
     TW.activeFilePath = target.path;
-    TW.filePreviewMode = target.path.endsWith('.md') || target.path.endsWith('.csv');
+    TW.filePreviewMode = supportsFilePreview(target.name);
     openTool('files');
   }
 
@@ -317,9 +322,12 @@
     toast(msg);
   }
 
-  function renderMarkdownPreview(text, name) {
+  function renderFilePreview(text, name) {
     const raw = String(text || '');
-    if (name.endsWith('.csv')) {
+    if (/\.html?$/i.test(name)) {
+      return `<iframe class="tw-html-preview" sandbox title="HTML 预览" srcdoc="${esc(raw).replaceAll('"', '&quot;')}"></iframe>`;
+    }
+    if (/\.csv$/i.test(name)) {
       const rows = raw.trim().split('\n').map((r) => r.split(','));
       return `<table style="width:100%;border-collapse:collapse;font-size:12px">
         ${rows.map((cols, ri) => `<tr>${cols.map((c) => `<${ri === 0 ? 'th' : 'td'} style="text-align:left;padding:7px 9px;border-bottom:1px solid var(--tw-bd);color:${ri === 0 ? 'var(--tw-fg)' : 'var(--tw-fg-2)'}">${esc(c)}</${ri === 0 ? 'th' : 'td'}>`).join('')}</tr>`).join('')}
@@ -653,6 +661,7 @@
     const filtered = files.filter((f) => !q || f.path.toLowerCase().includes(q));
     const wsLabel = P(t.proj).label;
     const parts = [wsLabel, ...active.path.split('/')];
+    const canPreview = supportsFilePreview(active.name);
     const lines = String(active.content || '').split('\n');
     const cmtKey = `${t.id}:${active.path}`;
     const cmts = TW.comments[cmtKey] || [
@@ -695,9 +704,10 @@
           ${parts.map((p, i) => (i === parts.length - 1 ? `<b>${esc(p)}</b>` : `<span>${esc(p)}</span><span class="tw-bc-slash">/</span>`)).join('')}
         </div>
         <div class="tw-file-actions">
-          <button type="button" class="tw-pill-btn" data-act="twOpenTool" data-v="diff" title="查看代码变更">${twIc('diff', 12)}显示更改</button>
+          ${canPreview ? `<button type="button" class="tw-pill-btn" data-act="twFilePreview">
+            ${twIc(TW.filePreviewMode ? 'code' : 'eye', 13)}${TW.filePreviewMode ? '显示源码' : '预览'}
+          </button>` : ''}
           <button type="button" class="tw-icon-btn" data-act="twCopyFile" title="复制文件内容">${twIc('copy', 14)}</button>
-          <button type="button" class="tw-icon-btn ${TW.filePreviewMode ? 'on' : ''}" data-act="twFilePreview" title="${TW.filePreviewMode ? '查看源代码' : '预览文件'}">${twIc('eye', 14)}</button>
           <button type="button" class="tw-icon-btn ${TW.fileReviewOpen ? 'on' : ''}" data-act="twFileReview" title="批注检视">${twIc('msg', 14)}</button>
           <button type="button" class="tw-icon-btn ${TW.fileTreeOpen ? 'on' : ''}" data-act="twFileTree" title="${TW.fileTreeOpen ? '收起文件树' : '展开文件树'}">${twIc('sideR', 14)}</button>
         </div>
@@ -706,8 +716,8 @@
       <div class="tw-files-split">
         <div class="tw-files-main">
           <div class="tw-files-body">
-            ${TW.filePreviewMode
-              ? renderMarkdownPreview(active.content, active.name)
+            ${canPreview && TW.filePreviewMode
+              ? renderFilePreview(active.content, active.name)
               : `<div class="tw-src">${lines.map((ln, i) => {
                   const lnNo = i + 1;
                   const isHl = TW.selectedLine === lnNo;
