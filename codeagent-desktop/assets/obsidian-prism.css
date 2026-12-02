@@ -1609,7 +1609,7 @@ html[lang="zh-CN"] .task-launch-page :is(.launch-ask, button, textarea, .lc-stat
   font-family: var(--launch-ui-font);
 }
 
-html[data-theme="as2"] .launch-stack { gap: 32px !important; }
+html[data-theme="as2"] .launch-stack { gap: clamp(40px, 5.5vh, 64px) !important; }
 #ruleContent .cards2 {grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
 .rule-card {min-width:0;padding:20px;display:flex;flex-direction:column;gap:10px}
 .rule-head,.rule-card footer {display:flex;align-items:center;justify-content:space-between;gap:12px}
