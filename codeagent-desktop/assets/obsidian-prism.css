@@ -1219,6 +1219,32 @@ html[data-theme="as2"][data-prism-palette] .kc-tile {
   border-radius: 12px !important;
   box-shadow: var(--op-sh-sm) !important;
 }
+/* Catalogs and dashboards can use a wider reading area than document pages. */
+html[data-theme="as2"] .stage:has(.wb, #ruleContent, #catalogResults) {
+  --dm-gutter:max(clamp(16px, 2.5%, 40px), calc((100% - 1800px) / 2));
+}
+.wb .workspace-section { container-type:inline-size; }
+.wb .workspace-folders {
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));
+  gap:clamp(12px,2cqi,24px);
+}
+@container (min-width:380px) and (max-width:767px) {
+  .wb .workspace-folders { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@container (min-width:1280px) {
+  .wb .workspace-folders { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .workspace-folders .workspace-folder {
+    display:grid;
+    grid-template-columns:auto minmax(0,1fr);
+    align-content:center;
+    justify-items:start;
+    column-gap:12px;
+    text-align:left;
+  }
+  .workspace-folder .folder-art { grid-row:1 / span 3; zoom:.68; }
+  .workspace-folder-name { align-self:end; margin-top:0; }
+  .workspace-folder > :last-child { align-self:start; }
+}
 html[data-theme="as2"] .wb :is(.kcard, .workspace-section, .recent-compact, .workbench-analytics .anafold-b) {
   background: transparent !important;
 }
@@ -1584,7 +1610,8 @@ html[lang="zh-CN"] .task-launch-page :is(.launch-ask, button, textarea, .lc-stat
 }
 
 html[data-theme="as2"] .launch-stack { gap: 32px !important; }
-.rule-card {padding:20px;display:flex;flex-direction:column;gap:10px}
+#ruleContent .cards2 {grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
+.rule-card {min-width:0;padding:20px;display:flex;flex-direction:column;gap:10px}
 .rule-head,.rule-card footer {display:flex;align-items:center;justify-content:space-between;gap:12px}
 .rule-head strong {font-size:16px}
 .rule-card p {color:var(--text-2);line-height:1.6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:0}
@@ -1828,7 +1855,7 @@ html[data-theme="as2"]:is([data-codearts-theme="dark"],[data-prism-mode="dark"])
 }
 .ext-shelf article {
   display:grid;
-  grid-template-columns:minmax(0,1fr) minmax(0,38%);
+  grid-template-columns:minmax(0,1fr) min(38%,160px);
   gap:8px;
   padding:10px;
   border:1px solid var(--border-subtle);
@@ -1862,6 +1889,7 @@ html:is([data-mode=dark],[data-codearts-theme=dark]) .ext-shelf article {backgro
 #catalogResults.integration-directory h2 {margin:0 0 8px}
 .ext-name small {display:block;margin-top:3px;color:var(--text-3)}
 #catalogResults :is(.skill-cards,.integration-list) {grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr))}
+#catalogResults .skill-cards[data-catalog="plugin"] {grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}
 .skill-cards .ecard2 p {color:var(--text-2);font-size:12px;line-height:1.6;margin:8px 0 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .skill-cards[data-catalog="skill"] .ecard2 p {-webkit-line-clamp:2}
 html[data-theme=as2] #catalogResults .ecard2:is(:hover,:focus-within) {box-shadow:0 4px 14px rgba(0,0,0,.13)!important;border-color:var(--border-subtle);transform:none}
@@ -1876,7 +1904,7 @@ html[data-theme="as2"] .rail :is(.rail-top .btn-new>span,.rail-nav>.nav-group .n
 .im-channel-row .btn {flex:none}
 .pbody .rgrid {
   gap:18px;
-  grid-template-columns:repeat(auto-fit,minmax(min(100%,max(330px,calc((100% - 36px) / 3))),1fr));
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));
   padding-top:4px;
 }
 .rgrid .rcard {padding:14px!important;height:100%}
