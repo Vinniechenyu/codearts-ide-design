@@ -87,6 +87,8 @@ html[data-theme="as2"] .rule-create > .split-action {
   border-radius: var(--gc-r-md) 0 0 var(--gc-r-md) !important;
 }
 html[data-theme="as2"] .rule-create > .split-action + .split-action {
+  display: inline-grid;
+  place-items: center;
   width: 30px;
   padding: 0;
   border-radius: 0 var(--gc-r-md) var(--gc-r-md) 0 !important;

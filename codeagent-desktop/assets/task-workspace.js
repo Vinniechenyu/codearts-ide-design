@@ -547,7 +547,7 @@
 
           ${shownArts.map((a) => {
             const cls = a.t === 'data' || String(a.n).endsWith('.csv') ? 'data' : a.t === 'code' ? 'code' : 'doc';
-            const ico = cls === 'data' ? 'board' : cls === 'code' ? 'code' : 'doc';
+            const ico = artifactIcon(a);
             const sub = (a.m && a.m.length) ? a.m.join(' · ') : (cls === 'data' ? '数据明细' : '文档产物 · V1');
             return `<button type="button" class="tw-deliv-art-card" data-act="twOpenFile" data-v="${esc(a.n)}">
               <span class="tw-deliv-art-badge ${cls}">${ic(ico, 16)}</span>
@@ -574,7 +574,17 @@
   }
 
   /* ---------------------- Right Panel: 任务摘要 ---------------------- */
+  function artifactIcon(a) {
+    if (/\.mdx?$/i.test(a.n)) return 'art-markdown';
+    return ({data:'art-table', media:'art-image', code:'code'})[a.t] || 'doc';
+  }
+
+  const collapsedSummarySections = new Set();
   function renderToolSummary(t) {
+    function sectionToggle(id, label, count = '') {
+      const expanded = !collapsedSummarySections.has(t.id + '/' + id);
+      return `<button type="button" class="tw-summary-toggle" data-act="twToggleSummary" data-v="${id}" aria-expanded="${expanded}"><span>${label}</span>${ic('chevd',13)}${count === '' ? '' : `<small>${count}</small>`}</button>`;
+    }
     const files = getWorkspaceFiles(t);
     const arts = t.arts || [];
     const stages = t.stages || [];
@@ -607,7 +617,7 @@
       </div>
 
       <div class="tw-sec-block">
-        <div class="tw-sec-head"><span>进展</span><small>${doneCnt} / ${stages.length}</small></div>
+        <div class="tw-sec-head">${sectionToggle('progress','进展',doneCnt+' / '+stages.length)}</div>
         <ol class="tw-steps">
           ${stages.map(([st, name, desc]) => `
             <li class="${st}">
@@ -624,11 +634,11 @@
       </div>
 
       <div class="tw-sec-block">
-        <div class="tw-sec-head"><span>任务产物</span><small>${arts.length}</small></div>
+        <div class="tw-sec-head">${sectionToggle('artifacts','任务产物',arts.length)}</div>
         ${arts.length
           ? `<div>${arts.map((a) => `
               <button type="button" class="tw-file-row" data-act="twOpenFile" data-v="${esc(a.n)}">
-                ${ic(a.t === 'code' ? 'code' : a.t === 'data' ? 'board' : 'doc', 14)}
+                ${ic(artifactIcon(a), 14)}
                 <span>${esc(a.n)}</span>
                 <small>${a.st === 'verify' ? '待验证' : '已验证'}</small>
               </button>`).join('')}</div>`
@@ -637,8 +647,7 @@
 
       <div class="tw-sec-block">
         <div class="tw-sec-head">
-          <span>上下文</span>
-          <div style="flex:1"></div>
+          ${sectionToggle('context','上下文')}
           <button type="button" class="tw-pill-btn ${compressed ? 'on' : ''}" data-act="twCompressCtx" ${compressed ? 'disabled' : ''}>
             ${compressed ? '已压缩' : '压缩'}
           </button>
@@ -2628,6 +2637,13 @@
         const patch = getDiffFiles(t).map((f) => `--- a/${f.path}\n+++ b/${f.path}\n` + f.lines.map((l) => l[2]).join('\n')).join('\n\n');
         copyText(patch, '已复制全部变更补丁');
         break;
+      }
+      case 'twToggleSummary': {
+        const key = t.id + '/' + v;
+        if (collapsedSummarySections.has(key)) collapsedSummarySections.delete(key);
+        else collapsedSummarySections.add(key);
+        document.querySelector(`.tw-summary-toggle[data-v="${v}"]`).setAttribute('aria-expanded', String(!collapsedSummarySections.has(key)));
+        return true;
       }
       case 'twCompressCtx':
         TW.ctxCompressed[t.id] = true;

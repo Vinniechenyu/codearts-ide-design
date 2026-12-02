@@ -2358,6 +2358,12 @@ html[data-theme="as2"] .ui-mac{--ui-mac-ink:var(--devui-text);--ui-mac-text:var(
 .lc-tab.on{
  background:color-mix(in srgb,var(--devui-text) 9%,var(--devui-ai-card));color:var(--devui-text);
 }
+html:is([data-codearts-theme="light"],[data-prism-mode="light"]) .lc-switch{
+ background:color-mix(in srgb,var(--devui-text) 6%,white);
+}
+html:is([data-codearts-theme="light"],[data-prism-mode="light"]) .lc-tab.on{
+ background:white;color:var(--devui-text);box-shadow:0 1px 3px rgb(0 0 0 / 8%);
+}
 /* 已选专家气泡：跟在切换后面，带头像 */
 .lc-expert{
  display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 4px 0 6px;margin-left:6px;
@@ -2395,6 +2401,7 @@ html[data-theme="as2"] .ui-mac{--ui-mac-ink:var(--devui-text);--ui-mac-text:var(
 }
 .lc-menu button:hover,.lc-menu button:focus-visible{background:var(--devui-ai-hover)}
 .lc-menu button>svg:first-child{flex:0 0 auto;color:var(--devui-aide-text)}
+.launch-composer .launch-policy button[data-danger] > svg{color:var(--devui-danger-text)}
 .lc-menu span{flex:1;min-width:0}
 .lc-menu b{display:block;font-size:var(--devui-ai-fs-ui);font-weight:500}
 .lc-menu em{display:block;font-style:normal;font-size:11px;line-height:16px;color:var(--devui-aide-text);margin-top:1px}
@@ -2580,9 +2587,9 @@ html[data-theme="as2"] .ui-mac{--ui-mac-ink:var(--devui-text);--ui-mac-text:var(
 <link rel="stylesheet" href="assets/dumate-skin.css?v=1">
 <link rel="stylesheet" href="assets/knowledge-center.css?v=2">
 <link rel="stylesheet" href="assets/obsidian-prism.css?v=32">
-<link rel="stylesheet" href="assets/task-workspace.css?v=65">
+<link rel="stylesheet" href="assets/task-workspace.css?v=71">
 <link rel="stylesheet" href="assets/editorial-art/series.css?v=3">
-<link rel="stylesheet" href="assets/global-components.css?v=18">
+<link rel="stylesheet" href="assets/global-components.css?v=19">
 <script src="assets/build-info.js"></script>
 <script src="assets/desktop-settings.js?v=2"></script>
 <link rel="stylesheet" href="assets/cover-art.css?v=4">
@@ -2623,6 +2630,9 @@ html[data-theme="as2"] .ui-mac{--ui-mac-ink:var(--devui-text);--ui-mac-text:var(
 <g id="i-restore"><path d="M9 5h10v10"/><rect x="5" y="9" width="10" height="10" rx="1"/></g>
 <g id="i-x" data-lucide="x"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></g>
 <g id="i-alert" data-lucide="triangle-alert"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></g>
+<g id="i-art-table"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 9v11"/></g>
+<g id="i-art-image"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="1.5"/><path d="m4 18 5-5 3 3 4-6 5 6"/></g>
+<g id="i-art-markdown"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M5 15V9l3 3 3-3v6m6-6v6m-2-2 2 2 2-2"/></g>
 <g id="i-doc" data-lucide="file-text"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></g>
 <g id="i-code" data-lucide="code-xml"><path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/></g>
 <g id="i-grid" data-lucide="layout-grid"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></g>
@@ -2660,9 +2670,10 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 -->
+<g id="i-model-qwen" transform="scale(0.101695)" fill="#615ced" stroke="none"><path d="M187.25 36.08 L134.35 36.08 C134.35 33.83 133.77 31.58 132.60 29.56 L125.52 17.30 C123.19 13.27 118.89 10.78 114.24 10.78 L100.08 10.78 C95.42 10.78 91.12 13.27 88.79 17.30 L67.11 54.86 C64.78 58.89 64.78 63.85 67.11 67.88 L74.19 80.15 C76.52 84.18 80.82 86.66 85.47 86.66 L187.25 86.66 C191.91 86.66 196.21 84.18 198.54 80.15 L205.62 67.88 C207.94 63.85 207.94 58.89 205.62 54.86 L198.54 42.59 C196.21 38.56 191.91 36.08 187.25 36.08 Z"/><path d="M12.35 99.50 L38.80 145.32 C36.85 146.44 35.19 148.07 34.03 150.09 L26.95 162.35 C24.62 166.38 24.62 171.35 26.95 175.38 L34.03 187.65 C36.36 191.68 40.66 194.16 45.31 194.16 L88.68 194.16 C93.34 194.16 97.64 191.68 99.97 187.65 L107.05 175.38 C109.37 171.35 109.37 166.38 107.05 162.35 L56.16 74.21 C53.83 70.18 49.53 67.69 44.87 67.69 L30.71 67.69 C26.06 67.69 21.76 70.18 19.43 74.21 L12.35 86.47 C10.02 90.50 10.02 95.47 12.35 99.50 Z"/><path d="M154.73 219.26 L181.18 173.45 C183.13 174.57 185.37 175.19 187.69 175.19 L201.86 175.19 C206.51 175.19 210.81 172.71 213.14 168.68 L220.22 156.41 C222.55 152.38 222.55 147.41 220.22 143.38 L198.54 105.82 C196.21 101.79 191.91 99.31 187.25 99.31 L173.09 99.31 C168.44 99.31 164.14 101.79 161.81 105.82 L110.92 193.97 C108.59 198.00 108.59 202.97 110.92 207.00 L118.00 219.26 C120.33 223.29 124.63 225.78 129.28 225.78 L143.44 225.78 C148.10 225.78 152.40 223.29 154.73 219.26 Z"/></g>
 <g id="i-model-zai" fill="currentColor" fill-rule="evenodd" stroke="none"><path d="M12.105 2L9.927 4.953H.653L2.83 2h9.276zM23.254 19.048L21.078 22h-9.242l2.174-2.952h9.244zM24 2L9.264 22H0L14.736 2H24z"></path></g>
-<g id="i-model-claude" fill="currentColor" fill-rule="evenodd" stroke="none"><path d="M4.709 15.955l4.72-2.647.08-.23-.08-.128H9.2l-.79-.048-2.698-.073-2.339-.097-2.266-.122-.571-.121L0 11.784l.055-.352.48-.321.686.06 1.52.103 2.278.158 1.652.097 2.449.255h.389l.055-.157-.134-.098-.103-.097-2.358-1.596-2.552-1.688-1.336-.972-.724-.491-.364-.462-.158-1.008.656-.722.881.06.225.061.893.686 1.908 1.476 2.491 1.833.365.304.145-.103.019-.073-.164-.274-1.355-2.446-1.446-2.49-.644-1.032-.17-.619a2.97 2.97 0 01-.104-.729L6.283.134 6.696 0l.996.134.42.364.62 1.414 1.002 2.229 1.555 3.03.456.898.243.832.091.255h.158V9.01l.128-1.706.237-2.095.23-2.695.08-.76.376-.91.747-.492.584.28.48.685-.067.444-.286 1.851-.559 2.903-.364 1.942h.212l.243-.242.985-1.306 1.652-2.064.73-.82.85-.904.547-.431h1.033l.76 1.129-.34 1.166-1.064 1.347-.881 1.142-1.264 1.7-.79 1.36.073.11.188-.02 2.856-.606 1.543-.28 1.841-.315.833.388.091.395-.328.807-1.969.486-2.309.462-3.439.813-.042.03.049.061 1.549.146.662.036h1.622l3.02.225.79.522.474.638-.079.485-1.215.62-1.64-.389-3.829-.91-1.312-.329h-.182v.11l1.093 1.068 2.006 1.81 2.509 2.33.127.578-.322.455-.34-.049-2.205-1.657-.851-.747-1.926-1.62h-.128v.17l.444.649 2.345 3.521.122 1.08-.17.353-.608.213-.668-.122-1.374-1.925-1.415-2.167-1.143-1.943-.14.08-.674 7.254-.316.37-.729.28-.607-.461-.322-.747.322-1.476.389-1.924.315-1.53.286-1.9.17-.632-.012-.042-.14.018-1.434 1.967-2.18 2.945-1.726 1.845-.414.164-.717-.37.067-.662.401-.589 2.388-3.036 1.44-1.882.93-1.086-.006-.158h-.055L4.132 18.56l-1.13.146-.487-.456.061-.746.231-.243 1.908-1.312-.006.006z"></path></g>
-<g id="i-model-deepseek" fill="currentColor" fill-rule="evenodd" stroke="none"><path d="M23.748 4.482c-.254-.124-.364.113-.512.234-.051.039-.094.09-.137.136-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.156-.708-.311-.955-.65-.172-.241-.219-.51-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.093.172.187.129.323-.082.28-.18.552-.266.833-.055.179-.137.217-.329.14a5.526 5.526 0 01-1.736-1.18c-.857-.828-1.631-1.742-2.597-2.458a11.365 11.365 0 00-.689-.471c-.985-.957.13-1.743.388-1.836.27-.098.093-.432-.779-.428-.872.004-1.67.295-2.687.684a3.055 3.055 0 01-.465.137 9.597 9.597 0 00-2.883-.102c-1.885.21-3.39 1.102-4.497 2.623C.082 8.606-.231 10.684.152 12.85c.403 2.284 1.569 4.175 3.36 5.653 1.858 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.133-.284 4.994-1.86.47.234.962.327 1.78.397.63.059 1.236-.03 1.705-.128.735-.156.684-.837.419-.961-2.155-1.004-1.682-.595-2.113-.926 1.096-1.296 2.746-2.642 3.392-7.003.05-.347.007-.565 0-.845-.004-.17.035-.237.23-.256a4.173 4.173 0 001.545-.475c1.396-.763 1.96-2.015 2.093-3.517.02-.23-.004-.467-.247-.588zM11.581 18c-2.089-1.642-3.102-2.183-3.52-2.16-.392.024-.321.471-.235.763.09.288.207.486.371.739.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.167-1.361-.802-2.5-1.86-3.301-3.307-.774-1.393-1.224-2.887-1.298-4.482-.02-.386.093-.522.477-.592a4.696 4.696 0 011.529-.039c2.132.312 3.946 1.265 5.468 2.774.868.86 1.525 1.887 2.202 2.891.72 1.066 1.494 2.082 2.48 2.914.348.292.625.514.891.677-.802.09-2.14.11-3.054-.614zm1-6.44a.306.306 0 01.415-.287.302.302 0 01.2.288.306.306 0 01-.31.307.303.303 0 01-.304-.308zm3.11 1.596c-.2.081-.399.151-.59.16a1.245 1.245 0 01-.798-.254c-.274-.23-.47-.358-.552-.758a1.73 1.73 0 01.016-.588c.07-.327-.008-.537-.239-.727-.187-.156-.426-.199-.688-.199a.559.559 0 01-.254-.078c-.11-.054-.2-.19-.114-.358.028-.054.16-.186.192-.21.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.391.451.462.576.685.914.176.265.336.537.445.848.067.195-.019.354-.25.452z"></path></g>
+<g id="i-model-claude" fill="#cc795c" fill-rule="evenodd" stroke="none"><path d="M4.709 15.955l4.72-2.647.08-.23-.08-.128H9.2l-.79-.048-2.698-.073-2.339-.097-2.266-.122-.571-.121L0 11.784l.055-.352.48-.321.686.06 1.52.103 2.278.158 1.652.097 2.449.255h.389l.055-.157-.134-.098-.103-.097-2.358-1.596-2.552-1.688-1.336-.972-.724-.491-.364-.462-.158-1.008.656-.722.881.06.225.061.893.686 1.908 1.476 2.491 1.833.365.304.145-.103.019-.073-.164-.274-1.355-2.446-1.446-2.49-.644-1.032-.17-.619a2.97 2.97 0 01-.104-.729L6.283.134 6.696 0l.996.134.42.364.62 1.414 1.002 2.229 1.555 3.03.456.898.243.832.091.255h.158V9.01l.128-1.706.237-2.095.23-2.695.08-.76.376-.91.747-.492.584.28.48.685-.067.444-.286 1.851-.559 2.903-.364 1.942h.212l.243-.242.985-1.306 1.652-2.064.73-.82.85-.904.547-.431h1.033l.76 1.129-.34 1.166-1.064 1.347-.881 1.142-1.264 1.7-.79 1.36.073.11.188-.02 2.856-.606 1.543-.28 1.841-.315.833.388.091.395-.328.807-1.969.486-2.309.462-3.439.813-.042.03.049.061 1.549.146.662.036h1.622l3.02.225.79.522.474.638-.079.485-1.215.62-1.64-.389-3.829-.91-1.312-.329h-.182v.11l1.093 1.068 2.006 1.81 2.509 2.33.127.578-.322.455-.34-.049-2.205-1.657-.851-.747-1.926-1.62h-.128v.17l.444.649 2.345 3.521.122 1.08-.17.353-.608.213-.668-.122-1.374-1.925-1.415-2.167-1.143-1.943-.14.08-.674 7.254-.316.37-.729.28-.607-.461-.322-.747.322-1.476.389-1.924.315-1.53.286-1.9.17-.632-.012-.042-.14.018-1.434 1.967-2.18 2.945-1.726 1.845-.414.164-.717-.37.067-.662.401-.589 2.388-3.036 1.44-1.882.93-1.086-.006-.158h-.055L4.132 18.56l-1.13.146-.487-.456.061-.746.231-.243 1.908-1.312-.006.006z"></path></g>
+<g id="i-model-deepseek" fill="#4d6bfe" fill-rule="evenodd" stroke="none"><path d="M23.748 4.482c-.254-.124-.364.113-.512.234-.051.039-.094.09-.137.136-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.156-.708-.311-.955-.65-.172-.241-.219-.51-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.093.172.187.129.323-.082.28-.18.552-.266.833-.055.179-.137.217-.329.14a5.526 5.526 0 01-1.736-1.18c-.857-.828-1.631-1.742-2.597-2.458a11.365 11.365 0 00-.689-.471c-.985-.957.13-1.743.388-1.836.27-.098.093-.432-.779-.428-.872.004-1.67.295-2.687.684a3.055 3.055 0 01-.465.137 9.597 9.597 0 00-2.883-.102c-1.885.21-3.39 1.102-4.497 2.623C.082 8.606-.231 10.684.152 12.85c.403 2.284 1.569 4.175 3.36 5.653 1.858 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.133-.284 4.994-1.86.47.234.962.327 1.78.397.63.059 1.236-.03 1.705-.128.735-.156.684-.837.419-.961-2.155-1.004-1.682-.595-2.113-.926 1.096-1.296 2.746-2.642 3.392-7.003.05-.347.007-.565 0-.845-.004-.17.035-.237.23-.256a4.173 4.173 0 001.545-.475c1.396-.763 1.96-2.015 2.093-3.517.02-.23-.004-.467-.247-.588zM11.581 18c-2.089-1.642-3.102-2.183-3.52-2.16-.392.024-.321.471-.235.763.09.288.207.486.371.739.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.167-1.361-.802-2.5-1.86-3.301-3.307-.774-1.393-1.224-2.887-1.298-4.482-.02-.386.093-.522.477-.592a4.696 4.696 0 011.529-.039c2.132.312 3.946 1.265 5.468 2.774.868.86 1.525 1.887 2.202 2.891.72 1.066 1.494 2.082 2.48 2.914.348.292.625.514.891.677-.802.09-2.14.11-3.054-.614zm1-6.44a.306.306 0 01.415-.287.302.302 0 01.2.288.306.306 0 01-.31.307.303.303 0 01-.304-.308zm3.11 1.596c-.2.081-.399.151-.59.16a1.245 1.245 0 01-.798-.254c-.274-.23-.47-.358-.552-.758a1.73 1.73 0 01.016-.588c.07-.327-.008-.537-.239-.727-.187-.156-.426-.199-.688-.199a.559.559 0 01-.254-.078c-.11-.054-.2-.19-.114-.358.028-.054.16-.186.192-.21.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.391.451.462.576.685.914.176.265.336.537.445.848.067.195-.019.354-.25.452z"></path></g>
 <g id="i-ws-orbit"><circle cx="12" cy="12" r="6.4"/><path d="M6.3 9C2.9 11.2 1 13.6 1.8 15.1c1 2 6.5 1.4 12.2-1.3S23.4 7 22.3 5.2c-.6-1.1-3-.9-5.7-.2"/></g>
 <g id="i-ws-peaks"><path d="m2 19 8-14 8 14H2Zm12-7 2.5-4 5.5 11h-4M7 10.2l1.8 1.2 1.5-1.1 1.8 1.1"/></g>
 <g id="i-ws-paw"><ellipse cx="4.5" cy="10" rx="1.7" ry="2.4" transform="rotate(-20 4.5 10)"/><ellipse cx="9.1" cy="6.5" rx="1.7" ry="2.5"/><ellipse cx="14.8" cy="6.5" rx="1.7" ry="2.5"/><ellipse cx="19.5" cy="10" rx="1.7" ry="2.4" transform="rotate(20 19.5 10)"/><path d="M7 15.3c2-1.8 2.5-4.2 5-4.2s3 2.4 5 4.2c2.4 2.2 1.1 5.5-1.9 4.9-2.4-.6-3.8-.6-6.2 0-3 .6-4.3-2.7-1.9-4.9Z"/></g>
@@ -6098,12 +6109,313 @@ Error generating stack: `+n.message+`
   --ui-btnc-shine: #ffffff;
   --ui-btnc-focus: rgba(77, 141, 255, 0.5);
 }
-`;var Q=W(yt()),Ce=({name:t})=>(0,Q.jsx)("svg",{width:"16",height:"16",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"2",strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":"true",children:(0,Q.jsx)("use",{href:"#i-"+t})});function sr({draft:t,placeholder:e,onDraft:a,onSend:n,onConnect:l}){let[i,u]=(0,ye.useState)(t),[c,o]=(0,ye.useState)(null),[f,h]=(0,ye.useState)("\u81EA\u52A8\u9009\u62E9"),[v,m]=(0,ye.useState)("\u8BF7\u6C42\u786E\u8BA4"),[p,x]=(0,ye.useState)([]),w=(0,ye.useRef)(null),U=(0,ye.useRef)(null),d=(0,ye.useRef)(null);(0,ye.useEffect)(()=>{let s=b=>{w.current?.contains(b.target)||o(null)};return document.addEventListener("pointerdown",s),()=>document.removeEventListener("pointerdown",s)},[]);let r=()=>{i.trim()&&(a(i),n(i),u(""),a(""))};return(0,Q.jsxs)("form",{ref:w,className:"reference-composer","data-composer":"reference",onSubmit:s=>{s.preventDefault(),r()},onKeyDown:s=>{s.key==="Escape"&&o(null);let b=s.target.closest("[role=menu]");if(b&&["ArrowDown","ArrowUp","Home","End"].includes(s.key)){s.preventDefault();let S=Array.from(b.querySelectorAll("button")),T=S.indexOf(s.target),y=s.key==="Home"?0:s.key==="End"?S.length-1:(T+(s.key==="ArrowDown"?1:-1)+S.length)%S.length;S[y]?.focus()}},children:[(0,Q.jsxs)("div",{className:"reference-composer__paper",onClick:s=>{s.target===s.currentTarget&&U.current?.focus()},children:[p.length>0&&(0,Q.jsx)("div",{className:"reference-composer__files",children:p.map((s,b)=>(0,Q.jsxs)("span",{children:[(0,Q.jsx)(Ce,{name:"doc"}),s,(0,Q.jsx)("button",{type:"button","aria-label":"\u79FB\u9664\u9644\u4EF6 "+s,onClick:()=>x(S=>S.filter((T,y)=>y!==b)),children:(0,Q.jsx)(Ce,{name:"x"})})]},b))}),(0,Q.jsx)("textarea",{ref:U,"aria-label":"\u4EFB\u52A1\u6307\u4EE4",placeholder:e,value:i,rows:3,onChange:s=>{u(s.target.value),a(s.target.value),s.target.style.height="auto",s.target.style.height=Math.min(200,s.target.scrollHeight)+"px"},onKeyDown:s=>{s.key==="Enter"&&!s.shiftKey&&!s.nativeEvent.isComposing&&(s.preventDefault(),r())}}),(0,Q.jsxs)("div",{className:"reference-composer__toolbar",children:[(0,Q.jsx)("button",{type:"button",className:"composer-icon","aria-label":"\u6DFB\u52A0\u9644\u4EF6",onClick:()=>d.current?.click(),children:(0,Q.jsx)(Ce,{name:"plus"})}),(0,Q.jsx)("input",{ref:d,type:"file",multiple:!0,hidden:!0,onChange:s=>{x(b=>[...b,...Array.from(s.target.files||[]).map(S=>S.name)]),s.target.value=""}}),(0,Q.jsxs)("div",{className:"composer-control",children:[(0,Q.jsxs)("button",{type:"button",className:"composer-choice approval-choice","aria-haspopup":"menu","aria-expanded":c==="approval",onClick:()=>o(c==="approval"?null:"approval"),children:[(0,Q.jsx)(Ce,{name:"shield"}),(0,Q.jsx)("span",{children:v})]}),c==="approval"&&(0,Q.jsx)("div",{className:"composer-menu",role:"menu","aria-label":"\u6267\u884C\u6743\u9650",children:["\u8BF7\u6C42\u786E\u8BA4","\u53EA\u8BFB\u6A21\u5F0F"].map(s=>(0,Q.jsxs)("button",{type:"button",role:"menuitemradio","aria-checked":v===s,onClick:()=>{m(s),o(null)},children:[s,v===s&&(0,Q.jsx)(Ce,{name:"check"})]},s))})]}),(0,Q.jsx)("span",{className:"composer-spacer"}),(0,Q.jsxs)("div",{className:"composer-control",children:[(0,Q.jsxs)("button",{type:"button",className:"composer-choice","aria-haspopup":"menu","aria-expanded":c==="model",onClick:()=>o(c==="model"?null:"model"),children:[f,(0,Q.jsx)(Ce,{name:"chevd"})]}),c==="model"&&(0,Q.jsx)("div",{className:"composer-menu",role:"menu","aria-label":"\u6A21\u578B\u9009\u62E9",children:["\u81EA\u52A8\u9009\u62E9","\u5FEB\u901F\u6A21\u5F0F","\u6DF1\u5EA6\u601D\u8003"].map(s=>(0,Q.jsxs)("button",{type:"button",role:"menuitemradio","aria-checked":f===s,onClick:()=>{h(s),o(null)},children:[s,f===s&&(0,Q.jsx)(Ce,{name:"check"})]},s))})]}),(0,Q.jsx)(gi,{className:"composer-submit",type:"submit",icon:(0,Q.jsx)(Ce,{name:"up"}),"aria-label":"\u53D1\u9001\u4EFB\u52A1\u6307\u4EE4",disabled:!i.trim()})]})]}),(0,Q.jsxs)("div",{className:"reference-composer__foot",children:[(0,Q.jsxs)("button",{type:"button",onClick:l,children:[(0,Q.jsxs)("span",{className:"composer-apps",children:[(0,Q.jsx)(Ce,{name:"link"}),(0,Q.jsx)(Ce,{name:"plug"})]}),"\u8FDE\u63A5\u5E94\u7528",(0,Q.jsx)(Ce,{name:"chev"})]}),(0,Q.jsx)("span",{children:"Enter \u53D1\u9001 \xB7 Shift + Enter \u6362\u884C"})]})]})}var Ut=W(ve());var _e=W(ve()),C=W(yt()),Ft=({name:t,size:e=16,color})=>(0,C.jsx)("svg",{width:e,height:e,style:color?{color}:undefined,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"1.8",strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":"true",children:(0,C.jsx)("use",{href:"#i-"+t})}),Pp=[["Agent","bot","\u81EA\u4E3B\u89C4\u5212\u3001\u8C03\u7528\u5DE5\u5177\u5E76\u843D\u76D8\u6539\u52A8"],["Workflow","workflow","\u6309\u7F16\u6392\u597D\u7684\u6D41\u7A0B\u5206\u6B65\u6267\u884C\uFF0C\u6BCF\u6B65\u53EF\u5BA1\u67E5"]],launchModelIcons={"Auto":"spark","GLM-5":"model-zai","Claude Opus 5":"model-claude","DeepSeek-V3":"model-deepseek"},rr=[["\u672C\u5730","monitor"],["\u4E91\u7AEF\u6C99\u7BB1","cloud"]];const launchPolicies=[
+`;var Q=W(yt()),Ce=({name:t})=>(0,Q.jsx)("svg",{width:"16",height:"16",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"2",strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":"true",children:(0,Q.jsx)("use",{href:"#i-"+t})});function sr({draft:t,placeholder:e,onDraft:a,onSend:n,onConnect:l}){let[i,u]=(0,ye.useState)(t),[c,o]=(0,ye.useState)(null),[f,h]=(0,ye.useState)("\u81EA\u52A8\u9009\u62E9"),[v,m]=(0,ye.useState)("\u8BF7\u6C42\u786E\u8BA4"),[p,x]=(0,ye.useState)([]),w=(0,ye.useRef)(null),U=(0,ye.useRef)(null),d=(0,ye.useRef)(null);(0,ye.useEffect)(()=>{let s=b=>{w.current?.contains(b.target)||o(null)};return document.addEventListener("pointerdown",s),()=>document.removeEventListener("pointerdown",s)},[]);let r=()=>{i.trim()&&(a(i),n(i),u(""),a(""))};return(0,Q.jsxs)("form",{ref:w,className:"reference-composer","data-composer":"reference",onSubmit:s=>{s.preventDefault(),r()},onKeyDown:s=>{s.key==="Escape"&&o(null);let b=s.target.closest("[role=menu]");if(b&&["ArrowDown","ArrowUp","Home","End"].includes(s.key)){s.preventDefault();let S=Array.from(b.querySelectorAll("button")),T=S.indexOf(s.target),y=s.key==="Home"?0:s.key==="End"?S.length-1:(T+(s.key==="ArrowDown"?1:-1)+S.length)%S.length;S[y]?.focus()}},children:[(0,Q.jsxs)("div",{className:"reference-composer__paper",onClick:s=>{s.target===s.currentTarget&&U.current?.focus()},children:[p.length>0&&(0,Q.jsx)("div",{className:"reference-composer__files",children:p.map((s,b)=>(0,Q.jsxs)("span",{children:[(0,Q.jsx)(Ce,{name:"doc"}),s,(0,Q.jsx)("button",{type:"button","aria-label":"\u79FB\u9664\u9644\u4EF6 "+s,onClick:()=>x(S=>S.filter((T,y)=>y!==b)),children:(0,Q.jsx)(Ce,{name:"x"})})]},b))}),(0,Q.jsx)("textarea",{ref:U,"aria-label":"\u4EFB\u52A1\u6307\u4EE4",placeholder:e,value:i,rows:3,onChange:s=>{u(s.target.value),a(s.target.value),s.target.style.height="auto",s.target.style.height=Math.min(200,s.target.scrollHeight)+"px"},onKeyDown:s=>{s.key==="Enter"&&!s.shiftKey&&!s.nativeEvent.isComposing&&(s.preventDefault(),r())}}),(0,Q.jsxs)("div",{className:"reference-composer__toolbar",children:[(0,Q.jsx)("button",{type:"button",className:"composer-icon","aria-label":"\u6DFB\u52A0\u9644\u4EF6",onClick:()=>d.current?.click(),children:(0,Q.jsx)(Ce,{name:"plus"})}),(0,Q.jsx)("input",{ref:d,type:"file",multiple:!0,hidden:!0,onChange:s=>{x(b=>[...b,...Array.from(s.target.files||[]).map(S=>S.name)]),s.target.value=""}}),(0,Q.jsxs)("div",{className:"composer-control",children:[(0,Q.jsxs)("button",{type:"button",className:"composer-choice approval-choice","aria-haspopup":"menu","aria-expanded":c==="approval",onClick:()=>o(c==="approval"?null:"approval"),children:[(0,Q.jsx)(Ce,{name:"shield"}),(0,Q.jsx)("span",{children:v})]}),c==="approval"&&(0,Q.jsx)("div",{className:"composer-menu",role:"menu","aria-label":"\u6267\u884C\u6743\u9650",children:["\u8BF7\u6C42\u786E\u8BA4","\u53EA\u8BFB\u6A21\u5F0F"].map(s=>(0,Q.jsxs)("button",{type:"button",role:"menuitemradio","aria-checked":v===s,onClick:()=>{m(s),o(null)},children:[s,v===s&&(0,Q.jsx)(Ce,{name:"check"})]},s))})]}),(0,Q.jsx)("span",{className:"composer-spacer"}),(0,Q.jsxs)("div",{className:"composer-control",children:[(0,Q.jsxs)("button",{type:"button",className:"composer-choice","aria-haspopup":"menu","aria-expanded":c==="model",onClick:()=>o(c==="model"?null:"model"),children:[resolveSelectedModel(f).name,(0,Q.jsx)(Ce,{name:"chevd"})]}),c==="model"&&(0,Q.jsx)(ModelSeriesMenu,{selected:f,className:"lc-menu--right lm-menu--inline",onSelect:picked=>{h(picked.id),o(null)}})]}),(0,Q.jsx)(gi,{className:"composer-submit",type:"submit",icon:(0,Q.jsx)(Ce,{name:"up"}),"aria-label":"\u53D1\u9001\u4EFB\u52A1\u6307\u4EE4",disabled:!i.trim()})]})]}),(0,Q.jsxs)("div",{className:"reference-composer__foot",children:[(0,Q.jsxs)("button",{type:"button",onClick:l,children:[(0,Q.jsxs)("span",{className:"composer-apps",children:[(0,Q.jsx)(Ce,{name:"link"}),(0,Q.jsx)(Ce,{name:"plug"})]}),"\u8FDE\u63A5\u5E94\u7528",(0,Q.jsx)(Ce,{name:"chev"})]}),(0,Q.jsx)("span",{children:"Enter \u53D1\u9001 \xB7 Shift + Enter \u6362\u884C"})]})]})}var Ut=W(ve());var _e=W(ve()),C=W(yt()),Ft=({name:t,size:e=16,color})=>(0,C.jsx)("svg",{width:e,height:e,style:color?{color}:undefined,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"1.8",strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":"true",children:(0,C.jsx)("use",{href:"#i-"+t})}),Pp=[["Agent","bot","\u81EA\u4E3B\u89C4\u5212\u3001\u8C03\u7528\u5DE5\u5177\u5E76\u843D\u76D8\u6539\u52A8"],["Workflow","workflow","\u6309\u7F16\u6392\u597D\u7684\u6D41\u7A0B\u5206\u6B65\u6267\u884C\uFF0C\u6BCF\u6B65\u53EF\u5BA1\u67E5"]],launchModelIcons={"Auto":"spark","GLM-5":"model-zai","Claude Opus 5":"model-claude","DeepSeek-V3":"model-deepseek"},rr=[["\u672C\u5730","monitor"],["\u4E91\u7AEF\u6C99\u7BB1","cloud"]];const launchPolicies=[
   ["请求批准","shield","执行命令或修改文件前请求批准"],
   ["允许编辑","doc","允许编辑工作空间文件，执行命令前请求批准"],
   ["帮我批准","bot","自动批准常规操作，遇到风险时询问"],
   ["完全访问","alert","允许访问文件、终端和网络，无需逐项批准"]
 ];
+const LAUNCH_MODEL_TREE=[
+  {
+    id:"glm", name:"GLM", icon:"model-zai",
+    desc:"智谱 GLM 系列模型，支持自部署与 MaaS 多档位调用",
+    models:[
+      {
+        id:"glm-5-self", name:"GLM-5", isDefault:true, selfHosted:true,
+        source:"自部署 · 内部集群", coeff:0.8, ctx:"128K",
+        load:{kind:"ok",label:"低负载"}, status:{kind:"ok",label:"正常"},
+        desc:"自部署主力编程模型，推理与工具调用均衡稳定。",
+        tokens:[
+          {win:"日",used:"1.2M",quota:"10M",pct:"12%",rem:"8.8M"},
+          {win:"小时",used:"180K",quota:"1.5M",pct:"12%",rem:"1.32M"},
+          {win:"分钟",used:"12K",quota:"120K",pct:"10%",rem:"108K"}
+        ]
+      },
+      {
+        id:"glm-4.7-air-maas", name:"GLM-4.7-Air", selfHosted:false,
+        source:"智谱 MaaS", coeff:0.4, ctx:"128K", sharedQuota:true,
+        load:{kind:"ok",label:"低负载"}, status:{kind:"ok",label:"正常"},
+        desc:"轻量高吞吐版本，适合快速补全与批量重构。",
+        tokens:[
+          {win:"日",used:"420K",quota:"8M",pct:"5%",rem:"7.58M"},
+          {win:"小时",used:"60K",quota:"1M",pct:"6%",rem:"940K"},
+          {win:"分钟",used:"4K",quota:"100K",pct:"4%",rem:"96K"}
+        ]
+      }
+    ]
+  },
+  {
+    id:"claude", name:"Claude", icon:"model-claude",
+    desc:"Anthropic Claude 系列模型，擅长复杂架构与多文件编辑",
+    models:[
+      {
+        id:"claude-opus-4-5", name:"Claude Opus 4.5", selfHosted:false,
+        source:"Anthropic MaaS", coeff:2.5, ctx:"200K",
+        load:{kind:"warn",label:"繁忙"}, status:{kind:"warn",label:"限流中"},
+        desc:"高复杂度架构设计与深度推理；当前高峰限流中。",
+        tokens:[
+          {win:"日",used:"2.8M",quota:"3M",pct:"93%",rem:"200K"},
+          {win:"小时",used:"480K",quota:"500K",pct:"96%",rem:"20K"},
+          {win:"分钟",used:"58K",quota:"60K",pct:"97%",rem:"2K"}
+        ]
+      },
+      {
+        id:"claude-sonnet-4-5", name:"Claude Sonnet 4.5", selfHosted:false,
+        source:"Anthropic MaaS", coeff:1.0, ctx:"200K",
+        load:{kind:"mid",label:"中负载"}, status:{kind:"ok",label:"正常"},
+        desc:"代码生成与多文件重构表现稳定，响应均衡。",
+        tokens:[
+          {win:"日",used:"1.5M",quota:"6M",pct:"25%",rem:"4.5M"},
+          {win:"小时",used:"210K",quota:"1M",pct:"21%",rem:"790K"},
+          {win:"分钟",used:"18K",quota:"120K",pct:"15%",rem:"102K"}
+        ]
+      }
+    ]
+  },
+  {
+    id:"deepseek", name:"DeepSeek", icon:"model-deepseek",
+    desc:"DeepSeek 系列模型，覆盖自部署通用代码与长链路推理",
+    models:[
+      {
+        id:"deepseek-v3.2-self", name:"DeepSeek-V3.2", selfHosted:true,
+        source:"自部署 · 内部集群", coeff:0.6, ctx:"128K",
+        load:{kind:"ok",label:"低负载"}, status:{kind:"ok",label:"正常"},
+        desc:"自部署通用代码与文档推理模型，稳定可用。",
+        tokens:[
+          {win:"日",used:"890K",quota:"12M",pct:"7%",rem:"11.11M"},
+          {win:"小时",used:"120K",quota:"2M",pct:"6%",rem:"1.88M"},
+          {win:"分钟",used:"8K",quota:"150K",pct:"5%",rem:"142K"}
+        ]
+      },
+      {
+        id:"deepseek-r1-maas", name:"DeepSeek-R1", selfHosted:false,
+        source:"深度求索 MaaS", coeff:0.6, ctx:"128K",
+        load:{kind:"unknown",label:"未知"}, status:{kind:"info",label:"灰度"},
+        desc:"长链路深度推理灰度模型，负载监控数据暂未上报。",
+        tokens:[
+          {win:"日",used:"150K",quota:"4M",pct:"4%",rem:"3.85M"},
+          {win:"小时",used:"25K",quota:"600K",pct:"4%",rem:"575K"},
+          {win:"分钟",used:"0",quota:"60K",pct:"0%",rem:"60K"}
+        ]
+      }
+    ]
+  },
+  {
+    id:"qwen", name:"Qwen", icon:"model-qwen",
+    desc:"通义千问代码专用自部署系列，支持超长代码库上下文",
+    models:[
+      {
+        id:"qwen3-coder-self", name:"Qwen3-Coder-480B", selfHosted:true,
+        source:"自部署 · 内部集群", coeff:0.5, ctx:"256K",
+        load:{kind:"ok",label:"低负载"}, status:{kind:"ok",label:"正常"},
+        desc:"超长上下文代码库分析专用自部署模型。",
+        tokens:[
+          {win:"日",used:"600K",quota:"15M",pct:"4%",rem:"14.4M"},
+          {win:"小时",used:"95K",quota:"2.5M",pct:"4%",rem:"2.41M"},
+          {win:"分钟",used:"6K",quota:"200K",pct:"3%",rem:"194K"}
+        ]
+      }
+    ]
+  }
+];
+function computeSeriesSummary(series){
+  const list=series.models||[];
+  const coeffs=list.map(m=>m.coeff).filter(v=>typeof v==="number");
+  const min=Math.min(...coeffs),max=Math.max(...coeffs);
+  const coeffText=coeffs.length?(min===max?`${min}x`:`${min}–${max}x`):"—";
+  const allUnknown=list.length>0&&list.every(m=>m.status.kind==="unknown");
+  const allDown=list.length>0&&list.every(m=>m.status.kind==="down");
+  const allOk=list.length>0&&list.every(m=>m.status.kind==="ok");
+  const status=allUnknown?{kind:"unknown",label:"状态未知"}:allDown?{kind:"down",label:"暂不可用"}:allOk?{kind:"ok",label:"可用"}:{kind:"warn",label:"部分可用"};
+  const tokenSummary=list.length>1?"多模型":"展开查看";
+  return {coeffText,status,tokenSummary};
+}
+function resolveSelectedModel(modelOrId){
+  if(!modelOrId||modelOrId==="Auto"||modelOrId==="auto"||modelOrId==="自动选择"){
+    return {id:"auto",name:"Auto",icon:"spark",seriesId:null};
+  }
+  for(const s of LAUNCH_MODEL_TREE){
+    const hit=s.models.find(m=>m.id===modelOrId||m.name===modelOrId);
+    if(hit)return {id:hit.id,name:hit.name,icon:s.icon,seriesId:s.id,model:hit,series:s};
+  }
+  const defSeries=LAUNCH_MODEL_TREE[0],defModel=defSeries.models[0];
+  return {id:defModel.id,name:defModel.name,icon:defSeries.icon,seriesId:defSeries.id,model:defModel,series:defSeries};
+}
+function ModelSeriesMenu({selected,onSelect,menuRef,isPopover,className}){
+  const resolved=resolveSelectedModel(selected);
+  const [activeSid,setActiveSid]=_e.useState(null);
+  const [subGeom,setSubGeom]=_e.useState({side:"left",top:0});
+  const [hoverModel,setHoverModel]=_e.useState(null);
+  const localMenuRef=_e.useRef(null);
+  const rowRefs=_e.useRef({});
+  const setCombinedRef=el=>{
+    localMenuRef.current=el;
+    if(typeof menuRef==="function")menuRef(el);
+    else if(menuRef)menuRef.current=el;
+  };
+  const computeSubGeom=sid=>{
+    const menuEl=localMenuRef.current;
+    if(!menuEl)return;
+    const mRect=menuEl.getBoundingClientRect();
+    const subW=244;
+    const rightRoom=window.innerWidth-mRect.right;
+    const leftRoom=mRect.left;
+    const side=(rightRoom>=subW+16||rightRoom>=leftRoom)?"right":"left";
+    setSubGeom({side,top:-1});
+  };
+  _e.useLayoutEffect(()=>{
+    if(!activeSid)return;
+    const run=()=>computeSubGeom(activeSid);
+    run();
+    const raf=requestAnimationFrame(run);
+    const tmr=setTimeout(run,30);
+    window.addEventListener("resize",run);
+    return ()=>{cancelAnimationFrame(raf);clearTimeout(tmr);window.removeEventListener("resize",run)};
+  },[activeSid]);
+  const openSeries=sid=>{
+    setActiveSid(sid);
+    setHoverModel(null);
+    computeSubGeom(sid);
+  };
+  const showModelHover=(series,model,el)=>{
+    if(!el)return;
+    const subEl=el.closest(".lm-submenu");
+    if(!subEl)return;
+    const sRect=subEl.getBoundingClientRect();
+    const cardW=284;
+    const rightRoom=window.innerWidth-sRect.right;
+    const leftRoom=sRect.left;
+    const preferRight=subGeom.side==="right";
+    const cardSide=preferRight?(rightRoom>=cardW+16?"right":"left"):(leftRoom>=cardW+16?"left":"right");
+    setHoverModel({series,model,side:cardSide,top:-1});
+  };
+  const activeSeries=LAUNCH_MODEL_TREE.find(s=>s.id===activeSid)||null;
+  const activeSum=activeSeries?computeSeriesSummary(activeSeries):null;
+  return C.jsxs("div",{
+    ref:setCombinedRef,
+    popover:isPopover?"manual":undefined,
+    className:"lc-menu lm-menu "+(className||""),
+    role:"menu",
+    "aria-label":"模型选择",
+    onPointerLeave:()=>setHoverModel(null),
+    children:[
+      C.jsxs("div",{className:"lm-list",children:[
+        C.jsxs("button",{
+          type:"button",
+          role:"menuitemradio",
+          "aria-checked":resolved.id==="auto",
+          className:"lm-auto"+(resolved.id==="auto"?" is-sel":""),
+          onPointerEnter:()=>{setActiveSid(null);setHoverModel(null)},
+          onClick:()=>onSelect({id:"auto",name:"Auto"}),
+          children:[
+            C.jsx(Ft,{name:"spark",size:15}),
+            C.jsxs("span",{className:"lm-auto-copy",children:[
+              C.jsx("b",{children:"Auto"}),
+              resolved.id==="auto"&&C.jsx(Ft,{name:"check",size:14}),
+              C.jsx("em",{children:"自动选择适配模型"})
+            ]})
+          ]
+        }),
+        LAUNCH_MODEL_TREE.map(series=>{
+          const sum=computeSeriesSummary(series);
+          const isOpen=activeSid===series.id;
+          return C.jsxs("button",{
+            ref:el=>{if(el)rowRefs.current[series.id]=el},
+            type:"button",
+            role:"menuitem",
+            "aria-haspopup":"menu",
+            "aria-expanded":isOpen,
+            className:"lm-l1"+(isOpen?" is-open":""),
+            onPointerEnter:()=>openSeries(series.id),
+            onClick:e=>{e.stopPropagation();openSeries(series.id)},
+            children:[
+              C.jsx(Ft,{name:series.icon,size:15}),
+              C.jsx("span",{className:"lm-l1-name",children:series.name}),
+              C.jsx("span",{className:"lm-coeff",children:sum.coeffText})
+            ]
+          },series.id);
+        })
+      ]}),
+      activeSeries&&C.jsxs("div",{
+        className:"lm-submenu is-"+subGeom.side,
+        role:"menu",
+        "aria-label":activeSeries.name+" 具体模型",
+        style:{top:subGeom.top+"px"},
+        onPointerLeave:()=>setHoverModel(null),
+        children:[
+          C.jsxs("div",{className:"lm-sub-head",children:[
+            C.jsxs("span",{className:"lm-sub-title",children:[
+              C.jsx(Ft,{name:activeSeries.icon,size:14}),
+              C.jsx("b",{children:activeSeries.name}),
+              C.jsx("span",{className:"lm-sub-meta",children:activeSum.coeffText})
+            ]}),
+            C.jsxs("span",{className:"lm-stat is-"+activeSum.status.kind,children:[
+              C.jsx("i",{className:"lm-dot","aria-hidden":"true"}),
+              activeSum.status.label
+            ]})
+          ]}),
+          C.jsx("div",{className:"lm-sub-list",children:activeSeries.models.map(m=>{
+            const isSel=resolved.id===m.id;
+            const isDown=m.status.kind==="down";
+            return C.jsxs("button",{
+              type:"button",
+              role:"menuitemradio",
+              "aria-checked":isSel,
+              "aria-disabled":isDown,
+              className:"lm-l2"+(isSel?" is-sel":"")+(isDown?" is-down":""),
+              onClick:()=>{if(!isDown)onSelect({id:m.id,name:m.name})},
+              onPointerEnter:e=>showModelHover(activeSeries,m,e.currentTarget),
+              onFocus:e=>showModelHover(activeSeries,m,e.currentTarget),
+              onBlur:()=>setHoverModel(null),
+              children:[
+                C.jsx("b",{className:"lm-l2-name",children:m.name}),
+                C.jsx("span",{className:"lm-chk",children:isSel&&C.jsx(Ft,{name:"check",size:13})})
+              ]
+            },m.id);
+          })}),
+          hoverModel&&C.jsxs("div",{
+            className:"lm-hover-card is-"+hoverModel.side,
+            style:{top:hoverModel.top+"px"},
+            role:"tooltip",
+            children:[
+              C.jsxs("div",{className:"lm-hc-head",children:[
+                C.jsxs("span",{className:"lm-hc-title",children:[
+                  C.jsx("b",{children:hoverModel.model.name}),
+                  hoverModel.model.selfHosted&&C.jsx("span",{className:"lm-tag",children:"自部署"}),
+                  hoverModel.model.isDefault&&C.jsx("span",{className:"lm-tag is-def",children:"default"})
+                ]}),
+                C.jsxs("span",{className:"lm-stat is-"+hoverModel.model.status.kind,children:[
+                  C.jsx("i",{className:"lm-dot"}),hoverModel.model.status.label
+                ]})
+              ]}),
+              C.jsx("div",{className:"lm-hc-id",children:`ID: ${hoverModel.model.id}`}),
+              C.jsx("p",{className:"lm-hc-desc",children:hoverModel.model.desc}),
+              C.jsxs("div",{className:"lm-hc-kv",children:[
+                C.jsx("span",{children:"来源"}),C.jsx("b",{children:hoverModel.model.source}),
+                C.jsx("span",{children:"输入系数"}),C.jsx("b",{children:`${hoverModel.model.coeff}x`}),
+                C.jsx("span",{children:"上下文窗口"}),C.jsx("b",{children:hoverModel.model.ctx}),
+                C.jsx("span",{children:"当前负载"}),C.jsxs("b",{className:"lm-stat is-"+hoverModel.model.load.kind,children:[
+                  C.jsx("i",{className:"lm-dot"}),hoverModel.model.load.label
+                ]})
+              ]}),
+              C.jsxs("div",{className:"lm-hc-tok",children:[
+                C.jsxs("div",{className:"lm-hc-tok-hd",children:[
+                  C.jsx("span",{children:"Token 用量 / 剩余"}),
+                  hoverModel.model.sharedQuota&&C.jsx("span",{className:"lm-tag",children:"共享配额"})
+                ]}),
+                hoverModel.model.tokens.map(tk=>C.jsxs("div",{className:"lm-hc-tok-row",children:[
+                  C.jsx("span",{className:"w",children:tk.win}),
+                  C.jsx("span",{className:"u",children:`${tk.used} / ${tk.quota}`}),
+                  C.jsx("span",{className:"r",children:`余 ${tk.rem}`})
+                ]},tk.win))
+              ]})
+            ]
+          })
+        ]
+      })
+    ]
+  });
+}
 function fr({draft:t,placeholder:e,hint:a,project:n,projectStyle,workspaceMenu,needsRepo,tools:l,state:i,onState:u,onDraft:c,onSend:o,expert,onExpert}){
   const [f,h]=_e.useState(t),[v,m]=_e.useState(null),[p,x]=_e.useState(false);
   const [query,setQuery]=_e.useState("");
@@ -6126,7 +6438,8 @@ function fr({draft:t,placeholder:e,hint:a,project:n,projectStyle,workspaceMenu,n
       const rect=trigger.getBoundingClientRect();
       const above=rect.top-12,below=innerHeight-rect.bottom-12;
       menu.style.maxHeight=Math.max(0,Math.max(above,below))+"px";
-      menu.style.left=Math.max(6,Math.min(rect.left,innerWidth-menu.offsetWidth-6))+"px";
+      const anchorLeft=menu.classList.contains("lc-menu--right")?rect.right-menu.offsetWidth:rect.left;
+      menu.style.left=Math.max(6,Math.min(anchorLeft,innerWidth-menu.offsetWidth-6))+"px";
       menu.style.top=(menu.offsetHeight<=above||above>=below?rect.top-menu.offsetHeight-5:rect.bottom+5)+"px";
       if(sub){
         const edge=menu.getBoundingClientRect(), row=menu.querySelector("[aria-expanded=true]").getBoundingClientRect();
@@ -6205,7 +6518,7 @@ function fr({draft:t,placeholder:e,hint:a,project:n,projectStyle,workspaceMenu,n
   ]}):null;
   const b=y=>{y.style.height="auto";y.style.height=Math.min(240,Math.max(76,y.scrollHeight))+"px"};
   const S=()=>{if(needsRepo){m("workspace");return}if(f.trim()){c(f);o(f);h("");c("");if(r.current)r.current.style.height=""}};
-  return(0,C.jsxs)("form",{ref:d,className:"launch-composer","data-composer":"launch",onSubmit:y=>{y.preventDefault(),S()},onKeyDown:y=>{y.key==="Escape"&&m(null);let z=y.target.closest("[role=menu]");if(z&&["ArrowDown","ArrowUp","Home","End"].includes(y.key)){y.preventDefault();let M=Array.from(z.querySelectorAll("button")),O=M.indexOf(y.target),R=y.key==="Home"?0:y.key==="End"?M.length-1:(O+(y.key==="ArrowDown"?1:-1)+M.length)%M.length;M[R]?.focus()}},children:[(0,C.jsxs)("div",{className:"lc-paper",onClick:y=>{y.target===y.currentTarget&&r.current?.focus()},children:[chips,(0,C.jsx)("textarea",{ref:r,"aria-label":"\u4EFB\u52A1\u6307\u4EE4",placeholder:e,value:f,rows:2,onChange:y=>{h(y.target.value),c(y.target.value),b(y.target)},onKeyDown:y=>{y.key==="Enter"&&!y.shiftKey&&!y.nativeEvent.isComposing&&(y.preventDefault(),S())}}),(0,C.jsxs)("div",{className:"lc-bar",children:[addControl,(0,C.jsx)("div",{className:"lc-switch",role:"tablist","aria-label":"\u8FD0\u884C\u65B9\u5F0F",children:Pp.map(([y,z,M])=>(0,C.jsxs)("button",{type:"button",role:"tab","aria-selected":i.mode===y,title:y+"\uFF1A"+M,className:"lc-tab"+(i.mode===y?" on":""),onClick:()=>{m(null);u({...i,mode:y})},children:[(0,C.jsx)(Ft,{name:z,size:16}),i.mode===y?(0,C.jsx)("span",{children:y}):(0,C.jsx)("span",{className:"sr-only",children:y})]},y))}),workflowControl,policyControl,l,(0,C.jsx)("span",{className:"lc-spacer"}),(0,C.jsxs)("div",{className:"lc-control",children:[(0,C.jsxs)("button",{type:"button",className:"lc-model","aria-haspopup":"menu","aria-expanded":v==="model",onClick:()=>m(v==="model"?null:"model"),children:[icon(launchModelIcons[i.model]),i.model,(0,C.jsx)(Ft,{name:"chevd",size:14})]}),v==="model"&&(0,C.jsx)("div",{className:"lc-menu lc-menu--right",role:"menu","aria-label":"\u6A21\u578B\u9009\u62E9",children:Object.entries(launchModelIcons).map(([y,modelIcon])=>(0,C.jsxs)("button",{type:"button",role:"menuitemradio","aria-checked":i.model===y,onClick:()=>{u({...i,model:y}),m(null)},children:[icon(modelIcon),(0,C.jsx)("span",{children:(0,C.jsx)("b",{children:y})}),i.model===y&&(0,C.jsx)(Ft,{name:"check",size:14})]},y))})]}),(0,C.jsx)("button",{type:"button",className:"lc-icon","aria-label":"\u63D0\u793A\u8BCD\u589E\u5F3A",title:"\u63D0\u793A\u8BCD\u589E\u5F3A",onClick:()=>{let y=f.trim()?f.trim()+`
+  return(0,C.jsxs)("form",{ref:d,className:"launch-composer","data-composer":"launch",onSubmit:y=>{y.preventDefault(),S()},onKeyDown:y=>{y.key==="Escape"&&m(null);let z=y.target.closest("[role=menu]");if(z&&["ArrowDown","ArrowUp","Home","End"].includes(y.key)){y.preventDefault();let M=Array.from(z.querySelectorAll("button")),O=M.indexOf(y.target),R=y.key==="Home"?0:y.key==="End"?M.length-1:(O+(y.key==="ArrowDown"?1:-1)+M.length)%M.length;M[R]?.focus()}},children:[(0,C.jsxs)("div",{className:"lc-paper",onClick:y=>{y.target===y.currentTarget&&r.current?.focus()},children:[chips,(0,C.jsx)("textarea",{ref:r,"aria-label":"\u4EFB\u52A1\u6307\u4EE4",placeholder:e,value:f,rows:2,onChange:y=>{h(y.target.value),c(y.target.value),b(y.target)},onKeyDown:y=>{y.key==="Enter"&&!y.shiftKey&&!y.nativeEvent.isComposing&&(y.preventDefault(),S())}}),(0,C.jsxs)("div",{className:"lc-bar",children:[addControl,(0,C.jsx)("div",{className:"lc-switch",role:"tablist","aria-label":"\u8FD0\u884C\u65B9\u5F0F",children:Pp.map(([y,z,M])=>(0,C.jsxs)("button",{type:"button",role:"tab","aria-selected":i.mode===y,title:y+"\uFF1A"+M,className:"lc-tab"+(i.mode===y?" on":""),onClick:()=>{m(null);u({...i,mode:y})},children:[(0,C.jsx)(Ft,{name:z,size:16}),i.mode===y?(0,C.jsx)("span",{children:y}):(0,C.jsx)("span",{className:"sr-only",children:y})]},y))}),workflowControl,policyControl,l,(0,C.jsx)("span",{className:"lc-spacer"}),(0,C.jsxs)("div",{className:"lc-control",children:[(0,C.jsxs)("button",{type:"button",className:"lc-model","aria-haspopup":"menu","aria-expanded":v==="model",onClick:()=>m(v==="model"?null:"model"),children:[(()=>{const rm=resolveSelectedModel(i.modelId||i.model);return [icon(rm.icon),rm.name]})(),(0,C.jsx)(Ft,{name:"chevd",size:14})]}),v==="model"&&(0,C.jsx)(ModelSeriesMenu,{selected:i.modelId||i.model,menuRef:popup,isPopover:true,className:"launch-pop lc-menu--right",onSelect:picked=>{u({...i,model:picked.name,modelId:picked.id}),m(null)}})]}),(0,C.jsx)("button",{type:"button",className:"lc-icon","aria-label":"\u63D0\u793A\u8BCD\u589E\u5F3A",title:"\u63D0\u793A\u8BCD\u589E\u5F3A",onClick:()=>{let y=f.trim()?f.trim()+`
 
 \u8981\u6C42\uFF1A\u5148\u7ED9\u51FA\u65B9\u6848\u4E0E\u5F71\u54CD\u9762\uFF0C\u518D\u6267\u884C\uFF1B\u5B8C\u6210\u540E\u8F93\u51FA\u53D8\u66F4\u6E05\u5355\u3002`:f;h(y),c(y),requestAnimationFrame(()=>{r.current&&(b(r.current),r.current.focus())})},children:(0,C.jsx)(Ft,{name:"prompt-wand",size:17})}),(0,C.jsx)("button",{type:"button",className:"lc-icon"+(p?" on":""),"aria-pressed":p,"aria-label":"\u8BED\u97F3\u8F93\u5165",title:"\u8BED\u97F3\u8F93\u5165\uFF08\u539F\u578B\u6F14\u793A\uFF09",onClick:()=>x(y=>!y),children:(0,C.jsx)(Ft,{name:"mic",size:17})}),(0,C.jsx)("button",{type:"submit",className:"lc-send","aria-label":"\u53D1\u9001\u4EFB\u52A1\u6307\u4EE4",disabled:!f.trim()||needsRepo,children:(0,C.jsx)(Ft,{name:"up",size:17})})]})]}),(0,C.jsxs)("div",{className:"lc-status",children:[(0,C.jsxs)("div",{className:"lc-control",children:[(0,C.jsxs)("button",{type:"button",className:"lc-status-btn","aria-haspopup":"menu","aria-expanded":v==="runtime"||v==="ssh",onClick:()=>m(v==="runtime"||v==="ssh"?null:"runtime"),children:[(0,C.jsx)(Ft,{name:rr.find(y=>y[0]===i.runtime)?.[1]||(i.sshHost?"term":"monitor"),size:14}),i.runtime===rr[0][0]?"此电脑":i.runtime===rr[1][0]?"云端":i.runtime,(0,C.jsx)(Ft,{name:"chevd",size:12})]}),(v==="runtime"||v==="ssh") && C.jsxs("div",{className:"lc-menu runtime-menu",role:"menu","aria-label":"运行环境",children:v==="ssh"?[
   C.jsxs("button",{type:"button",onClick:()=>m("runtime"),children:[C.jsx(Ft,{name:"back",size:15}),"运行环境"]}),
@@ -7572,7 +7885,7 @@ const selectedRepo=repositories.find(project=>project.n===p.repoKey);let M=v==="
 </script>
 <script src="assets/knowledge-center.js?v=2"></script>
 <script src="assets/vendor/prism/prism.min.js" data-manual></script>
-<script src="assets/task-workspace.js?v=64"></script>
+<script src="assets/task-workspace.js?v=65"></script>
 <script src="assets/obsidian-prism.js?v=18"></script>
 <script src="assets/global-search.js"></script>
 </body>
