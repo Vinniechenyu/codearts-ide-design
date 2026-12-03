@@ -1758,7 +1758,7 @@
 
   window.pWorkspace = function pWorkspaceEnhanced() {
     const p = P(S.workspaceId);
-    const tasks = activeTasks().filter((t) => t.proj === p.n);
+    const tasks = tasksInWorkspace(p);
     const arts = tasks.flatMap((t) =>
       (t.arts || []).filter((a) => !/文件变更/.test(a.n)).map((art, index) => ({ art, task: t, index }))
     );

@@ -186,6 +186,9 @@ body.rzing *{cursor:col-resize!important}
 .nav-item.on svg{color:var(--text-1)}
 .nav-item svg{flex:0 0 16px;color:var(--icon-2)}
 .nav-item .nm{flex:1;text-align:left;white-space:nowrap;overflow:hidden}
+[data-preview-rule] .nm{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.rail-rule-cloud{display:inline-flex;flex:none;margin-inline-start:auto;color:var(--text-3);opacity:.85}
+.rail [data-preview-rule] .rail-rule-cloud .ico{flex:none;color:inherit!important;opacity:1}
 .nav-item .dot{width:6px;height:6px;border-radius:var(--r-full);background:var(--p-700);flex:0 0 6px}
 .rail.collapsed .nav-item{justify-content:center;padding:0}
 .rail.collapsed .nav-item .nm,.rail.collapsed .nav-chevron{display:none!important}
@@ -2596,7 +2599,7 @@ html:is([data-codearts-theme="light"],[data-prism-mode="light"]) .lc-tab.on{
 <link rel="stylesheet" href="assets/affect-refinement.css?v=3">
 <link rel="stylesheet" href="assets/dumate-skin.css?v=1">
 <link rel="stylesheet" href="assets/knowledge-center.css?v=2">
-<link rel="stylesheet" href="assets/obsidian-prism.css?v=32">
+<link rel="stylesheet" href="assets/obsidian-prism.css?v=33">
 <link rel="stylesheet" href="assets/task-workspace.css?v=71">
 <link rel="stylesheet" href="assets/editorial-art/series.css?v=3">
 <link rel="stylesheet" href="assets/global-components.css?v=19">
@@ -2621,6 +2624,7 @@ html:is([data-codearts-theme="light"],[data-prism-mode="light"]) .lc-tab.on{
 <g id="i-board" data-lucide="panels-top-left"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></g>
 <g id="i-cloud" data-lucide="cloud"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></g>
 <g id="i-nav-workspace"><path d="M3 8V6a2 2 0 0 1 2-2h4.1a2 2 0 0 1 1.4.6L13 7h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8Z"/><path d="M3 10h18"/></g>
+<g id="i-folder-local"><path d="M8.5 19.5H4a2 2 0 0 1-2-2V5.5a2 2 0 0 1 2-2h5l2.5 3h7a2 2 0 0 1 2 2V10"/><rect x="11" y="12" width="11" height="7.5" rx="1.2"/><path d="M16.5 19.5V22M14 22h5"/></g>
 <g id="i-folder" data-lucide="folder"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></g>
 <g id="i-pr" data-lucide="git-pull-request"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" x2="6" y1="9" y2="21"/></g>
 <g id="i-mobile"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18.5h2"/></g>
@@ -3151,13 +3155,13 @@ const DATA = {
       ci: ['done','已接受并归档'], cmt: 5, ts: '昨天 18:40', src: 'Desktop', by: "你 · 昨天 14:10 发起", desc: ["变更评审卡 v2：四段式结构与影响面表达方式定稿。", "已接受并归档，衍生 2 条编程任务。"], impact: "作为后续两条编程任务的依据，改动需同步通知。", rb: "已归档版本保留，可作为基线对比。" }
   ],
   autos: [
-    { k: 'gen', id: 'A-07', next: '3 天 21 小时后', n: 'AI Agent 产品趋势周报', on: true, trig: '定时 · 每周一 09:30',
+    { k: 'gen', id: 'A-07', env: 'cloud', next: '3 天 21 小时后', n: 'AI Agent 产品趋势周报', on: true, trig: '定时 · 每周一 09:30',
       d: '采集 18 个来源 → 去重核验 → 归纳趋势 → 生成周报并提交评审',
       last: ['wait','今天 09:30 · 等待人工定调','T-2041'], runs: 36, rate: '34/36 成功' },
     { k: 'code', id: 'A-05', next: '19 小时后', n: '依赖漏洞每日巡检', on: true, trig: '定时 · 每日 07:00',
       d: '扫描 package.json → 有高危时开工作线并提交修复评审',
       last: ['done','今天 07:00 · 无高危，未开线','—'], runs: 128, rate: '128/128 成功' },
-    { k: 'gen', id: 'A-04', next: '故障单关闭后触发', n: '故障复盘自动起草', on: true, trig: '事件 · 故障单关闭',
+    { k: 'gen', id: 'A-04', env: 'cloud', next: '故障单关闭后触发', n: '故障复盘自动起草', on: true, trig: '事件 · 故障单关闭',
       d: '拉取时间线、构建记录与告警 → 起草复盘初稿 → 通知负责人',
       last: ['fail','2 小时前 · 连接器鉴权过期','T-2028'], runs: 9, rate: '8/9 成功' },
     { k: 'gen', id: 'A-06', next: '会议结束后触发', n: '会议纪要与待办分发', on: true, trig: '事件 · 会议结束后 15 分钟',
@@ -3499,7 +3503,27 @@ const visible = () => activeTasks().filter(t => S.projF === 'all' || t.proj === 
 const modeProjects = () => DATA.projects.filter(p => S.page !== 'proj' || p.kind === 'code');
 const noProject = {n:'unlinked',label:'无项目关联',kind:'gen',env:'local',path:'',repo:'',d:'',lanes:[0,0,0],langs:[]};
 const personalCloudSpace = {...noProject,n:'agentspace-personal',label:'vinnie 00345578的个人空间',env:'cloud',path:'AgentSpace 沙箱',ts:'刚刚'};
-const P = n => n===noProject.n ? noProject : DATA.projects.find(p => p.n === n);
+loadWorkspaceAppearance(personalCloudSpace);
+const P = n => n===noProject.n ? noProject : n===personalCloudSpace.n ? personalCloudSpace : DATA.projects.find(p => p.n === n);
+function isCloudTask(task) {
+  const target=task.launchConfig?.target;
+  return target ? target==='云端沙箱' : P(task.proj)?.env==='cloud';
+}
+function railWorkspaceId(task) {
+  return isCloudTask(task) ? personalCloudSpace.n : task.proj;
+}
+function railProjects(projects=modeProjects()) {
+  const spaces=projects.filter(p=>p.n!==personalCloudSpace.n);
+  if(activeTasks().some(isCloudTask) || S.railScope===personalCloudSpace.n) spaces.push(personalCloudSpace);
+  return spaces;
+}
+function railWorkspaceGlyph(space,size=16) {
+  const folder=space.icon && space.icon!=='nav-workspace' ? space.icon : 'folder-local';
+  return ic(space.n===personalCloudSpace.n?'cloud':folder,size,'',space.color);
+}
+function tasksInWorkspace(space) {
+  return activeTasks().filter(t=>space.n===personalCloudSpace.n ? isCloudTask(t) : t.proj===space.n);
+}
 const curProjLabel = () => {
   if (S.page === 'task') { const t = T(S.taskId); return t ? P(t.proj).label : '全部空间'; }
   if (S.projF !== 'all') return P(S.projF).label;
@@ -3581,7 +3605,7 @@ function autoGroups() {
     const open = S.autoGroups.has(key);
     return `<section class="${S.railOpen ? 'nav-group' : ''}" aria-label="${label}">
       <div class="personal-head"><button class="space-label" data-act="autoGroup" data-v="${key}" aria-expanded="${open}" aria-controls="rules-${S.railOpen?'rail':'compact'}-${key}">${label}${ic('chev',12)}</button></div>
-      <div id="rules-${S.railOpen?'rail':'compact'}-${key}" ${open?'':'hidden'}>${rules.map(a => `<button class="${S.railOpen ? 'nav-item' : 'popover-item'}" data-act="autoEntry" data-preview-rule="${a.id}" data-v="${a.id}">${ic(icon,15)}<span class="nm">${esc(a.n)}</span></button>`).join('') || '<span class="note">没有匹配的规则</span>'}</div>
+      <div id="rules-${S.railOpen?'rail':'compact'}-${key}" ${open?'':'hidden'}>${rules.map(a => `<button class="${S.railOpen ? 'nav-item' : 'popover-item'}" data-act="autoEntry" data-preview-rule="${a.id}" data-v="${a.id}">${ic(icon,15)}<span class="nm">${esc(a.n)}</span>${a.env==='cloud'?`<span class="rail-rule-cloud" role="img" aria-label="云端">${ic('cloud',14)}</span>`:''}</button>`).join('') || '<span class="note">没有匹配的规则</span>'}</div>
     </section>`;
   }).join('');
 }
@@ -3592,19 +3616,19 @@ function compactTasks() {
     <button class="nav-item" aria-label="任务列表" aria-haspopup="dialog" aria-controls="compact-tasks">${ic('list')}</button>
     <div class="rail-popover task-popover" id="compact-tasks" role="dialog" aria-label="任务列表">
       <div class="popover-heading">任务列表<span class="ter">${activeTasks().length}</span></div>
-      <div class="popover-scroll">${compactPinnedTasks()}${DATA.projects.filter(p=>!p.pin).map(project => compactProjectTasks(project)).join('')}${autoGroups()}</div>
+      <div class="popover-scroll">${compactPinnedTasks()}${railProjects(DATA.projects).filter(p=>!p.pin).map(project => compactProjectTasks(project)).join('')}${autoGroups()}</div>
     </div>
   </div>`;
 }
 function compactPinnedTasks() {
-  const spaces=DATA.projects.filter(p=>p.pin);
+  const spaces=railProjects(DATA.projects).filter(p=>p.pin);
   const tasks=activeTasks().filter(t=>t.globalPin);
   return spaces.length||tasks.length?`<section aria-label="置顶"><div class="popover-heading">置顶</div>${spaces.map(compactProjectTasks).join('')}${tasks.map(compactTaskRow).join('')}</section>`:'';
 }
 function compactProjectTasks(project) {
   return `<section>
-        <div class="popover-project">${workspaceGlyph(project,14,project.kind==='code'?'nav-repo':'folder')}<span>${esc(project.label)}</span></div>
-        ${railTasks().filter(t=>t.proj===project.n&&!t.globalPin).map(compactTaskRow).join('')}
+        <div class="popover-project">${railWorkspaceGlyph(project,14)}<span>${esc(project.label)}</span></div>
+        ${railTasks().filter(t=>railWorkspaceId(t)===project.n&&!t.globalPin).map(compactTaskRow).join('')}
       </section>`;
 }
 function compactTaskRow(task) {
@@ -3617,11 +3641,11 @@ function compactTaskRow(task) {
 const railOptions = {
   railSort: [['priority','待办优先'],['recent','最近更新'],['name','任务名称']],
   railStatus: [['all','全部'],['wait','待确认'],['run','运行中'],['done','已完成'],['fail','失败']],
-  get railScope() { return [['all','全部工作空间'],...modeProjects().map(p=>[p.n,p.label])]; }
+  get railScope() { return [['all','全部工作空间'],...railProjects().map(p=>[p.n,p.label])]; }
 };
 const railLabel = key => railOptions[key].find(([value])=>value===S[key])[1];
 function railTasks() {
-  const tasks=activeTasks().filter(t=>(S.railScope==='all'||t.proj===S.railScope) &&
+  const tasks=activeTasks().filter(t=>(S.railScope==='all'||railWorkspaceId(t)===S.railScope) &&
     (S.railStatus==='all'||taskListState(t.st)===S.railStatus) && taskMatches(t,S.railQuery,'all'));
   const priority=['wait','fail','verify','run','done'];
   function age(t) {
@@ -3660,12 +3684,12 @@ function railMenuBody() {
 function workspaceRows(pinned = false) {
   const tasks=railTasks().filter(t=>!t.globalPin);
   const filtered=!!S.railQuery || S.railStatus!=='all' || S.railScope!=='all';
-  return modeProjects().filter(p=>!!p.pin===pinned).map(p=>{
-    const matches=tasks.filter(t=>t.proj===p.n);
+  return railProjects().filter(p=>!!p.pin===pinned).map(p=>{
+    const matches=tasks.filter(t=>railWorkspaceId(t)===p.n);
     if(filtered && !matches.length)return '';
     const open=filtered || S.projOpen.has(p.n);
     return `<section class="space-branch" aria-label="${esc(p.label)}"><div class="space-row">
-      <button class="nav-item" data-act="railSpace" data-v="${p.n}" aria-expanded="${open}" ${filtered?'disabled':''}>${workspaceGlyph(p)}<span class="nm">${esc(p.label)}</span>${ic(open?'chevd':'chev',13)}</button>
+      <button class="nav-item" data-act="railSpace" data-v="${p.n}" aria-expanded="${open}" ${filtered?'disabled':''}>${railWorkspaceGlyph(p)}<span class="nm">${esc(p.label)}</span>${ic(open?'chevd':'chev',13)}</button>
       <span class="space-quick"><button popovertarget="space-menu-${p.n}" aria-label="工作空间操作" style="anchor-name:--space-${p.n}">${ic('more',15)}</button><button data-act="spaceNewTask" data-v="${p.n}" aria-label="在此工作空间新建任务" title="新建任务">${ic('nav-new',15)}</button></span>
       <div popover class="board-pop space-menu" id="space-menu-${p.n}" style="position-anchor:--space-${p.n}"><button data-act="spacePin" data-v="${p.n}">${sideGlyph('pin')}${p.pin?'取消置顶':'置顶'}</button><button data-act="spaceSettings" data-v="${p.n}">${ic('nav-new',15)}编辑工作空间</button><button data-act="workspace" data-v="${p.n}">${ic('folder',15)}工作空间详情</button></div></div>
       ${open?`<div class="space-children">${railTaskRows(matches)}</div>`:''}</section>`;
@@ -3810,7 +3834,7 @@ const srcIco = t => isAuto(t)
   : `<span class="srcico" title="${esc(t.trigger)}">${ic('spark', 14)}</span>`;
 // 这条任务跑在哪：本地检出 / 云端沙箱
 const envTag = t => {
-  const pj = P(t.proj), cloud = pj.env === 'cloud';
+  const pj = P(t.proj), cloud = isCloudTask(t);
   return `<span class="envtag ${cloud ? 'cloud' : 'local'}" title="${cloud ? '云端沙箱' : '本地文件夹'} · ${esc(pj.path || '')}">
     ${ic(cloud ? 'cloud' : 'folder', 11)}${cloud ? '云端' : '本地'}
     <span class="ev-p">${esc(pj.label)}</span></span>`;
@@ -3891,7 +3915,7 @@ function pHome() {
     <section class="wb-sec workspace-section">
       <div class="wb-sec-h"><span class="t-h16">工作空间</span><span class="note">${DATA.projects.length} 个空间</span></div>
       <div class="workspace-folders">${DATA.projects.map(p => {
-        const tasks = activeTasks().filter(t => t.proj === p.n);
+        const tasks = tasksInWorkspace(p);
         return `<button class="workspace-folder" data-act="workspace" data-v="${p.n}">
           <span class="folder-art" ${p.color?`data-tinted style="--ws-tint:${p.color}"`:''} aria-hidden="true"><span class="folder-back"></span><span class="folder-paper paper-one"><i></i><i></i><i></i></span><span class="folder-paper paper-two"><i></i><i></i><i></i></span><span class="folder-paper paper-three"><i></i><i></i><i></i></span><span class="folder-front">${p.icon?ic(p.icon,34):''}</span></span>
           <span class="workspace-folder-name">${esc(p.label)}</span>
@@ -3947,7 +3971,7 @@ function workspaceOverview(p) {
 
 function pWorkspace() {
   const p = P(S.workspaceId);
-  const tasks = activeTasks().filter(t => t.proj === p.n);
+  const tasks = tasksInWorkspace(p);
   const arts = tasks.flatMap(t => (t.arts || []).map((art, index) => ({art, task:t, index})));
   const taskRows = list => list.length ? list.map(t => `<button class="recent-compact-row" data-act="task" data-v="${t.id}"><span>${esc(t.title)}</span>${chip(t.st)}<span class="t-12 ter">${t.ts}</span>${ic('chev',14)}</button>`).join('') : '<p class="ter">暂无任务</p>';
   return `<div class="phead">
@@ -4130,7 +4154,7 @@ function bKanban(list) {
     return `<section class="kb-col" style="--lane-color:var(--${STATUS[tone].k}-solid,var(--text-3))">
       <div class="kb-h">${ic(icon,14)}<span class="nm">${name}</span><span class="ct">${items.length}</span></div>
       <div class="kb-b scroll">${items.map(t=>{
-        const project=P(t.proj), cloud=t.launchConfig ? t.launchConfig.target==='云端沙箱' : project.env==='cloud';
+        const project=P(t.proj), cloud=isCloudTask(t);
         const rule=DATA.autos.find(a=>a.last[2]===t.id);
         const type=rule?(rule.trig.startsWith('事件')?'事件任务':'定时任务'):'临时任务';
         return `<div class="kb-task"><button class="kb-card" data-act="task" data-v="${t.id}">
@@ -4149,7 +4173,7 @@ function bList(list) {
     <tbody>${list.map(t => {
       const rule = DATA.autos.find(a => a.last[2] === t.id);
       const type = rule ? (rule.trig.startsWith('事件') ? '事件' : '定时') : '临时';
-      const cloud = t.launchConfig ? t.launchConfig.target==='云端沙箱' : P(t.proj).env==='cloud';
+      const cloud = isCloudTask(t);
       const started = t.trigger.match(/^你于\s*(.*?)\s*发起$/);
       const updated = t.ts.startsWith('已跑') ? '—' : t.ts;
       return `<tr data-act="task" data-v="${t.id}">
@@ -4410,7 +4434,7 @@ function rProgress(t) {
   });
   return `<div class="progress-rail"><details open><summary>执行进度<span>${stages.filter(x=>x[0]==='done').length}/${stages.length}</span></summary><ol class="progress-steps">${stages.map(([state,name,description])=>`<li class="${state}"><span class="progress-dot">${ic(state==='done'?'check':state==='run'?'clock':'more',12)}</span><details><summary>${esc(name)}<span>${state==='done'?'已完成':state==='run'?'进行中':state==='fail'?'失败':'待开始'}</span></summary><p>${esc(description)}</p></details></li>`).join('')}</ol></details>
     <details open><summary>任务产物<span>${t.arts.length}</span></summary>${t.arts.length?t.arts.map((a,index)=>`<button class="progress-output" data-act="openart" data-v="${t.id}|${index}">${ic(a.t==='code'?'code':'doc',18)}<span><b>${esc(a.n)}</b><small>${a.st==='verify'?'待验证':'已验证'}</small></span>${ic('chev',12)}</button>`).join(''):'<p class="t-12 ter">产物生成后会显示在这里</p>'}</details>
-    <details open><summary>本次任务上下文</summary><div class="progress-context"><span>${ic('nav-workspace',14)}工作空间</span><button data-act="workspace" data-v="${t.proj}">${esc(P(t.proj).label)}</button></div><div class="progress-context"><span>${ic('bot',14)}协作搭档</span>${avs(t.team)}</div><div class="progress-context"><span>${ic('monitor',14)}执行环境</span><span>${P(t.proj).env==='cloud'?'云端沙箱':'本地'}</span></div></details></div>`;
+    <details open><summary>本次任务上下文</summary><div class="progress-context"><span>${ic('nav-workspace',14)}工作空间</span><button data-act="workspace" data-v="${t.proj}">${esc(P(t.proj).label)}</button></div><div class="progress-context"><span>${ic('bot',14)}协作搭档</span>${avs(t.team)}</div><div class="progress-context"><span>${ic('monitor',14)}执行环境</span><span>${isCloudTask(t)?'云端沙箱':'本地'}</span></div></details></div>`;
 }
 
 function domR(t) {
@@ -5402,13 +5426,13 @@ function taskPeekMode(t) {
   return `<span class="quick-kind">${ic(workflow?'workflow':'bot',13)}${workflow?'Workflow':'Agent'}</span>`;
 }
 function taskPeekContent(t) {
-  const project=P(t.proj), automatic=t.trigger.startsWith('自动化');
+  const project=P(t.proj), cloud=isCloudTask(t), automatic=t.trigger.startsWith('自动化');
   const rule=automatic && DATA.autos.find(a=>a.last[2]===t.id);
   const trigger=rule ? (rule.trig.startsWith('定时')?'定时':'事件') : automatic?'自动':'临时';
   const members=t.team.slice(0,2);
   return `<header><span>${trigger}任务</span><b>${esc(t.title)}</b></header>
     <div class="peek-facts">
-      <span>${ic(project.env==='cloud'?'cloud':'monitor',13)}${project.env==='cloud'?'云端':'本地'}</span>
+      <span>${ic(cloud?'cloud':'monitor',13)}${cloud?'云端':'本地'}</span>
       <span>${ic('list',13)}${kindName(t.kind)}任务</span>
       ${taskPeekMode(t)}
       <span>${ic('doc',13)}${trigger}触发</span>
@@ -5427,10 +5451,12 @@ function showTaskPreview(e) {
   const peek=document.createElement('aside');
   peek.id='taskPeek';peek.setAttribute('popover','manual');
   if(rule) {
-    peek.innerHTML=`<strong>${esc(rule.n)}</strong><p>${esc(rule.d)}</p><small>${esc(rule.trig)} · ${rule.on?'已启用':'已暂停'}</small>`;
+    const cloud=rule.env==='cloud';
+    peek.innerHTML=`<strong>${esc(rule.n)}</strong><p>${esc(rule.d)}</p><small>${esc(rule.trig)} · ${rule.on?'已启用':'已暂停'}</small>
+      <footer><span>运行环境</span><span class="quick-environment">${ic(cloud?'cloud':'monitor',13)}${cloud?'云端':'本地'}</span></footer>`;
   } else if(row.classList.contains('personal-line')) {
     const project=P(task.proj);
-    const cloud=task.launchConfig?.target ? task.launchConfig.target==='云端沙箱' : project.env==='cloud';
+    const cloud=isCloudTask(task);
     peek.innerHTML=`<div class="quick-head"><strong class="quick-title">${esc(task.title)}</strong>
       <span class="quick-environment">${ic(cloud?'cloud':'monitor',13)}${cloud?'云端':'本地'}</span></div>
       <div class="quick-meta">
@@ -5537,7 +5563,7 @@ document.addEventListener('click', e => {
     case 'ruleRun': {
       const rule=DATA.autos.find(a=>a.id===v);
       const now=new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});
-      AUTO_RUNS[rule.k].unshift(['run',v,rule.n,now,'手动运行 · 已创建本地运行记录','—','—']);
+      AUTO_RUNS[rule.k].unshift(['run',v,rule.n,now,`手动运行 · 已创建${rule.env==='cloud'?'云端':'本地'}运行记录`,'—','—']);
       rule.runs++; rule.last=['run',now+' · 手动运行','—']; S.runFilter='all'; break;
     }
     case 'extension': shelf.mine=false; shelf.query=''; S.page = 'expert'; S.expertTab = v; break;
@@ -5574,7 +5600,7 @@ document.addEventListener('click', e => {
     case 'railSpace': S.projOpen.has(v)?S.projOpen.delete(v):S.projOpen.add(v); refreshRailRows(); return;
     case 'railSearch': S.railSearch=!S.railSearch;  S.railQuery=''; render(); document.getElementById('railQuery')?.focus(); return;
     case 'railReset': Object.assign(S,{railScope:'all',railStatus:'all',railSort:'priority',railQuery:'',railSearch:false}); break;
-    case 'task': S.taskView='summary'; if (!T(v) || T(v).deleted) return; if(T(v).unread)changeTask(T(v),{unread:false}); S.page = 'task'; S.taskId = v; S.rTab = 'progress'; S.cmtLine = null; S.trStep = null; S.mode = T(v).kind; S.projOpen.add(T(v).proj); break;
+    case 'task': S.taskView='summary'; if (!T(v) || T(v).deleted) return; if(T(v).unread)changeTask(T(v),{unread:false}); S.page = 'task'; S.taskId = v; S.rTab = 'progress'; S.cmtLine = null; S.trStep = null; S.mode = T(v).kind; S.projOpen.add(railWorkspaceId(T(v))); break;
     case 'bview': S.boardView = v; break;
     case 'rtab': S.artIdx = null; S.rTab = v; S.cmtLine = null; break;
     case 'trstep': S.trStep = S.trStep === +v ? null : +v; break;
@@ -5613,7 +5639,7 @@ document.addEventListener('click', e => {
       if (v !== 'all') S.projOpen.has(v) ? S.projOpen.delete(v) : S.projOpen.add(v);
       break;
     case 'projAll': {
-      const all = modeProjects().map(x => x.n);
+      const all = railProjects().map(x => x.n);
       S.projOpen = all.every(x => S.projOpen.has(x)) ? new Set() : new Set(all);
       break;
     }
@@ -5644,16 +5670,12 @@ document.addEventListener('click', e => {
     case 'composeSend': S.messageDraft=''; if(S.page==='task'){taskWorkspaceAction('twSendFollowup',v);return;} toast('已发送，搭档会在当前阶段结束后并入这条指令'); return;
     case 'launchCreate': {
       const config=JSON.parse(v);
-      if(config.workspaceId===personalCloudSpace.n && !P(personalCloudSpace.n)){
-        const space={...personalCloudSpace};
-        loadWorkspaceAppearance(space);
-        DATA.projects.push(space);
-      }
+      if(config.workspaceId===personalCloudSpace.n && !DATA.projects.includes(personalCloudSpace)) DATA.projects.push(personalCloudSpace);
       clientLog('info','已创建任务');
       const id='T-'+(Math.max(...DATA.tasks.map(task=>Number(task.id.slice(2))))+1);
       const workflow=config.workflowId?newWorkflowRun(config.workflowId,config.prompt,config.workflowStepIds):null;
       DATA.tasks.unshift({id,...(workflow?{workflow}:{}),createdAt:new Date().toLocaleString('zh-CN',{hour12:false}),proj:config.workspaceId||(config.type==='general'&&config.source!=='local'?'team-workspace':'codeagent-desktop'),kind:config.type==='general'&&config.source!=='local'?'gen':'code',title:config.prompt.slice(0,100),st:'run',branch:'feat/'+id.toLowerCase(),ts:'刚刚',trigger:'你 · 刚刚发起',now:'已保存构建配置，等待环境准备',team:[['码','c1']],stages:[['pend','准备项目环境','等待运行时执行']],arts:[],ev:[],launchConfig:config});
-      S.page='task';S.taskId=id;S.mode=config.type==='general'&&config.source!=='local'?'gen':'code';S.goal='';S.rTab='progress';S.projOpen.add(T(id).proj);
+      S.page='task';S.taskId=id;S.mode=config.type==='general'&&config.source!=='local'?'gen':'code';S.goal='';S.rTab='progress';S.projOpen.add(railWorkspaceId(T(id)));
       toast(config.parentTaskId?'侧边任务已创建':'构建任务已创建，项目类型、技术栈与专家配置已保存');return;
     }
     case 'create': {
@@ -6522,7 +6544,7 @@ function fr({draft:t,placeholder:e,hint:a,project:n,projectStyle,workspaceMenu,t
     C.jsx("input",{ref:imageInput,type:"file",accept:"image/*",multiple:true,hidden:true,onChange:chooseFiles})
   ]});
   const workflowControl=i.mode==="Workflow"&&C.jsxs("div",{className:"lc-control",children:[
-    C.jsxs("button",{type:"button",className:"lc-model launch-workflow-button","aria-label":"选择工作流："+selectedWorkflow.name,"aria-haspopup":"menu","aria-expanded":v==="workflow",title:selectedWorkflow.name,onClick:()=>m(v==="workflow"?null:"workflow"),children:[C.jsx("span",{children:selectedWorkflow.name}),icon("chevd",12)]}),
+    C.jsxs("button",{type:"button",className:"lc-model launch-workflow-button","aria-label":"选择工作流："+selectedWorkflow.name,"aria-haspopup":"menu","aria-expanded":v==="workflow",title:selectedWorkflow.name,onClick:()=>m(v==="workflow"?null:"workflow"),children:[icon("workflow",15),C.jsx("span",{children:selectedWorkflow.name}),icon("chevd",12)]}),
     v==="workflow"&&C.jsx("div",{ref:popup,popover:"manual",className:"lc-menu launch-pop launch-workflows",role:"menu","aria-label":"选择工作流",children:launchWorkflows.map(flow=>C.jsxs("button",{type:"button",role:"menuitemradio","aria-checked":flow.id===selectedWorkflow.id,onClick:()=>{
       u({...i,workflowId:flow.id});m(null);popup.current.previousElementSibling.focus();
     },children:[icon("workflow",15),C.jsx("span",{children:flow.name}),flow.id===selectedWorkflow.id&&icon("check",14)]},flow.id))})
@@ -7907,7 +7929,7 @@ let M=v==="unlinked"?{label:"无项目关联",n:"unlinked"}:e.find(A=>A.n===v)||
 </script>
 <script src="assets/knowledge-center.js?v=2"></script>
 <script src="assets/vendor/prism/prism.min.js" data-manual></script>
-<script src="assets/task-workspace.js?v=65"></script>
+<script src="assets/task-workspace.js?v=66"></script>
 <script src="assets/obsidian-prism.js?v=18"></script>
 <script src="assets/global-search.js"></script>
 </body>

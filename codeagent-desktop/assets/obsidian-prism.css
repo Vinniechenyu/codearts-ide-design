@@ -2124,5 +2124,5 @@ html[data-theme="as2"] .task-menu button.danger {color:var(--devui-danger-text,#
 .quick-runtime {margin-inline-start:auto}
 
 .launch-workflows {width:208px}
-.launch-workflow-button {min-width:0;max-width:150px}
+.launch-workflow-button {min-width:0;max-width:172px}
 .launch-workflow-button span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
