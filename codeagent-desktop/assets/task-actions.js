@@ -168,7 +168,7 @@ function taskActionDialog(task, action) {
         dialog.close();
         window.codeagentBridge.action('launchCreate', JSON.stringify({
           type:task.kind==='code'?'code':'general', source:task.kind==='code'?'local':'general',
-          workspace:project.label, workspaceId:task.proj, target:project.env==='cloud'?'云端沙箱':'此电脑',
+          workspace:project.label, workspaceId:task.proj, target:project.env==='cloud'?'云端沙箱':'本地',
           prompt:value, parentTaskId:task.id
         }));
         return;
