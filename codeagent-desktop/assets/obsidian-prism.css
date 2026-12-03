@@ -1964,8 +1964,6 @@ html[data-glyphs-off] .launch-glyphs {display:none}
   max-height:min(310px,40vh); overflow:auto;
 }
 .lc-status .lc-status-btn {height:30px;margin-inline:0;border:0;border-radius:999px;padding-inline:9px}
-.ssh-host-entry {display:grid;gap:8px;padding:8px}
-.ssh-host-entry input {min-width:0;padding:7px;background:var(--gc-bg);color:var(--gc-fg);border:1px solid var(--gc-bd);border-radius:6px}
 
 .task-launch-page .launch-project-menu,
 .task-launch-page .launch-project-menu button,
