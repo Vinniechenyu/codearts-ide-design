@@ -6764,13 +6764,18 @@ Ut.useEffect(()=>{
   return ()=>document.removeEventListener("pointerdown",dismiss);
 },[titleMenu]);
 let M=v==="unlinked"?{label:"无项目关联",n:"unlinked"}:e.find(A=>A.n===v)||l[0],taskSpace=cloudMode?personalCloudSpace:sshMode?remoteProject:M,O=sshMode?(remotePath?remoteProject.label:"选择远程文件夹"):selectedLocalProject?.name||M.label,R=lc.find(A=>A.id===i),L=ph.find(A=>A.id===c)||(c?{id:c,name:c}:null),Wt={skill:["\u6280\u80FD\u5F00\u53D1"],quality:["\u4EE3\u7801\u8D28\u91CF\u5B89\u5168"],build:["\u7F51\u9875\u642D\u5EFA","\u5DE5\u4F5C\u53F0\u642D\u5EFA"],design:["\u67B6\u6784\u56FE\u751F\u6210"],analysis:["\u5206\u6790\u8868\u8FBE"],direct:["\u7F51\u9875\u642D\u5EFA","\u5DE5\u4F5C\u53F0\u642D\u5EFA"]},Gt=(i?xr.filter(A=>Wt[i]?.includes(A.cat)):xr).slice(0,3),et=(A,zt=!1)=>{r(A),a(A),b(!0),zt&&requestAnimationFrame(()=>{let jt=document.querySelector(".lc-paper textarea");jt?.focus({preventScroll:!0}),jt?.setSelectionRange(A.length,A.length)})},J=A=>{if(A===i){u("");return}u(A),o("");let zt=lc.find(jt=>jt.id===A);(!d.trim()||s)&&et(zt.prompt)},qe=A=>{const activeWfFlow=launchWorkflows.find(fl=>fl.id===(p.workflowId||launchWorkflows[0].id))||launchWorkflows[0];const wfSkipped=new Set((p.wfSkipped||{})[activeWfFlow.id]||[]);const wfSelectedIds=getLaunchWorkflowStages(activeWfFlow).flatMap(st=>st.steps).filter(st=>st.required||!wfSkipped.has(st.id)).map(st=>st.id);Ja.composer={...p,policy:launchPolicies[0][0],skills:[],files:[]};Ja.expertId="";n({...(p.mode==="Workflow"?{workflowId:activeWfFlow.id,workflowStepIds:wfSelectedIds}:{}),policy:p.policy||launchPolicies[0][0],skills:p.skills||[],attachments:(p.files||[]).map(file=>({name:file.name,type:file.type,size:file.size})),prompt:A,type:R?R.id:"general",typeName:R?R.name:"\u81EA\u7531\u4EFB\u52A1",target:p.runtime,stack:p.model+" \xB7 "+p.mode,expertId:L?L.id:"auto",expertName:L?L.name:"\u81EA\u52A8\u5339\u914D\u4E13\u5BB6",source:cloudMode?"cloud":sshMode?"ssh":w?"local":"new",...(sshMode?{sshHost:p.runtime.slice(sshTargetPrefix.length),remotePath:remotePath||""}:{}),repository:"",localProject:selectedLocalProject?.name||"",localFileCount:String(selectedLocalProject?.count||0),workspace:taskSpace.label,workspaceId:taskSpace.n})},Ct=L?`\u628A\u9700\u6C42\u4EA4\u7ED9${L.name}\uFF0C\u6216 / \u8C03\u7528\u5FEB\u6377\u6307\u4EE4`:R?`\u63CF\u8FF0\u4F60\u60F3\u5B8C\u6210\u7684${R.name.replace(" \u2192","")}\u4EFB\u52A1\uFF0C/ \u8C03\u7528\u5FEB\u6377\u6307\u4EE4`:"/ \u8C03\u7528\u5FEB\u6377\u6307\u4EE4\uFF0C# \u5F15\u7528\u4E0A\u4E0B\u6587";const workspaceMenu = (close, popup) => {
-  const row = (label, icon, select, checked, {color, title} = {}) => g.jsxs("button",{
-    type:"button",title,role:checked === undefined?"menuitem":"menuitemradio","aria-checked":checked,
-    onClick:()=>{select();close()},children:[g.jsx(Ka,{name:icon,size:16,color}),g.jsx("span",{children:label}),checked && g.jsx(Ka,{name:"check",size:15})]
+  const row = (label, icon, select, checked, {color, isPath} = {}) => g.jsxs("button",{
+    type:"button",title:isPath?label:undefined,role:checked === undefined?"menuitem":"menuitemradio","aria-checked":checked,
+    onClick:()=>{select();close()},children:[
+      g.jsx(Ka,{name:icon,size:16,color}),
+      // 路径从左侧省略，正文保持从左向右的书写顺序。
+      g.jsx("span",{dir:isPath?"rtl":undefined,children:isPath?g.jsx("bdi",{dir:"ltr",children:label}):label}),
+      checked && g.jsx(Ka,{name:"check",size:15})
+    ]
   },label);
   const selectProject = key => {m(key);U(null)};
   if(device)return g.jsxs("div",{ref:popup,popover:"manual",className:"launch-project-menu launch-pop remote-folder-menu",role:"menu","aria-label":"选择远程文件夹",children:[
-    ...device.folders.map(path=>row(path,"folder",()=>x({...p,remotePath:path}),path===remotePath,{title:path})),
+    ...device.folders.map(path=>row(path,"folder",()=>x({...p,remotePath:path}),path===remotePath,{isPath:true})),
     row("打开远程文件夹…","plus",()=>{
       const input=window.prompt("远程设备上的文件夹路径");
       if(!input?.trim())return;
