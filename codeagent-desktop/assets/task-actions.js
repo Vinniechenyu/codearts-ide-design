@@ -167,8 +167,9 @@ function taskActionDialog(task, action) {
         const project = P(task.proj);
         dialog.close();
         window.codeagentBridge.action('launchCreate', JSON.stringify({
-          type:task.kind==='code'?'code':'general', source:task.kind==='code'?'local':'general',
-          workspace:project.label, workspaceId:task.proj, target:project.env==='cloud'?'云端沙箱':'本地',
+          type:task.kind==='code'?'code':'general', source:task.launchConfig?.source || (task.kind==='code'?'local':'general'),
+          workspace:project.label, workspaceId:task.proj, target:task.launchConfig?.target || (project.env==='cloud'?'云端沙箱':'本地'),
+          ...(task.launchConfig?.sshHost?{sshHost:task.launchConfig.sshHost}:{}),
           prompt:value, parentTaskId:task.id
         }));
         return;

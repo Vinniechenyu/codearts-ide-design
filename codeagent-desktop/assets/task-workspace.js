@@ -611,7 +611,7 @@
         <dl class="tw-kv">
           <dt>负责</dt><dd>Vinnie · ${t.kind === 'code' ? 'CodeAgent' : 'OfficeACE'}</dd>
           <dt>触发</dt><dd>${esc(t.trigger || '临时触发 · Vinnie')}</dd>
-          <dt>来源</dt><dd>${esc(P(t.proj).label)} / 我的任务 · ${esc(P(t.proj).env || '本地')}</dd>
+          <dt>来源</dt><dd>${esc(P(t.proj).label)} / 我的任务 · ${esc(t.launchConfig?.target || (isCloudTask(t) ? '云端' : '本地'))}</dd>
           <dt>验收</dt><dd>结果完整、来源可追溯，按当前目标版本确认。</dd>
         </dl>
       </div>

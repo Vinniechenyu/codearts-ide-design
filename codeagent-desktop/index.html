@@ -2599,7 +2599,7 @@ html:is([data-codearts-theme="light"],[data-prism-mode="light"]) .lc-tab.on{
 <link rel="stylesheet" href="assets/affect-refinement.css?v=3">
 <link rel="stylesheet" href="assets/dumate-skin.css?v=1">
 <link rel="stylesheet" href="assets/knowledge-center.css?v=2">
-<link rel="stylesheet" href="assets/obsidian-prism.css?v=33">
+<link rel="stylesheet" href="assets/obsidian-prism.css?v=34">
 <link rel="stylesheet" href="assets/task-workspace.css?v=71">
 <link rel="stylesheet" href="assets/editorial-art/series.css?v=3">
 <link rel="stylesheet" href="assets/global-components.css?v=19">
@@ -2608,7 +2608,7 @@ html:is([data-codearts-theme="light"],[data-prism-mode="light"]) .lc-tab.on{
 <link rel="stylesheet" href="assets/cover-art.css?v=4">
 <script src="assets/cover-art.js?v=2"></script>
 <script src="assets/workspace-appearance.js?v=3"></script>
-<script src="assets/task-actions.js?v=4"></script>
+<script src="assets/task-actions.js?v=5"></script>
 </head>
 <body>
 
@@ -2624,7 +2624,9 @@ html:is([data-codearts-theme="light"],[data-prism-mode="light"]) .lc-tab.on{
 <g id="i-board" data-lucide="panels-top-left"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></g>
 <g id="i-cloud" data-lucide="cloud"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></g>
 <g id="i-nav-workspace"><path d="M3 8V6a2 2 0 0 1 2-2h4.1a2 2 0 0 1 1.4.6L13 7h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8Z"/><path d="M3 10h18"/></g>
-<g id="i-folder-local"><path d="M8.5 19.5H4a2 2 0 0 1-2-2V5.5a2 2 0 0 1 2-2h5l2.5 3h7a2 2 0 0 1 2 2V10"/><rect x="11" y="12" width="11" height="7.5" rx="1.2"/><path d="M16.5 19.5V22M14 22h5"/></g>
+<path id="workspace-folder-outline" d="M8.5 19.5H4a2 2 0 0 1-2-2V5.5a2 2 0 0 1 2-2h5l2.5 3h7a2 2 0 0 1 2 2V10"/>
+<g id="i-folder-local"><use href="#workspace-folder-outline"/><rect x="11" y="12" width="11" height="7.5" rx="1.2"/><path d="M16.5 19.5V22M14 22h5"/></g>
+<g id="i-folder-cloud"><use href="#workspace-folder-outline"/><use href="#i-cloud" transform="translate(9.5 10) scale(.58)" stroke-width="3"/></g>
 <g id="i-folder" data-lucide="folder"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></g>
 <g id="i-pr" data-lucide="git-pull-request"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" x2="6" y1="9" y2="21"/></g>
 <g id="i-mobile"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18.5h2"/></g>
@@ -2720,6 +2722,7 @@ SOFTWARE.
 <g id="i-up" data-lucide="arrow-up"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></g>
 <g id="i-mic" data-lucide="mic"><path d="M12 19v3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><rect x="9" y="2" width="6" height="13" rx="3"/></g>
 <g id="i-monitor" data-lucide="monitor"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></g>
+<g id="i-remote-machine"><path d="M11 4H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2M12 17v4m-4 0h8M15 7a3 3 0 0 1 3 3m-3-7a7 7 0 0 1 7 7"/></g>
 <g id="i-expand" data-lucide="maximize"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></g>
 <g id="i-unfold" data-lucide="chevrons-up-down"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></g>
 <g id="i-fold" data-lucide="chevrons-down-up"><path d="m7 20 5-5 5 5"/><path d="m7 4 5 5 5-5"/></g>
@@ -3509,6 +3512,12 @@ function isCloudTask(task) {
   const target=task.launchConfig?.target;
   return target ? target==='云端沙箱' : P(task.proj)?.env==='cloud';
 }
+const sshTargetPrefix='SSH · ';
+function taskRuntimeIndicator(task,size) {
+  const target=task.launchConfig?.target;
+  if(target?.startsWith(sshTargetPrefix)) return ic('remote-machine',size)+'<span class="runtime-host-label">'+esc(target)+'</span>';
+  return isCloudTask(task) ? ic('cloud',size)+'云端' : ic('monitor',size)+'本地';
+}
 function railWorkspaceId(task) {
   return isCloudTask(task) ? personalCloudSpace.n : task.proj;
 }
@@ -3519,7 +3528,7 @@ function railProjects(projects=modeProjects()) {
 }
 function railWorkspaceGlyph(space,size=16) {
   const folder=space.icon && space.icon!=='nav-workspace' ? space.icon : 'folder-local';
-  return ic(space.n===personalCloudSpace.n?'cloud':folder,size,'',space.color);
+  return ic(space.n===personalCloudSpace.n?'folder-cloud':folder,size,'',space.color);
 }
 function tasksInWorkspace(space) {
   return activeTasks().filter(t=>space.n===personalCloudSpace.n ? isCloudTask(t) : t.proj===space.n);
@@ -4154,12 +4163,12 @@ function bKanban(list) {
     return `<section class="kb-col" style="--lane-color:var(--${STATUS[tone].k}-solid,var(--text-3))">
       <div class="kb-h">${ic(icon,14)}<span class="nm">${name}</span><span class="ct">${items.length}</span></div>
       <div class="kb-b scroll">${items.map(t=>{
-        const project=P(t.proj), cloud=isCloudTask(t);
+        const project=P(t.proj);
         const rule=DATA.autos.find(a=>a.last[2]===t.id);
         const type=rule?(rule.trig.startsWith('事件')?'事件任务':'定时任务'):'临时任务';
         return `<div class="kb-task"><button class="kb-card" data-act="task" data-v="${t.id}">
           <div class="kt"><span class="task-type">${type}</span> ${esc(t.title)}</div>
-          <div class="kb-meta"><span>${ic(cloud?'cloud':'monitor',12)}${cloud?'云端':'本地'}</span><span>${workspaceGlyph(project,12,'folder')}${esc(project.label)}</span>${t.st==='fail'?'<span class="chip fail">失败</span>':''}<time>${esc(t.ts)}</time></div>
+          <div class="kb-meta"><span>${taskRuntimeIndicator(t,12)}</span><span>${workspaceGlyph(project,12,'folder')}${esc(project.label)}</span>${t.st==='fail'?'<span class="chip fail">失败</span>':''}<time>${esc(t.ts)}</time></div>
         </button>${taskMoreButton(t)}</div>`;
       }).join('')||'<div class="kb-empty">暂无任务</div>'}</div>
     </section>`;
@@ -4173,14 +4182,13 @@ function bList(list) {
     <tbody>${list.map(t => {
       const rule = DATA.autos.find(a => a.last[2] === t.id);
       const type = rule ? (rule.trig.startsWith('事件') ? '事件' : '定时') : '临时';
-      const cloud = isCloudTask(t);
       const started = t.trigger.match(/^你于\s*(.*?)\s*发起$/);
       const updated = t.ts.startsWith('已跑') ? '—' : t.ts;
       return `<tr data-act="task" data-v="${t.id}">
         <td><button class="task-table-link" data-act="task" data-v="${t.id}">${esc(t.title)}</button></td>
         <td>${esc(rule ? rule.n : t.title)}</td><td>${chip(taskListState(t.st)).replace('需要你','待确认')}</td>
         <td>${ic(type==='定时'?'clock':type==='事件'?'event-trigger':'doc',14)}${type}触发</td>
-        <td>${ic(cloud?'cloud':'monitor',14)}${cloud?'云端':'本地'}</td>
+        <td>${taskRuntimeIndicator(t,14)}</td>
         <td>${esc(t.createdAt || started?.[1] || '—')}</td>
         <td>${esc(updated)}</td><td class="task-actions">
           ${taskMoreButton(t)}<button data-act="${t.railArchived?'boardRestore':'railArchive'}" data-v="${t.id}">${t.railArchived?'恢复':'归档'}</button>
@@ -4434,7 +4442,7 @@ function rProgress(t) {
   });
   return `<div class="progress-rail"><details open><summary>执行进度<span>${stages.filter(x=>x[0]==='done').length}/${stages.length}</span></summary><ol class="progress-steps">${stages.map(([state,name,description])=>`<li class="${state}"><span class="progress-dot">${ic(state==='done'?'check':state==='run'?'clock':'more',12)}</span><details><summary>${esc(name)}<span>${state==='done'?'已完成':state==='run'?'进行中':state==='fail'?'失败':'待开始'}</span></summary><p>${esc(description)}</p></details></li>`).join('')}</ol></details>
     <details open><summary>任务产物<span>${t.arts.length}</span></summary>${t.arts.length?t.arts.map((a,index)=>`<button class="progress-output" data-act="openart" data-v="${t.id}|${index}">${ic(a.t==='code'?'code':'doc',18)}<span><b>${esc(a.n)}</b><small>${a.st==='verify'?'待验证':'已验证'}</small></span>${ic('chev',12)}</button>`).join(''):'<p class="t-12 ter">产物生成后会显示在这里</p>'}</details>
-    <details open><summary>本次任务上下文</summary><div class="progress-context"><span>${ic('nav-workspace',14)}工作空间</span><button data-act="workspace" data-v="${t.proj}">${esc(P(t.proj).label)}</button></div><div class="progress-context"><span>${ic('bot',14)}协作搭档</span>${avs(t.team)}</div><div class="progress-context"><span>${ic('monitor',14)}执行环境</span><span>${isCloudTask(t)?'云端沙箱':'本地'}</span></div></details></div>`;
+    <details open><summary>本次任务上下文</summary><div class="progress-context"><span>${ic('nav-workspace',14)}工作空间</span><button data-act="workspace" data-v="${t.proj}">${esc(P(t.proj).label)}</button></div><div class="progress-context"><span>${ic('bot',14)}协作搭档</span>${avs(t.team)}</div><div class="progress-context"><span>${ic('monitor',14)}执行环境</span><span>${esc(t.launchConfig?.target||(isCloudTask(t)?'云端沙箱':'本地'))}</span></div></details></div>`;
 }
 
 function domR(t) {
@@ -5426,13 +5434,13 @@ function taskPeekMode(t) {
   return `<span class="quick-kind">${ic(workflow?'workflow':'bot',13)}${workflow?'Workflow':'Agent'}</span>`;
 }
 function taskPeekContent(t) {
-  const project=P(t.proj), cloud=isCloudTask(t), automatic=t.trigger.startsWith('自动化');
+  const project=P(t.proj), automatic=t.trigger.startsWith('自动化');
   const rule=automatic && DATA.autos.find(a=>a.last[2]===t.id);
   const trigger=rule ? (rule.trig.startsWith('定时')?'定时':'事件') : automatic?'自动':'临时';
   const members=t.team.slice(0,2);
   return `<header><span>${trigger}任务</span><b>${esc(t.title)}</b></header>
     <div class="peek-facts">
-      <span>${ic(cloud?'cloud':'monitor',13)}${cloud?'云端':'本地'}</span>
+      <span>${taskRuntimeIndicator(t,13)}</span>
       <span>${ic('list',13)}${kindName(t.kind)}任务</span>
       ${taskPeekMode(t)}
       <span>${ic('doc',13)}${trigger}触发</span>
@@ -5456,9 +5464,8 @@ function showTaskPreview(e) {
       <footer><span>运行环境</span><span class="quick-environment">${ic(cloud?'cloud':'monitor',13)}${cloud?'云端':'本地'}</span></footer>`;
   } else if(row.classList.contains('personal-line')) {
     const project=P(task.proj);
-    const cloud=isCloudTask(task);
     peek.innerHTML=`<div class="quick-head"><strong class="quick-title">${esc(task.title)}</strong>
-      <span class="quick-environment">${ic(cloud?'cloud':'monitor',13)}${cloud?'云端':'本地'}</span></div>
+      <span class="quick-environment">${taskRuntimeIndicator(task,13)}</span></div>
       <div class="quick-meta">
         <div class="quick-context">${taskPeekMode(task)}<span class="quick-space">${workspaceGlyph(project,14,'folder')}<span>${esc(project.label)}</span></span></div>
         <span class="quick-runtime">${esc(task.ts)}</span>
@@ -6457,11 +6464,92 @@ function ModelSeriesMenu({selected,onSelect,menuRef,isPopover,className}){
     ]
   });
 }
+function validSshHost(host) {
+  if(typeof host!=="string")return false;
+  const match=/^(?:[\w.-]+@)?(?:[\w][\w.-]*|\[[\da-f:.]+(?:%[\w.-]+)?\])(?::(\d{1,5}))?$/i.exec(host);
+  if(!match)return false;
+  const port=Number(match[1]||22);
+  return port>0 && port<=65535;
+}
+function savedSshHosts() {
+  try {
+    const hosts=JSON.parse(localStorage.getItem("codeagent.sshHosts")||"[]");
+    return Array.isArray(hosts)?hosts.filter(validSshHost):[];
+  } catch {return []}
+}
+function LaunchRuntimeControl({value,onSelect,menu,setMenu,popup,picker}) {
+  const [hosts,setHosts]=_e.useState(savedSshHosts),[query,setQuery]=_e.useState(""),[address,setAddress]=_e.useState(""),[error,setError]=_e.useState("");
+  const trigger=_e.useRef(null),remoteRow=_e.useRef(null);
+  const remote=menu==="remote"||menu==="ssh-connect", open=menu==="runtime"||remote;
+  const selectedHost=value.startsWith(sshTargetPrefix)?value.slice(sshTargetPrefix.length):"";
+  const [,glyph,label]=rr.find(([key])=>key===value)||rr[0];
+  const icon=(name,size=16)=>C.jsx(Ft,{name,size});
+  const choices=hosts.filter(host=>host.toLowerCase().includes(query.trim().toLowerCase()));
+  function select(target) {
+    onSelect(target);setMenu(null);trigger.current.focus();
+  }
+  function openRemote() {
+    if(!remote){setQuery("");setMenu("remote")}
+  }
+  function saveHost() {
+    const host=address.trim();
+    if(!validSshHost(host)){setError("请输入有效的主机地址，如 dev@server:2222");return}
+    const next=[...new Set([host,...savedSshHosts(),...hosts])];
+    try {localStorage.setItem("codeagent.sshHosts",JSON.stringify(next))} catch {}
+    setHosts(next);select(sshTargetPrefix+host);
+  }
+  function back(event) {
+    const atListStart=menu==="remote" && (event.target.tagName!=="INPUT" || !query);
+    if(!open || !(event.key==="Escape" || event.key==="ArrowLeft" && atListStart))return;
+    event.preventDefault();event.stopPropagation();
+    if(menu==="ssh-connect"){setMenu("remote");return}
+    if(remote){setMenu("runtime");remoteRow.current.focus();return}
+    setMenu(null);trigger.current.focus();
+  }
+  return C.jsxs("div",{className:"lc-control lc-runtime",onKeyDown:back,onBlur:event=>{
+    if(open && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget))setMenu(null);
+  },children:[
+    C.jsxs("button",{ref:trigger,type:"button",className:"lc-status-btn","aria-haspopup":"menu","aria-expanded":open,title:selectedHost?value:undefined,
+      onClick:()=>setMenu(open?null:"runtime"),onKeyDown:event=>{
+        if(event.key==="ArrowDown"){event.preventDefault();setMenu("runtime");setTimeout(()=>popup.current?.querySelector("button")?.focus(),0)}
+      },children:[icon(selectedHost?"remote-machine":glyph,14),C.jsx("span",{className:"runtime-current",children:selectedHost?value:label}),icon("chevd",12)]}),
+    open&&C.jsxs("div",{ref:popup,popover:"manual",className:"lc-menu launch-pop runtime-menu",role:"menu","aria-label":"运行环境",children:[
+      ...rr.map(([key,name,title,description])=>C.jsxs("button",{type:"button",role:"menuitemradio","aria-checked":value===key,
+        onPointerEnter:()=>{if(remote)setMenu("runtime")},onClick:()=>select(key),children:[
+          icon(name),C.jsxs("span",{children:[C.jsx("b",{children:title}),C.jsx("em",{children:description})]}),value===key&&icon("check",14)
+        ]},key)),
+      C.jsxs("button",{ref:remoteRow,type:"button",role:"menuitem","aria-haspopup":"dialog","aria-expanded":remote,"aria-controls":"launch-remote-machines",
+        onPointerEnter:event=>{if(event.pointerType!=="touch")openRemote()},onClick:openRemote,onKeyDown:event=>{
+          if(event.key==="ArrowRight"){event.preventDefault();openRemote()}
+        },children:[icon("remote-machine"),C.jsx("span",{children:"远程设备"}),selectedHost&&icon("check",14),icon("chev",14)]})
+    ]}),
+    remote&&C.jsx("div",{ref:picker,popover:"manual",id:"launch-remote-machines",className:"lc-menu launch-pop remote-machines",role:"dialog",
+      "aria-label":menu==="remote"?"远程设备":"通过 SSH 连接",children:menu==="remote"?C.jsxs(C.Fragment,{children:[
+        C.jsxs("label",{className:"remote-search",children:[icon("search",15),C.jsx("input",{type:"search","aria-label":"搜索远程设备",placeholder:"搜索远程设备…",value:query,
+          onChange:event=>setQuery(event.target.value),onKeyDown:event=>{
+            if(event.key==="ArrowDown"){event.preventDefault();picker.current.querySelector("button")?.focus()}
+            if(event.key==="Enter"){event.preventDefault();if(choices.length===1)select(sshTargetPrefix+choices[0])}
+          }})]}),
+        choices.length?C.jsx("div",{className:"remote-results",role:"menu","aria-label":"已保存的远程设备",children:choices.map(host=>
+          C.jsxs("button",{type:"button",role:"menuitemradio","aria-checked":selectedHost===host,title:host,onClick:()=>select(sshTargetPrefix+host),
+            children:[icon("remote-machine"),C.jsx("span",{children:host}),selectedHost===host&&icon("check",14)]},host))
+        }):C.jsx("p",{role:"status",children:hosts.length?"未找到匹配的设备":"暂无远程设备"}),
+        C.jsx("div",{className:"launch-project-sep",role:"separator"}),
+        C.jsxs("button",{type:"button",onClick:()=>{setAddress("");setError("");setMenu("ssh-connect")},children:[icon("term"),"通过 SSH 连接"]})
+      ]}):C.jsxs(C.Fragment,{children:[
+        C.jsxs("button",{type:"button",className:"ssh-back",onClick:()=>setMenu("remote"),children:[icon("back",14),"远程设备"]}),
+        C.jsxs("label",{className:"ssh-address",children:["SSH 主机地址",C.jsx("input",{value:address,placeholder:"user@host 或主机别名",autoComplete:"off",spellCheck:false,
+          "aria-invalid":!!error,"aria-describedby":error?"launch-ssh-error":undefined,onChange:event=>{setAddress(event.target.value);setError("")},
+          onKeyDown:event=>{if(event.key==="Enter"){event.preventDefault();saveHost()}}})]}),
+        error&&C.jsx("p",{id:"launch-ssh-error",role:"alert",children:error}),
+        C.jsx("button",{type:"button",className:"ssh-confirm",disabled:!address.trim(),onClick:saveHost,children:"添加并选用"})
+      ]})})
+  ]});
+}
 function fr({draft:t,placeholder:e,hint:a,project:n,projectStyle,workspaceMenu,tools:l,state:i,onState:u,onDraft:c,onSend:o,expert,onExpert}){
   const [f,h]=_e.useState(t),[v,m]=_e.useState(null),[p,x]=_e.useState(false);
   const [query,setQuery]=_e.useState("");
   const d=_e.useRef(null),r=_e.useRef(null),fileInput=_e.useRef(null),imageInput=_e.useRef(null),popup=_e.useRef(null),picker=_e.useRef(null);
-  const [runtimeValue,runtimeIcon,runtimeLabel]=rr.find(([value])=>value===i.runtime)||rr[0];
   const files=i.files||[],skills=i.skills||[],policy=i.policy||launchPolicies[0][0];
   const catalog=window.codeagentBridge, isPicker=v==="技能"||v==="专家", addOpen=v==="add"||isPicker;
   const icon=(name,size=16)=>C.jsx(Ft,{name,size});
@@ -6482,7 +6570,8 @@ function fr({draft:t,placeholder:e,hint:a,project:n,projectStyle,workspaceMenu,t
       menu.style.maxHeight=Math.max(0,Math.max(above,below))+"px";
       const anchorLeft=menu.classList.contains("lc-menu--right")?rect.right-menu.offsetWidth:rect.left;
       menu.style.left=Math.max(6,Math.min(anchorLeft,innerWidth-menu.offsetWidth-6))+"px";
-      menu.style.top=(menu.offsetHeight<=above||above>=below?rect.top-menu.offsetHeight-5:rect.bottom+5)+"px";
+      const openAbove=menu.classList.contains("runtime-menu")?menu.offsetHeight>below&&above>below:menu.offsetHeight<=above||above>=below;
+      menu.style.top=(openAbove?rect.top-menu.offsetHeight-5:rect.bottom+5)+"px";
       if(sub){
         const edge=menu.getBoundingClientRect(), row=menu.querySelector("[aria-expanded=true]").getBoundingClientRect();
         const right=innerWidth-edge.right-12, left=edge.left-12, room=Math.max(right,left);
@@ -6562,13 +6651,8 @@ function fr({draft:t,placeholder:e,hint:a,project:n,projectStyle,workspaceMenu,t
   const S=()=>{if(f.trim()){c(f);o(f);h("");c("");if(r.current)r.current.style.height=""}};
   return(0,C.jsxs)("form",{ref:d,className:"launch-composer","data-composer":"launch",onSubmit:y=>{y.preventDefault(),S()},onKeyDown:y=>{y.key==="Escape"&&m(null);let z=y.target.closest("[role=menu]");if(z&&["ArrowDown","ArrowUp","Home","End"].includes(y.key)){y.preventDefault();let M=Array.from(z.querySelectorAll("button")),O=M.indexOf(y.target),R=y.key==="Home"?0:y.key==="End"?M.length-1:(O+(y.key==="ArrowDown"?1:-1)+M.length)%M.length;M[R]?.focus()}},children:[(0,C.jsxs)("div",{className:"lc-paper",onClick:y=>{y.target===y.currentTarget&&r.current?.focus()},children:[chips,(0,C.jsx)("textarea",{ref:r,"aria-label":"\u4EFB\u52A1\u6307\u4EE4",placeholder:e,value:f,rows:2,onChange:y=>{h(y.target.value),c(y.target.value),b(y.target)},onKeyDown:y=>{y.key==="Enter"&&!y.shiftKey&&!y.nativeEvent.isComposing&&(y.preventDefault(),S())}}),(0,C.jsxs)("div",{className:"lc-bar",children:[addControl,(0,C.jsx)("div",{className:"lc-switch",role:"tablist","aria-label":"\u8FD0\u884C\u65B9\u5F0F",children:Pp.map(([y,z,M])=>(0,C.jsxs)("button",{type:"button",role:"tab","aria-selected":i.mode===y,title:y+"\uFF1A"+M,className:"lc-tab"+(i.mode===y?" on":""),onClick:()=>{m(null);u({...i,mode:y})},children:[(0,C.jsx)(Ft,{name:z,size:16}),i.mode===y?(0,C.jsx)("span",{children:y}):(0,C.jsx)("span",{className:"sr-only",children:y})]},y))}),workflowControl,policyControl,l,(0,C.jsx)("span",{className:"lc-spacer"}),(0,C.jsxs)("div",{className:"lc-control",children:[(0,C.jsxs)("button",{type:"button",className:"lc-model","aria-haspopup":"menu","aria-expanded":v==="model",onClick:()=>m(v==="model"?null:"model"),children:[(()=>{const rm=resolveSelectedModel(i.modelId||i.model);return [icon(rm.icon),rm.name]})(),(0,C.jsx)(Ft,{name:"chevd",size:14})]}),v==="model"&&(0,C.jsx)(ModelSeriesMenu,{selected:i.modelId||i.model,menuRef:popup,isPopover:true,className:"launch-pop lc-menu--right",onSelect:picked=>{u({...i,model:picked.name,modelId:picked.id}),m(null)}})]}),(0,C.jsx)("button",{type:"button",className:"lc-icon","aria-label":"\u63D0\u793A\u8BCD\u589E\u5F3A",title:"\u63D0\u793A\u8BCD\u589E\u5F3A",onClick:()=>{let y=f.trim()?f.trim()+`
 
-\u8981\u6C42\uFF1A\u5148\u7ED9\u51FA\u65B9\u6848\u4E0E\u5F71\u54CD\u9762\uFF0C\u518D\u6267\u884C\uFF1B\u5B8C\u6210\u540E\u8F93\u51FA\u53D8\u66F4\u6E05\u5355\u3002`:f;h(y),c(y),requestAnimationFrame(()=>{r.current&&(b(r.current),r.current.focus())})},children:(0,C.jsx)(Ft,{name:"prompt-wand",size:17})}),(0,C.jsx)("button",{type:"button",className:"lc-icon"+(p?" on":""),"aria-pressed":p,"aria-label":"\u8BED\u97F3\u8F93\u5165",title:"\u8BED\u97F3\u8F93\u5165\uFF08\u539F\u578B\u6F14\u793A\uFF09",onClick:()=>x(y=>!y),children:(0,C.jsx)(Ft,{name:"mic",size:17})}),(0,C.jsx)("button",{type:"submit",className:"lc-send","aria-label":"\u53D1\u9001\u4EFB\u52A1\u6307\u4EE4",disabled:!f.trim(),children:(0,C.jsx)(Ft,{name:"up",size:17})})]})]}),(0,C.jsxs)("div",{className:"lc-status",children:[(0,C.jsxs)("div",{className:"lc-control",children:[(0,C.jsxs)("button",{type:"button",className:"lc-status-btn","aria-haspopup":"menu","aria-expanded":v==="runtime",onClick:()=>m(v==="runtime"?null:"runtime"),children:[icon(runtimeIcon,14),runtimeLabel,icon("chevd",12)]}),
-v==="runtime" && C.jsx("div",{className:"lc-menu runtime-menu",role:"menu","aria-label":"运行环境",children:rr.map(([value,icon,label,description])=>C.jsxs("button",{
-  type:"button",role:"menuitemradio","aria-checked":runtimeValue===value,onClick:()=>{u({...i,runtime:value});m(null)},children:[
-    C.jsx(Ft,{name:icon,size:16}),C.jsxs("span",{children:[C.jsx("b",{children:label}),C.jsx("em",{children:description})]}),
-    runtimeValue===value && C.jsx(Ft,{name:"check",size:14})
-  ]},value))})]}),
-runtimeValue===rr[1][0] ? C.jsxs("span",{className:"lc-cloud-space",children:[
+\u8981\u6C42\uFF1A\u5148\u7ED9\u51FA\u65B9\u6848\u4E0E\u5F71\u54CD\u9762\uFF0C\u518D\u6267\u884C\uFF1B\u5B8C\u6210\u540E\u8F93\u51FA\u53D8\u66F4\u6E05\u5355\u3002`:f;h(y),c(y),requestAnimationFrame(()=>{r.current&&(b(r.current),r.current.focus())})},children:(0,C.jsx)(Ft,{name:"prompt-wand",size:17})}),(0,C.jsx)("button",{type:"button",className:"lc-icon"+(p?" on":""),"aria-pressed":p,"aria-label":"\u8BED\u97F3\u8F93\u5165",title:"\u8BED\u97F3\u8F93\u5165\uFF08\u539F\u578B\u6F14\u793A\uFF09",onClick:()=>x(y=>!y),children:(0,C.jsx)(Ft,{name:"mic",size:17})}),(0,C.jsx)("button",{type:"submit",className:"lc-send","aria-label":"\u53D1\u9001\u4EFB\u52A1\u6307\u4EE4",disabled:!f.trim(),children:(0,C.jsx)(Ft,{name:"up",size:17})})]})]}),(0,C.jsxs)("div",{className:"lc-status",children:[C.jsx(LaunchRuntimeControl,{value:i.runtime,onSelect:runtime=>u({...i,runtime}),menu:v,setMenu:m,popup,picker}),
+i.runtime===rr[1][0] ? C.jsxs("span",{className:"lc-cloud-space",children:[
   C.jsxs("span",{tabIndex:0,"aria-describedby":"lc-cloud-space-tip",children:[icon("nav-workspace",14),personalCloudSpace.label]}),
   C.jsxs("span",{id:"lc-cloud-space-tip",className:"lc-cloud-space-popup",children:[
     "云端个人空间，将在",
@@ -6580,7 +6664,8 @@ const fromPersonalSpace=initialSpace===personalCloudSpace.n;
 const localInitialSpace=fromPersonalSpace?null:initialSpace;
 const [addedProjects,setAddedProjects]=Ut.useState([]);
 e=e.filter(project=>project.n!==personalCloudSpace.n).concat(addedProjects);
-let localSpaces=e,l=localSpaces.length?localSpaces:[{n:"codeagent-desktop",label:"CodeArts AI IDE Project",path:"~/Work/codeagent-desktop",env:"local"}],[i,u]=(0,Ut.useState)(Ja.slot),[c,o]=(0,Ut.useState)(Ja.expertId),[f,h]=(0,Ut.useState)(Ja.ideaCat),[v,m]=(0,Ut.useState)(localInitialSpace||((Ja.projectKey==="unlinked"||e.some(project=>project.n===Ja.projectKey))?Ja.projectKey:l[0].n)),[p,x]=(0,Ut.useState)(initialSpace?{...Ja.composer,runtime:fromPersonalSpace?rr[1][0]:rr[0][0]}:Ja.composer),[w,U]=(0,Ut.useState)(localInitialSpace?null:Ja.localProject),[d,r]=(0,Ut.useState)(t),[s,b]=(0,Ut.useState)(!0),y=(0,Ut.useRef)(null);(0,Ut.useLayoutEffect)(()=>{Ja={slot:i,expertId:c,ideaCat:f,projectKey:v,composer:p,localProject:w}},[i,c,f,v,p,w]);const cloudMode=p.runtime===rr[1][0];
+let localSpaces=e,l=localSpaces.length?localSpaces:[{n:"codeagent-desktop",label:"CodeArts AI IDE Project",path:"~/Work/codeagent-desktop",env:"local"}],[i,u]=(0,Ut.useState)(Ja.slot),[c,o]=(0,Ut.useState)(Ja.expertId),[f,h]=(0,Ut.useState)(Ja.ideaCat),[v,m]=(0,Ut.useState)(localInitialSpace||((Ja.projectKey==="unlinked"||e.some(project=>project.n===Ja.projectKey))?Ja.projectKey:l[0].n)),[p,x]=(0,Ut.useState)(initialSpace?{...Ja.composer,runtime:fromPersonalSpace?rr[1][0]:rr[0][0]}:Ja.composer),[w,U]=(0,Ut.useState)(localInitialSpace?null:Ja.localProject),[d,r]=(0,Ut.useState)(t),[s,b]=(0,Ut.useState)(!0),y=(0,Ut.useRef)(null);(0,Ut.useLayoutEffect)(()=>{Ja={slot:i,expertId:c,ideaCat:f,projectKey:v,composer:p,localProject:w}},[i,c,f,v,p,w]);const cloudMode=p.runtime===rr[1][0], sshMode=p.runtime.startsWith(sshTargetPrefix);
+const selectedLocalProject=p.runtime===rr[0][0]?w:null;
 const [titleMenu,setTitleMenu]=Ut.useState(false);
 const titleProject=Ut.useRef(null);
 Ut.useEffect(()=>{
@@ -6589,14 +6674,14 @@ Ut.useEffect(()=>{
   document.addEventListener("pointerdown",dismiss);
   return ()=>document.removeEventListener("pointerdown",dismiss);
 },[titleMenu]);
-let M=v==="unlinked"?{label:"无项目关联",n:"unlinked"}:e.find(A=>A.n===v)||l[0],taskSpace=cloudMode?personalCloudSpace:M,O=w?w.name:M.label,R=lc.find(A=>A.id===i),L=ph.find(A=>A.id===c)||(c?{id:c,name:c}:null),Wt={skill:["\u6280\u80FD\u5F00\u53D1"],quality:["\u4EE3\u7801\u8D28\u91CF\u5B89\u5168"],build:["\u7F51\u9875\u642D\u5EFA","\u5DE5\u4F5C\u53F0\u642D\u5EFA"],design:["\u67B6\u6784\u56FE\u751F\u6210"],analysis:["\u5206\u6790\u8868\u8FBE"],direct:["\u7F51\u9875\u642D\u5EFA","\u5DE5\u4F5C\u53F0\u642D\u5EFA"]},Gt=(i?xr.filter(A=>Wt[i]?.includes(A.cat)):xr).slice(0,3),et=(A,zt=!1)=>{r(A),a(A),b(!0),zt&&requestAnimationFrame(()=>{let jt=document.querySelector(".lc-paper textarea");jt?.focus({preventScroll:!0}),jt?.setSelectionRange(A.length,A.length)})},J=A=>{if(A===i){u("");return}u(A),o("");let zt=lc.find(jt=>jt.id===A);(!d.trim()||s)&&et(zt.prompt)},qe=A=>{const activeWfFlow=launchWorkflows.find(fl=>fl.id===(p.workflowId||launchWorkflows[0].id))||launchWorkflows[0];const wfSkipped=new Set((p.wfSkipped||{})[activeWfFlow.id]||[]);const wfSelectedIds=getLaunchWorkflowStages(activeWfFlow).flatMap(st=>st.steps).filter(st=>st.required||!wfSkipped.has(st.id)).map(st=>st.id);Ja.composer={...p,policy:launchPolicies[0][0],skills:[],files:[]};Ja.expertId="";n({...(p.mode==="Workflow"?{workflowId:activeWfFlow.id,workflowStepIds:wfSelectedIds}:{}),policy:p.policy||launchPolicies[0][0],skills:p.skills||[],attachments:(p.files||[]).map(file=>({name:file.name,type:file.type,size:file.size})),prompt:A,type:R?R.id:"general",typeName:R?R.name:"\u81EA\u7531\u4EFB\u52A1",target:p.runtime,stack:p.model+" \xB7 "+p.mode,expertId:L?L.id:"auto",expertName:L?L.name:"\u81EA\u52A8\u5339\u914D\u4E13\u5BB6",source:cloudMode?"cloud":w?"local":"new",repository:"",localProject:cloudMode?"":w?.name||"",localFileCount:String(cloudMode?0:w?.count||0),workspace:taskSpace.label,workspaceId:taskSpace.n})},Ct=L?`\u628A\u9700\u6C42\u4EA4\u7ED9${L.name}\uFF0C\u6216 / \u8C03\u7528\u5FEB\u6377\u6307\u4EE4`:R?`\u63CF\u8FF0\u4F60\u60F3\u5B8C\u6210\u7684${R.name.replace(" \u2192","")}\u4EFB\u52A1\uFF0C/ \u8C03\u7528\u5FEB\u6377\u6307\u4EE4`:"/ \u8C03\u7528\u5FEB\u6377\u6307\u4EE4\uFF0C# \u5F15\u7528\u4E0A\u4E0B\u6587";const workspaceMenu = close => {
+let M=v==="unlinked"?{label:"无项目关联",n:"unlinked"}:e.find(A=>A.n===v)||l[0],taskSpace=cloudMode?personalCloudSpace:M,O=selectedLocalProject?.name||M.label,R=lc.find(A=>A.id===i),L=ph.find(A=>A.id===c)||(c?{id:c,name:c}:null),Wt={skill:["\u6280\u80FD\u5F00\u53D1"],quality:["\u4EE3\u7801\u8D28\u91CF\u5B89\u5168"],build:["\u7F51\u9875\u642D\u5EFA","\u5DE5\u4F5C\u53F0\u642D\u5EFA"],design:["\u67B6\u6784\u56FE\u751F\u6210"],analysis:["\u5206\u6790\u8868\u8FBE"],direct:["\u7F51\u9875\u642D\u5EFA","\u5DE5\u4F5C\u53F0\u642D\u5EFA"]},Gt=(i?xr.filter(A=>Wt[i]?.includes(A.cat)):xr).slice(0,3),et=(A,zt=!1)=>{r(A),a(A),b(!0),zt&&requestAnimationFrame(()=>{let jt=document.querySelector(".lc-paper textarea");jt?.focus({preventScroll:!0}),jt?.setSelectionRange(A.length,A.length)})},J=A=>{if(A===i){u("");return}u(A),o("");let zt=lc.find(jt=>jt.id===A);(!d.trim()||s)&&et(zt.prompt)},qe=A=>{const activeWfFlow=launchWorkflows.find(fl=>fl.id===(p.workflowId||launchWorkflows[0].id))||launchWorkflows[0];const wfSkipped=new Set((p.wfSkipped||{})[activeWfFlow.id]||[]);const wfSelectedIds=getLaunchWorkflowStages(activeWfFlow).flatMap(st=>st.steps).filter(st=>st.required||!wfSkipped.has(st.id)).map(st=>st.id);Ja.composer={...p,policy:launchPolicies[0][0],skills:[],files:[]};Ja.expertId="";n({...(p.mode==="Workflow"?{workflowId:activeWfFlow.id,workflowStepIds:wfSelectedIds}:{}),policy:p.policy||launchPolicies[0][0],skills:p.skills||[],attachments:(p.files||[]).map(file=>({name:file.name,type:file.type,size:file.size})),prompt:A,type:R?R.id:"general",typeName:R?R.name:"\u81EA\u7531\u4EFB\u52A1",target:p.runtime,stack:p.model+" \xB7 "+p.mode,expertId:L?L.id:"auto",expertName:L?L.name:"\u81EA\u52A8\u5339\u914D\u4E13\u5BB6",source:cloudMode?"cloud":sshMode?"ssh":w?"local":"new",...(sshMode?{sshHost:p.runtime.slice(sshTargetPrefix.length)}:{}),repository:"",localProject:selectedLocalProject?.name||"",localFileCount:String(selectedLocalProject?.count||0),workspace:taskSpace.label,workspaceId:taskSpace.n})},Ct=L?`\u628A\u9700\u6C42\u4EA4\u7ED9${L.name}\uFF0C\u6216 / \u8C03\u7528\u5FEB\u6377\u6307\u4EE4`:R?`\u63CF\u8FF0\u4F60\u60F3\u5B8C\u6210\u7684${R.name.replace(" \u2192","")}\u4EFB\u52A1\uFF0C/ \u8C03\u7528\u5FEB\u6377\u6307\u4EE4`:"/ \u8C03\u7528\u5FEB\u6377\u6307\u4EE4\uFF0C# \u5F15\u7528\u4E0A\u4E0B\u6587";const workspaceMenu = close => {
   const row = (label, icon, select, checked, color) => g.jsxs("button",{
     type:"button",role:checked === undefined?"menuitem":"menuitemradio","aria-checked":checked,
     onClick:()=>{select();close()},children:[g.jsx(Ka,{name:icon,size:16,color}),g.jsx("span",{children:label}),checked && g.jsx(Ka,{name:"check",size:15})]
   },label);
   const selectProject = key => {m(key);U(null)};
   return g.jsxs("div",{className:"launch-project-menu",role:"menu","aria-label":"选择项目",children:[
-    ...l.map(project=>row(project.label,project.icon||"folder",()=>selectProject(project.n),!w && project.n===v,project.color)),
+    ...l.map(project=>row(project.label,project.icon||"folder",()=>selectProject(project.n),!selectedLocalProject && project.n===v,project.color)),
     g.jsx("div",{className:"launch-project-sep"}),
     row("新建项目","plus",()=>{
       const name=window.prompt("新项目名称")?.trim();
@@ -6605,9 +6690,9 @@ let M=v==="unlinked"?{label:"无项目关联",n:"unlinked"}:e.find(A=>A.n===v)||
       if(!l.includes(project))setAddedProjects(items=>[...items,project]);
       selectProject(project.n);
     }),
-    row("选择本地目录…","folder",()=>y.current?.click()),
+    !sshMode&&row("选择本地目录…","folder",()=>y.current?.click()),
     g.jsx("div",{className:"launch-project-sep"}),
-    row("无项目关联","x",()=>selectProject("unlinked"),!w && v==="unlinked")
+    row("无项目关联","x",()=>selectProject("unlinked"),!selectedLocalProject && v==="unlinked")
   ]});
 };return(0,g.jsx)("div",{className:"task-launch-page",children:(0,g.jsx)("div",{className:"task-launch-scroll scroll",children:(0,g.jsxs)("div",{className:"task-launch-inner",children:[(0,g.jsxs)("header",{className:"launch-hero",children:[g.jsxs("h1",{className:"launch-ask",children:p.runtime===rr[0][0]?[
   "在",g.jsxs("span",{className:"launch-project",ref:titleProject,onKeyDown:event=>{if(event.key==="Escape"){setTitleMenu(false);titleProject.current.querySelector("button").focus()}} ,children:[
@@ -6615,7 +6700,7 @@ let M=v==="unlinked"?{label:"无项目关联",n:"unlinked"}:e.find(A=>A.n===v)||
       g.jsx(Ka,{name:(!w&&M.icon)||"folder",size:20,color:w?undefined:M.color}),O,g.jsx(Ka,{name:"chevd",size:18})]}),
     titleMenu && workspaceMenu(()=>setTitleMenu(false))
   ]}),"中有什么需要我处理的？"
-]:"有什么需要我处理的？"}),(0,g.jsx)("input",{type:"file","aria-label":"\u9009\u62E9\u672C\u5730\u5DE5\u7A0B",hidden:!0,multiple:!0,ref:A=>{y.current=A,A?.setAttribute("webkitdirectory",""),A?.setAttribute("directory","")},onChange:A=>{let zt=Array.from(A.target.files||[]);if(zt.length){let jt=zt[0].webkitRelativePath.split("/")[0]||zt[0].name;U({name:jt,count:zt.length})}A.target.value=""}})]}),(0,g.jsxs)("div",{className:"launch-stack",children:[p.mode!=="Workflow"&&(0,g.jsx)("div",{className:"launch-deck"+(i?" has-on":""),role:"group","aria-label":"\u80FD\u529B\u5165\u53E3",children:lc.map(A=>(0,g.jsxs)("button",{type:"button",className:"launch-card tone-"+A.tone+(A.id===i?" on":""),style:{"--rot":A.rot+"deg","--dy":A.dy,"--vis":A.vis},"aria-pressed":A.id===i,title:A.blurb,onClick:()=>J(A.id),children:[(0,g.jsx)("i",{className:"lc-tab","aria-hidden":"true"}),(0,g.jsx)("i",{className:"lc-body","aria-hidden":"true"}),(0,g.jsx)("i",{className:"lc-sheet lc-sheet-b","aria-hidden":"true"}),(0,g.jsx)("span",{className:"lc-sheet lc-sheet-a","aria-hidden":"true",children:(0,g.jsx)("svg",{className:"launch-card-art",viewBox:"0 0 40 42",fill:"none",stroke:"currentColor",strokeWidth:"2.2",strokeLinecap:"round",strokeLinejoin:"round",children:fh[A.id]})}),(0,g.jsxs)("span",{className:"lc-face",children:[(0,g.jsx)("span",{className:"launch-card-code",children:A.code}),(0,g.jsx)("span",{className:"launch-card-name",children:A.name})]})]},A.id))}),(0,g.jsx)("div",{className:"launch-composer-slot",children:(0,g.jsx)(fr,{draft:d,placeholder:Ct,project:O,projectStyle:w?null:M,workspaceMenu,state:p,onState:x,expert:L?.name,onExpert:o,tools:L?(0,g.jsxs)("span",{className:"lc-expert",children:[L.face?(0,g.jsx)(mh,{face:L.face,tone:L.tone,name:L.name,size:"sm"}):g.jsx("img",{src:window.codeagentBridge.expertAvatar(L.name),width:22,height:22,alt:""}),(0,g.jsx)("span",{children:L.name}),(0,g.jsx)("button",{type:"button","aria-label":"\u53D6\u6D88\u9009\u62E9 "+L.name,onClick:()=>o(""),children:(0,g.jsx)(Ka,{name:"x",size:13})})]}):null,onDraft:A=>{r(A),a(A),b(!1)},onSend:qe})})]}),(p.mode==="Workflow"?(()=>{const wfFlow=launchWorkflows.find(fl=>fl.id===(p.workflowId||launchWorkflows[0].id))||launchWorkflows[0];const wfStages=getLaunchWorkflowStages(wfFlow);const skippedMap=p.wfSkipped||{};const skipped=new Set(skippedMap[wfFlow.id]||[]);const allSteps=wfStages.flatMap(st=>st.steps);const reqCount=allSteps.filter(st=>st.required).length;const selCount=allSteps.filter(st=>st.required||!skipped.has(st.id)).length;const updateSkipped=nextSet=>x({...p,wfSkipped:{...skippedMap,[wfFlow.id]:Array.from(nextSet)}});const toggleStep=step=>{if(step.required)return;const next=new Set(skipped);if(next.has(step.id))next.delete(step.id);else next.add(step.id);updateSkipped(next)};const toggleStage=stg=>{const optSteps=stg.steps.filter(st=>!st.required);if(!optSteps.length)return;const allChecked=optSteps.every(st=>!skipped.has(st.id));const next=new Set(skipped);optSteps.forEach(st=>{if(allChecked)next.add(st.id);else next.delete(st.id)});updateSkipped(next)};const isFull=!!p.wfFullscreen;return g.jsxs("section",{className:"launch-sec launch-wf-preview"+(isFull?" is-full":""),"aria-label":"Workflow 预览与步骤勾选",onKeyDown:ev=>{if(ev.key==="Escape"&&isFull)x({...p,wfFullscreen:false})},children:[g.jsxs("div",{className:"lwf-head",children:[g.jsxs("div",{className:"lwf-head-l",children:[g.jsx(Ka,{name:"workflow",size:15}),g.jsx("b",{children:wfFlow.name}),wfFlow.desc&&g.jsx("span",{className:"lwf-desc",children:wfFlow.desc})]}),g.jsxs("div",{className:"lwf-head-r",children:[g.jsx("span",{className:"lwf-stat",children:`已选 ${selCount} / ${allSteps.length} 步 · 含 ${reqCount} 个必选`}),skipped.size>0&&g.jsx("button",{type:"button",className:"lwf-reset",onClick:()=>updateSkipped(new Set()),children:"恢复全选"}),g.jsx("button",{type:"button",className:"lwf-full-btn",title:isFull?"退出全屏":"全屏配置步骤","aria-label":isFull?"退出全屏":"全屏配置步骤",onClick:()=>x({...p,wfFullscreen:!isFull}),children:g.jsx(Ka,{name:isFull?"x":"expand",size:14})})]})]}),g.jsx("div",{className:"lwf-stages",children:wfStages.map((stg,si)=>{const optSteps=stg.steps.filter(st=>!st.required);const allReq=optSteps.length===0;const stgCheckedCount=stg.steps.filter(st=>st.required||!skipped.has(st.id)).length;const stgAllOn=stgCheckedCount===stg.steps.length;const stgPartial=stgCheckedCount>0&&stgCheckedCount<stg.steps.length;return g.jsxs("div",{className:"lwf-stage"+(stgCheckedCount===0?" is-off":""),children:[g.jsxs("button",{type:"button",className:"lwf-stage-head"+(allReq?" is-locked":""),disabled:allReq,onClick:()=>toggleStage(stg),title:allReq?"该阶段全部为必选步骤":"点击勾选或取消该阶段的可选步骤",children:[g.jsx("span",{className:"lwf-chk"+(stgAllOn?" on":stgPartial?" partial":"")+(allReq?" locked":""),children:stgAllOn?"✓":stgPartial?"−":""}),g.jsx("span",{className:"lwf-stage-lbl",children:stg.label}),allReq&&g.jsx("span",{className:"lwf-req-tag",children:"必选阶段"})]}),g.jsx("div",{className:"lwf-steps",children:stg.steps.map(step=>{const checked=step.required||!skipped.has(step.id);return g.jsxs("button",{type:"button",className:"lwf-step"+(checked?" on":" off")+(step.required?" locked":""),disabled:step.required,"aria-pressed":checked,onClick:()=>toggleStep(step),title:step.required?"必选步骤，不可取消勾选":"点击切换是否执行该步骤",children:[g.jsx("span",{className:"lwf-chk"+(checked?" on":"")+(step.required?" locked":""),children:checked?"✓":""}),g.jsxs("span",{className:"lwf-step-copy",children:[g.jsx("span",{className:"lwf-step-lbl",children:step.label}),isFull&&step.prompt&&g.jsx("small",{className:"lwf-step-sub",children:step.prompt})]}),step.required&&g.jsx("span",{className:"lwf-req-tag",children:"必选"})]},step.id)})})]},stg.id)})}),isFull&&g.jsxs("div",{className:"lwf-full-foot",children:[g.jsx("span",{className:"lwf-stat",children:"点击阶段或步骤即可勾选执行范围，带「必选」标记的步骤不可取消"}),g.jsx("button",{type:"button",className:"sites-create-btn",onClick:()=>x({...p,wfFullscreen:false}),children:"完成配置"})]})]})})():(0,g.jsxs)("section",{className:"launch-sec","aria-label":"\u7075\u611F",children:[(0,g.jsx)("div",{className:"launch-gallery",children:Gt.map(A=>(0,g.jsxs)("button",{type:"button",className:"launch-idea",onClick:()=>et(A.prompt,!0),children:[(0,g.jsx)("span",{className:"launch-idea-art",children:(0,g.jsx)("span",{className:"launch-illustration",dangerouslySetInnerHTML:{__html:coverArt(A.illustration)}})}),(0,g.jsx)("strong",{children:A.title})]},A.id))})]}))]})})})}var hp=W(tp()),gp=W(mc());var Mt=W(ve()),he=W(yt());function ep({options:t,value:e,defaultValue:a,onChange:n,size:l="md",variant:i="buttons",fullWidth:u=!1,kind:c="radio",disabled:o=!1,"aria-label":f,"aria-labelledby":h,className:v}){let m=(0,Mt.useMemo)(()=>{let N=new Set;return(Array.isArray(t)?t:[]).filter(k=>!k||k.value==null||N.has(String(k.value))?!1:(N.add(String(k.value)),!0))},[t]),p=l==="sm"||l==="lg"?l:"md",x=i==="tray"||i==="underline"?i:"buttons",[w,U]=(0,Mt.useState)(()=>a??m.find(N=>!N.disabled)?.value),d=e!==void 0?e:w,r=(0,Mt.useRef)(null),s=(0,Mt.useRef)(null),b=(0,Mt.useRef)(null),S=(0,Mt.useRef)(null),T=(0,Mt.useRef)(d);T.current=d;let y=(0,Mt.useRef)(!1),z=(0,Mt.useRef)(0),M=(0,Mt.useRef)(void 0),O=(0,Mt.useRef)(null),R=()=>Array.from(b.current?.querySelectorAll(":scope > .ui-segc__opt")??[]),L=m.findIndex(N=>N.value===d),Wt=L>=0?L:m.findIndex(N=>!N.disabled),Gt=N=>{let k=m.find(q=>q.value===N);!k||k.disabled||o||N===T.current||(T.current=N,e===void 0&&U(N),n?.(N))},et=()=>{let N=R();if(!N.length||!b.current)return;let k=getComputedStyle(N[0]),q=parseFloat(k.paddingLeft)+parseFloat(k.paddingRight),ut=N.map(I=>I.firstElementChild.offsetWidth+q);u?(b.current.style.setProperty("--ui-segc-min",`${Math.max(...ut)}px`),N.forEach(I=>I.style.width="")):N.forEach((I,lt)=>I.style.width=`${ut[lt]}px`)},J=N=>{let k=b.current,q=S.current;if(!k||!q)return;let ut=k.querySelector(":scope > .ui-segc__opt[data-active]");if(!ut||!ut.offsetWidth){q.style.opacity="0";return}let I=ut.offsetLeft,lt=ut.offsetWidth;if(x==="underline"){let gn=ut.firstElementChild;I+=gn.offsetLeft,lt=gn.offsetWidth}let Zt=!q.dataset.ready||!N&&!y.current,fl=parseFloat(q.style.left)||0;!Zt&&I!==fl&&(q.dataset.dir=I>fl?"right":"left"),Zt&&(q.style.transition="none"),q.style.opacity="1",q.style.left=`${I}px`,q.style.right=`${k.clientWidth-I-lt}px`,Zt&&(q.dataset.ready="1",q.offsetWidth,q.style.transition="")},qe=()=>{let N=s.current;if(!N)return;let k=N.scrollWidth-N.clientWidth;r.current?.toggleAttribute("data-overflow",k>1),N.style.setProperty("--ui-segc-fade-l",N.scrollLeft>1?"24px":"0px"),N.style.setProperty("--ui-segc-fade-r",N.scrollLeft<k-1?"24px":"0px")},Ct=N=>{let k=s.current,q=b.current,ut=q?.querySelector(":scope > .ui-segc__opt[data-active]");if(!k||!q||!ut||k.scrollWidth<=k.clientWidth+1)return;let I=q.offsetLeft+ut.offsetLeft-(k.clientWidth-ut.offsetWidth)/2;k.scrollTo({left:Math.max(0,I),behavior:N?"smooth":"auto"})};(0,Mt.useLayoutEffect)(()=>{let N=b.current,k=s.current;if(!N||!k)return;let q=()=>{et(),J(!1),qe()};q();let ut=requestAnimationFrame(()=>r.current?.setAttribute("data-ready","")),I=0,lt=new ResizeObserver(()=>{cancelAnimationFrame(I),I=requestAnimationFrame(q)});return lt.observe(k),lt.observe(N),N.querySelectorAll(".ui-segc__opt, .ui-segc__content").forEach(Zt=>lt.observe(Zt)),()=>{lt.disconnect(),cancelAnimationFrame(I),cancelAnimationFrame(ut)}},[m.length,u,x,p]),(0,Mt.useLayoutEffect)(()=>{if(M.current===d)return;let N=M.current===void 0;M.current=d,N||(y.current=!0,clearTimeout(z.current),z.current=window.setTimeout(()=>y.current=!1,240)),J(!N),Ct(!N);let k=b.current;!N&&k&&k.contains(document.activeElement)&&R()[L]?.focus({preventScroll:!0})},[d]),(0,Mt.useEffect)(()=>()=>clearTimeout(z.current),[]);let A=N=>{let k=m.filter(Zt=>!Zt.disabled);if(!k.length||o)return;let q=c==="radio"?["ArrowLeft","ArrowUp"]:["ArrowLeft"],ut=c==="radio"?["ArrowRight","ArrowDown"]:["ArrowRight"],I=k.findIndex(Zt=>Zt.value===T.current),lt;q.includes(N.key)?lt=k[(I-1+k.length)%k.length]:ut.includes(N.key)?lt=k[(I+1)%k.length]:N.key==="Home"?lt=k[0]:N.key==="End"&&(lt=k[k.length-1]),lt&&(N.preventDefault(),Gt(lt.value),R()[m.indexOf(lt)]?.focus())},zt=N=>{let k=-1,q=1/0;return R().forEach((ut,I)=>{let lt=ut.getBoundingClientRect(),Zt=N<lt.left?lt.left-N:N>lt.right?N-lt.right:0;Zt<q&&(q=Zt,k=I)}),m[k]},jt=()=>{O.current=null,r.current?.removeAttribute("data-pressed")},ge=N=>{if(o||N.button!==0)return;let k=zt(N.clientX);if(!k||k.disabled)return;let q=N.pointerType==="touch",ut=!q||k.value===T.current;if(O.current={id:N.pointerId,touch:q,drag:ut,x:N.clientX,moved:!1},ut&&r.current?.setAttribute("data-pressed",""),!q){Gt(k.value);try{N.currentTarget.setPointerCapture(N.pointerId)}catch{}}},Xt=N=>{let k=O.current;if(!k||k.id!==N.pointerId||!k.moved&&Math.abs(N.clientX-k.x)<(k.touch?8:3)||(k.moved=!0,!k.drag))return;let q=zt(N.clientX);q&&!q.disabled&&Gt(q.value)},Za=N=>{let k=O.current;if(!(!k||k.id!==N.pointerId)){if(k.touch&&!k.moved){let q=zt(N.clientX);q&&Gt(q.value)}jt()}},ha=c==="tabs";return(0,he.jsxs)("div",{ref:r,className:["ui-segc",v].filter(Boolean).join(" "),"data-size":p,"data-variant":x,"data-full":u||void 0,"data-disabled":o||void 0,children:[(0,he.jsx)("style",{href:"ui-segmented-control-clean",precedence:"default",children:V1}),(0,he.jsx)("div",{ref:s,className:"ui-segc__scroller",onScroll:qe,children:(0,he.jsxs)("div",{ref:b,className:"ui-segc__track",role:ha?"tablist":"radiogroup","aria-label":f,"aria-labelledby":h,"aria-disabled":o||void 0,"aria-orientation":ha?"horizontal":void 0,onKeyDown:A,onPointerDown:ge,onPointerMove:Xt,onPointerUp:Za,onPointerCancel:jt,onLostPointerCapture:jt,children:[(0,he.jsx)("span",{ref:S,className:"ui-segc__pill","aria-hidden":"true"}),m.map((N,k)=>{let q=k===L,ut=N.label??(N.icon?null:String(N.value)),I=Z1(N.count);return(0,he.jsx)("button",{type:"button",className:"ui-segc__opt",role:ha?"tab":"radio","aria-checked":ha?void 0:q,"aria-selected":ha?q:void 0,"aria-controls":ha?N.controls:void 0,"aria-label":N.ariaLabel,"data-active":q||void 0,disabled:N.disabled||o,tabIndex:k===Wt?0:-1,onClick:()=>Gt(N.value),children:(0,he.jsxs)("span",{className:"ui-segc__content",children:[N.icon&&(0,he.jsx)("span",{className:"ui-segc__icon",onErrorCapture:lt=>lt.target.style.visibility="hidden",children:N.icon}),ut!=null&&(0,he.jsx)("span",{className:"ui-segc__label",dir:"auto",children:ut}),I!=null&&I!==""&&(0,he.jsx)("span",{className:"ui-segc__count",children:I},String(I)),N.badge!=null&&(0,he.jsx)("span",{className:"ui-segc__badge",children:N.badge})]})},String(N.value))})]})})]})}var Z1=t=>typeof t=="number"?Number.isFinite(t)?t.toLocaleString("en-US"):null:t,V1=`
+]:"有什么需要我处理的？"}),(0,g.jsx)("input",{type:"file","aria-label":"\u9009\u62E9\u672C\u5730\u5DE5\u7A0B",hidden:!0,multiple:!0,ref:A=>{y.current=A,A?.setAttribute("webkitdirectory",""),A?.setAttribute("directory","")},onChange:A=>{let zt=Array.from(A.target.files||[]);if(zt.length){let jt=zt[0].webkitRelativePath.split("/")[0]||zt[0].name;U({name:jt,count:zt.length})}A.target.value=""}})]}),(0,g.jsxs)("div",{className:"launch-stack",children:[p.mode!=="Workflow"&&(0,g.jsx)("div",{className:"launch-deck"+(i?" has-on":""),role:"group","aria-label":"\u80FD\u529B\u5165\u53E3",children:lc.map(A=>(0,g.jsxs)("button",{type:"button",className:"launch-card tone-"+A.tone+(A.id===i?" on":""),style:{"--rot":A.rot+"deg","--dy":A.dy,"--vis":A.vis},"aria-pressed":A.id===i,title:A.blurb,onClick:()=>J(A.id),children:[(0,g.jsx)("i",{className:"lc-tab","aria-hidden":"true"}),(0,g.jsx)("i",{className:"lc-body","aria-hidden":"true"}),(0,g.jsx)("i",{className:"lc-sheet lc-sheet-b","aria-hidden":"true"}),(0,g.jsx)("span",{className:"lc-sheet lc-sheet-a","aria-hidden":"true",children:(0,g.jsx)("svg",{className:"launch-card-art",viewBox:"0 0 40 42",fill:"none",stroke:"currentColor",strokeWidth:"2.2",strokeLinecap:"round",strokeLinejoin:"round",children:fh[A.id]})}),(0,g.jsxs)("span",{className:"lc-face",children:[(0,g.jsx)("span",{className:"launch-card-code",children:A.code}),(0,g.jsx)("span",{className:"launch-card-name",children:A.name})]})]},A.id))}),(0,g.jsx)("div",{className:"launch-composer-slot",children:(0,g.jsx)(fr,{draft:d,placeholder:Ct,project:O,projectStyle:selectedLocalProject?null:M,workspaceMenu,state:p,onState:x,expert:L?.name,onExpert:o,tools:L?(0,g.jsxs)("span",{className:"lc-expert",children:[L.face?(0,g.jsx)(mh,{face:L.face,tone:L.tone,name:L.name,size:"sm"}):g.jsx("img",{src:window.codeagentBridge.expertAvatar(L.name),width:22,height:22,alt:""}),(0,g.jsx)("span",{children:L.name}),(0,g.jsx)("button",{type:"button","aria-label":"\u53D6\u6D88\u9009\u62E9 "+L.name,onClick:()=>o(""),children:(0,g.jsx)(Ka,{name:"x",size:13})})]}):null,onDraft:A=>{r(A),a(A),b(!1)},onSend:qe})})]}),(p.mode==="Workflow"?(()=>{const wfFlow=launchWorkflows.find(fl=>fl.id===(p.workflowId||launchWorkflows[0].id))||launchWorkflows[0];const wfStages=getLaunchWorkflowStages(wfFlow);const skippedMap=p.wfSkipped||{};const skipped=new Set(skippedMap[wfFlow.id]||[]);const allSteps=wfStages.flatMap(st=>st.steps);const reqCount=allSteps.filter(st=>st.required).length;const selCount=allSteps.filter(st=>st.required||!skipped.has(st.id)).length;const updateSkipped=nextSet=>x({...p,wfSkipped:{...skippedMap,[wfFlow.id]:Array.from(nextSet)}});const toggleStep=step=>{if(step.required)return;const next=new Set(skipped);if(next.has(step.id))next.delete(step.id);else next.add(step.id);updateSkipped(next)};const toggleStage=stg=>{const optSteps=stg.steps.filter(st=>!st.required);if(!optSteps.length)return;const allChecked=optSteps.every(st=>!skipped.has(st.id));const next=new Set(skipped);optSteps.forEach(st=>{if(allChecked)next.add(st.id);else next.delete(st.id)});updateSkipped(next)};const isFull=!!p.wfFullscreen;return g.jsxs("section",{className:"launch-sec launch-wf-preview"+(isFull?" is-full":""),"aria-label":"Workflow 预览与步骤勾选",onKeyDown:ev=>{if(ev.key==="Escape"&&isFull)x({...p,wfFullscreen:false})},children:[g.jsxs("div",{className:"lwf-head",children:[g.jsxs("div",{className:"lwf-head-l",children:[g.jsx(Ka,{name:"workflow",size:15}),g.jsx("b",{children:wfFlow.name}),wfFlow.desc&&g.jsx("span",{className:"lwf-desc",children:wfFlow.desc})]}),g.jsxs("div",{className:"lwf-head-r",children:[g.jsx("span",{className:"lwf-stat",children:`已选 ${selCount} / ${allSteps.length} 步 · 含 ${reqCount} 个必选`}),skipped.size>0&&g.jsx("button",{type:"button",className:"lwf-reset",onClick:()=>updateSkipped(new Set()),children:"恢复全选"}),g.jsx("button",{type:"button",className:"lwf-full-btn",title:isFull?"退出全屏":"全屏配置步骤","aria-label":isFull?"退出全屏":"全屏配置步骤",onClick:()=>x({...p,wfFullscreen:!isFull}),children:g.jsx(Ka,{name:isFull?"x":"expand",size:14})})]})]}),g.jsx("div",{className:"lwf-stages",children:wfStages.map((stg,si)=>{const optSteps=stg.steps.filter(st=>!st.required);const allReq=optSteps.length===0;const stgCheckedCount=stg.steps.filter(st=>st.required||!skipped.has(st.id)).length;const stgAllOn=stgCheckedCount===stg.steps.length;const stgPartial=stgCheckedCount>0&&stgCheckedCount<stg.steps.length;return g.jsxs("div",{className:"lwf-stage"+(stgCheckedCount===0?" is-off":""),children:[g.jsxs("button",{type:"button",className:"lwf-stage-head"+(allReq?" is-locked":""),disabled:allReq,onClick:()=>toggleStage(stg),title:allReq?"该阶段全部为必选步骤":"点击勾选或取消该阶段的可选步骤",children:[g.jsx("span",{className:"lwf-chk"+(stgAllOn?" on":stgPartial?" partial":"")+(allReq?" locked":""),children:stgAllOn?"✓":stgPartial?"−":""}),g.jsx("span",{className:"lwf-stage-lbl",children:stg.label}),allReq&&g.jsx("span",{className:"lwf-req-tag",children:"必选阶段"})]}),g.jsx("div",{className:"lwf-steps",children:stg.steps.map(step=>{const checked=step.required||!skipped.has(step.id);return g.jsxs("button",{type:"button",className:"lwf-step"+(checked?" on":" off")+(step.required?" locked":""),disabled:step.required,"aria-pressed":checked,onClick:()=>toggleStep(step),title:step.required?"必选步骤，不可取消勾选":"点击切换是否执行该步骤",children:[g.jsx("span",{className:"lwf-chk"+(checked?" on":"")+(step.required?" locked":""),children:checked?"✓":""}),g.jsxs("span",{className:"lwf-step-copy",children:[g.jsx("span",{className:"lwf-step-lbl",children:step.label}),isFull&&step.prompt&&g.jsx("small",{className:"lwf-step-sub",children:step.prompt})]}),step.required&&g.jsx("span",{className:"lwf-req-tag",children:"必选"})]},step.id)})})]},stg.id)})}),isFull&&g.jsxs("div",{className:"lwf-full-foot",children:[g.jsx("span",{className:"lwf-stat",children:"点击阶段或步骤即可勾选执行范围，带「必选」标记的步骤不可取消"}),g.jsx("button",{type:"button",className:"sites-create-btn",onClick:()=>x({...p,wfFullscreen:false}),children:"完成配置"})]})]})})():(0,g.jsxs)("section",{className:"launch-sec","aria-label":"\u7075\u611F",children:[(0,g.jsx)("div",{className:"launch-gallery",children:Gt.map(A=>(0,g.jsxs)("button",{type:"button",className:"launch-idea",onClick:()=>et(A.prompt,!0),children:[(0,g.jsx)("span",{className:"launch-idea-art",children:(0,g.jsx)("span",{className:"launch-illustration",dangerouslySetInnerHTML:{__html:coverArt(A.illustration)}})}),(0,g.jsx)("strong",{children:A.title})]},A.id))})]}))]})})})}var hp=W(tp()),gp=W(mc());var Mt=W(ve()),he=W(yt());function ep({options:t,value:e,defaultValue:a,onChange:n,size:l="md",variant:i="buttons",fullWidth:u=!1,kind:c="radio",disabled:o=!1,"aria-label":f,"aria-labelledby":h,className:v}){let m=(0,Mt.useMemo)(()=>{let N=new Set;return(Array.isArray(t)?t:[]).filter(k=>!k||k.value==null||N.has(String(k.value))?!1:(N.add(String(k.value)),!0))},[t]),p=l==="sm"||l==="lg"?l:"md",x=i==="tray"||i==="underline"?i:"buttons",[w,U]=(0,Mt.useState)(()=>a??m.find(N=>!N.disabled)?.value),d=e!==void 0?e:w,r=(0,Mt.useRef)(null),s=(0,Mt.useRef)(null),b=(0,Mt.useRef)(null),S=(0,Mt.useRef)(null),T=(0,Mt.useRef)(d);T.current=d;let y=(0,Mt.useRef)(!1),z=(0,Mt.useRef)(0),M=(0,Mt.useRef)(void 0),O=(0,Mt.useRef)(null),R=()=>Array.from(b.current?.querySelectorAll(":scope > .ui-segc__opt")??[]),L=m.findIndex(N=>N.value===d),Wt=L>=0?L:m.findIndex(N=>!N.disabled),Gt=N=>{let k=m.find(q=>q.value===N);!k||k.disabled||o||N===T.current||(T.current=N,e===void 0&&U(N),n?.(N))},et=()=>{let N=R();if(!N.length||!b.current)return;let k=getComputedStyle(N[0]),q=parseFloat(k.paddingLeft)+parseFloat(k.paddingRight),ut=N.map(I=>I.firstElementChild.offsetWidth+q);u?(b.current.style.setProperty("--ui-segc-min",`${Math.max(...ut)}px`),N.forEach(I=>I.style.width="")):N.forEach((I,lt)=>I.style.width=`${ut[lt]}px`)},J=N=>{let k=b.current,q=S.current;if(!k||!q)return;let ut=k.querySelector(":scope > .ui-segc__opt[data-active]");if(!ut||!ut.offsetWidth){q.style.opacity="0";return}let I=ut.offsetLeft,lt=ut.offsetWidth;if(x==="underline"){let gn=ut.firstElementChild;I+=gn.offsetLeft,lt=gn.offsetWidth}let Zt=!q.dataset.ready||!N&&!y.current,fl=parseFloat(q.style.left)||0;!Zt&&I!==fl&&(q.dataset.dir=I>fl?"right":"left"),Zt&&(q.style.transition="none"),q.style.opacity="1",q.style.left=`${I}px`,q.style.right=`${k.clientWidth-I-lt}px`,Zt&&(q.dataset.ready="1",q.offsetWidth,q.style.transition="")},qe=()=>{let N=s.current;if(!N)return;let k=N.scrollWidth-N.clientWidth;r.current?.toggleAttribute("data-overflow",k>1),N.style.setProperty("--ui-segc-fade-l",N.scrollLeft>1?"24px":"0px"),N.style.setProperty("--ui-segc-fade-r",N.scrollLeft<k-1?"24px":"0px")},Ct=N=>{let k=s.current,q=b.current,ut=q?.querySelector(":scope > .ui-segc__opt[data-active]");if(!k||!q||!ut||k.scrollWidth<=k.clientWidth+1)return;let I=q.offsetLeft+ut.offsetLeft-(k.clientWidth-ut.offsetWidth)/2;k.scrollTo({left:Math.max(0,I),behavior:N?"smooth":"auto"})};(0,Mt.useLayoutEffect)(()=>{let N=b.current,k=s.current;if(!N||!k)return;let q=()=>{et(),J(!1),qe()};q();let ut=requestAnimationFrame(()=>r.current?.setAttribute("data-ready","")),I=0,lt=new ResizeObserver(()=>{cancelAnimationFrame(I),I=requestAnimationFrame(q)});return lt.observe(k),lt.observe(N),N.querySelectorAll(".ui-segc__opt, .ui-segc__content").forEach(Zt=>lt.observe(Zt)),()=>{lt.disconnect(),cancelAnimationFrame(I),cancelAnimationFrame(ut)}},[m.length,u,x,p]),(0,Mt.useLayoutEffect)(()=>{if(M.current===d)return;let N=M.current===void 0;M.current=d,N||(y.current=!0,clearTimeout(z.current),z.current=window.setTimeout(()=>y.current=!1,240)),J(!N),Ct(!N);let k=b.current;!N&&k&&k.contains(document.activeElement)&&R()[L]?.focus({preventScroll:!0})},[d]),(0,Mt.useEffect)(()=>()=>clearTimeout(z.current),[]);let A=N=>{let k=m.filter(Zt=>!Zt.disabled);if(!k.length||o)return;let q=c==="radio"?["ArrowLeft","ArrowUp"]:["ArrowLeft"],ut=c==="radio"?["ArrowRight","ArrowDown"]:["ArrowRight"],I=k.findIndex(Zt=>Zt.value===T.current),lt;q.includes(N.key)?lt=k[(I-1+k.length)%k.length]:ut.includes(N.key)?lt=k[(I+1)%k.length]:N.key==="Home"?lt=k[0]:N.key==="End"&&(lt=k[k.length-1]),lt&&(N.preventDefault(),Gt(lt.value),R()[m.indexOf(lt)]?.focus())},zt=N=>{let k=-1,q=1/0;return R().forEach((ut,I)=>{let lt=ut.getBoundingClientRect(),Zt=N<lt.left?lt.left-N:N>lt.right?N-lt.right:0;Zt<q&&(q=Zt,k=I)}),m[k]},jt=()=>{O.current=null,r.current?.removeAttribute("data-pressed")},ge=N=>{if(o||N.button!==0)return;let k=zt(N.clientX);if(!k||k.disabled)return;let q=N.pointerType==="touch",ut=!q||k.value===T.current;if(O.current={id:N.pointerId,touch:q,drag:ut,x:N.clientX,moved:!1},ut&&r.current?.setAttribute("data-pressed",""),!q){Gt(k.value);try{N.currentTarget.setPointerCapture(N.pointerId)}catch{}}},Xt=N=>{let k=O.current;if(!k||k.id!==N.pointerId||!k.moved&&Math.abs(N.clientX-k.x)<(k.touch?8:3)||(k.moved=!0,!k.drag))return;let q=zt(N.clientX);q&&!q.disabled&&Gt(q.value)},Za=N=>{let k=O.current;if(!(!k||k.id!==N.pointerId)){if(k.touch&&!k.moved){let q=zt(N.clientX);q&&Gt(q.value)}jt()}},ha=c==="tabs";return(0,he.jsxs)("div",{ref:r,className:["ui-segc",v].filter(Boolean).join(" "),"data-size":p,"data-variant":x,"data-full":u||void 0,"data-disabled":o||void 0,children:[(0,he.jsx)("style",{href:"ui-segmented-control-clean",precedence:"default",children:V1}),(0,he.jsx)("div",{ref:s,className:"ui-segc__scroller",onScroll:qe,children:(0,he.jsxs)("div",{ref:b,className:"ui-segc__track",role:ha?"tablist":"radiogroup","aria-label":f,"aria-labelledby":h,"aria-disabled":o||void 0,"aria-orientation":ha?"horizontal":void 0,onKeyDown:A,onPointerDown:ge,onPointerMove:Xt,onPointerUp:Za,onPointerCancel:jt,onLostPointerCapture:jt,children:[(0,he.jsx)("span",{ref:S,className:"ui-segc__pill","aria-hidden":"true"}),m.map((N,k)=>{let q=k===L,ut=N.label??(N.icon?null:String(N.value)),I=Z1(N.count);return(0,he.jsx)("button",{type:"button",className:"ui-segc__opt",role:ha?"tab":"radio","aria-checked":ha?void 0:q,"aria-selected":ha?q:void 0,"aria-controls":ha?N.controls:void 0,"aria-label":N.ariaLabel,"data-active":q||void 0,disabled:N.disabled||o,tabIndex:k===Wt?0:-1,onClick:()=>Gt(N.value),children:(0,he.jsxs)("span",{className:"ui-segc__content",children:[N.icon&&(0,he.jsx)("span",{className:"ui-segc__icon",onErrorCapture:lt=>lt.target.style.visibility="hidden",children:N.icon}),ut!=null&&(0,he.jsx)("span",{className:"ui-segc__label",dir:"auto",children:ut}),I!=null&&I!==""&&(0,he.jsx)("span",{className:"ui-segc__count",children:I},String(I)),N.badge!=null&&(0,he.jsx)("span",{className:"ui-segc__badge",children:N.badge})]})},String(N.value))})]})})]})}var Z1=t=>typeof t=="number"?Number.isFinite(t)?t.toLocaleString("en-US"):null:t,V1=`
 /* Animatable custom properties: the equal segment width and the soft edges glide too */
 @property --ui-segc-min { syntax: "<length>"; inherits: true; initial-value: 0px; }
 @property --ui-segc-fade-l { syntax: "<length>"; inherits: false; initial-value: 0px; }
@@ -7929,7 +8014,7 @@ let M=v==="unlinked"?{label:"无项目关联",n:"unlinked"}:e.find(A=>A.n===v)||
 </script>
 <script src="assets/knowledge-center.js?v=2"></script>
 <script src="assets/vendor/prism/prism.min.js" data-manual></script>
-<script src="assets/task-workspace.js?v=66"></script>
+<script src="assets/task-workspace.js?v=67"></script>
 <script src="assets/obsidian-prism.js?v=18"></script>
 <script src="assets/global-search.js"></script>
 </body>

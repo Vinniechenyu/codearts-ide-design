@@ -1964,6 +1964,25 @@ html[data-glyphs-off] .launch-glyphs {display:none}
   max-height:min(310px,40vh); overflow:auto;
 }
 .lc-status .lc-status-btn {height:30px;margin-inline:0;border:0;border-radius:999px;padding-inline:9px}
+.lc-runtime {min-width:0}
+.runtime-current,.runtime-host-label,.remote-results button>span {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lc-runtime .lc-status-btn {min-width:0;max-width:min(260px,42vw)}
+.lc-runtime .lc-status-btn svg,.remote-machines svg {flex:none}
+.runtime-host-label {display:inline-block;max-width:22ch;vertical-align:middle}
+.quick-environment .runtime-host-label {max-width:15ch}
+.runtime-menu [aria-expanded=true],.remote-results [aria-checked=true] {background:var(--int-subtle)}
+.remote-machines {width:246px}
+.remote-search {display:flex;align-items:center;gap:8px;padding:8px;color:var(--text-2);border-bottom:1px solid var(--border-subtle)}
+.remote-search input,.ssh-address input {box-sizing:border-box;width:100%;min-width:0;font:inherit;color:var(--text-1)}
+.remote-search input {background:transparent;border:0}
+.remote-results {max-height:185px;overflow:auto;margin-top:4px}
+.remote-machines p {margin:0;padding:10px 9px;font-size:12px;color:var(--text-3)}
+.remote-machines .ssh-back {color:var(--text-2)}
+.ssh-address {display:grid;gap:6px;padding:8px 9px;font-size:12px}
+.ssh-address input {padding:7px 8px;border:1px solid var(--border-subtle);border-radius:6px;background:var(--surface-2)}
+.remote-machines p[role=alert] {padding:0 9px 6px;color:var(--devui-danger-text)}
+.remote-machines .ssh-confirm {justify-content:center;background:var(--int-subtle);font-weight:500}
+.remote-machines .ssh-confirm:disabled {color:var(--text-dis)}
 
 .task-launch-page .launch-project-menu,
 .task-launch-page .launch-project-menu button,
