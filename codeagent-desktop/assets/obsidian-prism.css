@@ -2045,6 +2045,13 @@ html[data-mode="dark"] .profile-portrait {background:#303030}
   position:fixed; inset:auto; margin:0; max-width:calc(100vw - 12px);
   min-width:0; overflow:auto; overscroll-behavior:contain;
 }
+.lc-workspace .remote-folder-menu {
+  width:max-content;
+  min-width:min(200px,calc(100vw - 12px));
+  max-width:min(560px,calc(100vw - 12px));
+}
+.remote-folder-menu button > span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.remote-folder-menu button > svg {flex:none}
 .launch-add:popover-open {display:block}
 .launch-add-root {width:154px; flex-shrink:0}
 .launch-picker {width:246px;box-sizing:border-box}
