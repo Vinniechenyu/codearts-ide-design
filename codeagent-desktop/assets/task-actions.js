@@ -30,7 +30,7 @@ function leaveArchivedTask() {
   }
 }
 
-function openTaskMenu(trigger, task, keyboard) {
+function openTaskMenu(trigger, task, keyboard, point) {
   hideTaskPreview();
   const previous = document.getElementById('taskActions');
   if (previous) {
@@ -38,7 +38,7 @@ function openTaskMenu(trigger, task, keyboard) {
     previous.hidePopover();
     previous.dispose?.();
     previous.remove();
-    if (same) return;
+    if (same && !point) return;
   }
   const menu = document.createElement('div');
   menu.id = 'taskActions';
@@ -60,6 +60,7 @@ function openTaskMenu(trigger, task, keyboard) {
     '<button role="menuitem" data-task-extra aria-haspopup="menu" aria-expanded="false" aria-controls="taskExtraMenu">'+ic('more',15)+'更多'+ic('chev',13)+'</button>' +
     '<div id="taskExtraMenu" popover="auto" role="menu" aria-label="更多任务操作" class="board-pop task-menu">'+
     item('taskCopyName','复制任务名称','doc')+item('taskCopyId','复制任务编号','link')+'</div><hr>' +
+    (trigger.closest('.rail')?sectionMenuItems(task.id,trigger.closest('[data-rail-section]')?.dataset.railSection)+'<hr>':'') +
     item(task.railArchived?'boardRestore':'railArchive',task.railArchived?'恢复任务':'归档','archive',!task.railArchived) +
     item('boardDelete','永久删除','trash',true);
   const more = menu.querySelector('[data-task-extra]'), sub = menu.querySelector('#taskExtraMenu');
@@ -110,8 +111,8 @@ function openTaskMenu(trigger, task, keyboard) {
     const side = edge && edge.right + menu.offsetWidth + 2*gap <= innerWidth;
     const x = side ? edge.right+gap : trigger.dataset.scope==='detail' ? r.left : r.right-menu.offsetWidth;
     const y = side ? r.top : r.bottom+gap+menu.offsetHeight<=innerHeight ? r.bottom+gap : r.top-menu.offsetHeight-gap;
-    menu.style.left = Math.max(gap,Math.min(x,innerWidth-menu.offsetWidth-gap))+'px';
-    menu.style.top = Math.max(gap,Math.min(y,innerHeight-menu.offsetHeight-gap))+'px';
+    menu.style.left = Math.max(gap,Math.min(point?.x??x,innerWidth-menu.offsetWidth-gap))+'px';
+    menu.style.top = Math.max(gap,Math.min(point?.y??y,innerHeight-menu.offsetHeight-gap))+'px';
     placeSub();
   };
   position();
@@ -169,7 +170,7 @@ function taskActionDialog(task, action) {
         window.codeagentBridge.action('launchCreate', JSON.stringify({
           type:task.kind==='code'?'code':'general', source:task.launchConfig?.source || (task.kind==='code'?'local':'general'),
           workspace:project.label, workspaceId:task.proj, target:task.launchConfig?.target || (project.env==='cloud'?'云端沙箱':'本地'),
-          ...(task.launchConfig?.sshHost?{sshHost:task.launchConfig.sshHost}:{}),
+          ...(task.launchConfig?.sshHost?{sshHost:task.launchConfig.sshHost,sshDeviceId:task.launchConfig.sshDeviceId,sshDeviceName:task.launchConfig.sshDeviceName,remotePath:task.launchConfig.remotePath}:{}),
           prompt:value, parentTaskId:task.id
         }));
         return;

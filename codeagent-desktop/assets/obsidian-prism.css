@@ -1744,16 +1744,19 @@ html[data-theme="as2"] .task-launch-inner {
 .quick-meta svg {flex:none}
 .quick-runtime {white-space:nowrap}
 html[data-theme="as2"] .rail .space-row .nav-item,
-html[data-theme="as2"] .rail #railRuleRows .nav-item,
-html[data-theme="as2"] .rail .space-children .personal-row {font-size:14px!important;font-weight:400!important;color:var(--op-fg,var(--dm-ink,var(--text-1)))!important}
-.space-children .personal-row>span {font-size:inherit}
-html[data-theme="as2"] .rail :is(.space-label, #railRuleRows .nav-label) {font-size:12px!important;font-weight:500!important;color:var(--op-fg-2,var(--md-text-secondary,var(--text-2,#595959)))!important}
-html[data-theme="as2"] .rail :is(.space-label, #railRuleRows .nav-label):hover {color:var(--op-fg,var(--md-text-primary,var(--text-1,#191919)))!important}
+html[data-theme="as2"] .rail .personal-row {font-size:14px!important;font-weight:400!important;color:var(--op-fg,var(--dm-ink,var(--text-1)))!important}
+.rail .personal-row>.rail-entry-label {font-size:inherit}
+.rail-entry-label {display:inline-flex;align-items:center;min-width:0;max-width:100%;gap:5px}
+.rail-entry-name {min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.rail-entry-label i {display:inline-flex;flex:none;color:var(--text-3)}
+.rail-rule-row .rail-rule-cloud {margin-inline-start:auto;color:var(--text-3)}
+html[data-theme="as2"] .rail .space-label {font-size:12px!important;font-weight:500!important;color:var(--op-fg-2,var(--md-text-secondary,var(--text-2,#595959)))!important}
+html[data-theme="as2"] .rail .space-label:hover {color:var(--op-fg,var(--md-text-primary,var(--text-1,#191919)))!important}
 html[data-theme="as2"] .rail .space-label svg {opacity:.72}
 .space-quick,.task-quick {visibility:visible;opacity:0;pointer-events:none}
 .space-row:is(:hover,:focus-within) .space-quick,.personal-line:is(:hover,:focus-within) .task-quick {opacity:1;pointer-events:auto}
 
-html[data-theme="as2"] .rail :is(.space-row .nm, .personal-row>span, #railRuleRows .nav-item .nm) {
+html[data-theme="as2"] .rail :is(.space-row .nm, .personal-row>.rail-entry-label) {
   color: var(--op-fg, var(--dm-ink, var(--text-1))) !important;
 }
 .personal-head .space-label[aria-expanded=true] svg {transform:rotate(90deg)}
@@ -1770,7 +1773,6 @@ html[data-theme="as2"] .rail :is(.space-row .nm, .personal-row>span, #railRuleRo
 .rail .rail-popover[role="menu"] .popover-item.on {font-weight:600}
 .rail .rail-popover[role="menu"] .popover-item svg {color:currentColor;opacity:.85}
 
-#railRuleRows .personal-head {margin-inline:6px}
 .board-search {display:flex;align-items:center;gap:6px;padding-left:10px;border:1px solid var(--border-subtle);border-radius:10px;color:var(--text-2);max-width:100%}
 .board-search .task-search {border:0;background:transparent;width:min(235px,34vw)}
 .filter-trigger[popovertarget="boardFilters"] {display:inline-flex;align-items:center;gap:5px;border-radius:20px}
@@ -1792,7 +1794,7 @@ html[data-theme="as2"] .rail :is(.space-row .nm, .personal-row>span, #railRuleRo
 .board-search:focus-within {border-color:var(--text-2)}
 .board-search .task-search:focus {outline:0;box-shadow:none}
 .rail-sections {display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:12px}
-.rail-sections #railRuleRows {display:contents}
+.rail-sections #railBuckets {display:contents}
 .rail-sections .nav-group {margin-block:0;padding-block:0}
 .rail-sections .personal-head {height:30px;margin-block:0}
 
@@ -1973,16 +1975,10 @@ html[data-glyphs-off] .launch-glyphs {display:none}
 .runtime-menu [aria-expanded=true],.remote-results [aria-checked=true] {background:var(--int-subtle)}
 .remote-machines {width:246px}
 .remote-search {display:flex;align-items:center;gap:8px;padding:8px;color:var(--text-2);border-bottom:1px solid var(--border-subtle)}
-.remote-search input,.ssh-address input {box-sizing:border-box;width:100%;min-width:0;font:inherit;color:var(--text-1)}
-.remote-search input {background:transparent;border:0}
+.remote-search input {box-sizing:border-box;width:100%;min-width:0;font:inherit;color:var(--text-1);background:transparent;border:0}
 .remote-results {max-height:185px;overflow:auto;margin-top:4px}
+.remote-results :is(b,em) {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .remote-machines p {margin:0;padding:10px 9px;font-size:12px;color:var(--text-3)}
-.remote-machines .ssh-back {color:var(--text-2)}
-.ssh-address {display:grid;gap:6px;padding:8px 9px;font-size:12px}
-.ssh-address input {padding:7px 8px;border:1px solid var(--border-subtle);border-radius:6px;background:var(--surface-2)}
-.remote-machines p[role=alert] {padding:0 9px 6px;color:var(--devui-danger-text)}
-.remote-machines .ssh-confirm {justify-content:center;background:var(--int-subtle);font-weight:500}
-.remote-machines .ssh-confirm:disabled {color:var(--text-dis)}
 
 .task-launch-page .launch-project-menu,
 .task-launch-page .launch-project-menu button,
@@ -2107,7 +2103,7 @@ html[data-theme="as2"] .workspace-folder .folder-art[data-tinted] .folder-front 
 .personal-line:is(:hover,:focus-within) .personal-row {padding-right:34px}
 .personal-line[data-unread] .personal-row>span::before,.task-popover-item[data-unread] b::before {content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:6px;vertical-align:middle;background:var(--gc-accent,var(--devui-brand))}
 .session-header h1:has(+.task-more-btn) {flex:0 1 auto;min-width:0}
-:is(#taskActions,#taskExtraMenu)[popover] {inset:auto;margin:0;min-width:172px;max-height:min(430px,90vh);padding:5px;z-index:auto}
+:is(#taskActions,#taskExtraMenu,#railContext)[popover] {inset:auto;margin:0;min-width:172px;max-height:min(530px,90vh);overflow:auto;padding:5px;z-index:auto}
 .task-menu button {width:100%;text-align:start;white-space:nowrap;gap:8px;border-radius:6px}
 .task-menu button:is(:hover,:focus-visible) {background:var(--int-subtle)}
 .task-menu [data-task-extra] svg:last-child {margin-left:auto}
@@ -2118,7 +2114,7 @@ html[data-theme="as2"] .task-menu button.danger {color:var(--devui-danger-text,#
 .task-action-dialog h2 {font-size:16px;margin:0}
 .task-action-dialog form {display:grid;gap:14px}
 .task-action-dialog p {font-size:12px;color:var(--text-2);margin:0}
-.task-action-dialog :is(input[name=name],textarea) {width:100%;box-sizing:border-box}
+.task-action-dialog :is(input[name=name],[name=section],textarea) {width:100%;box-sizing:border-box}
 .task-action-dialog footer {display:flex;justify-content:flex-end;gap:6px}
 .task-action-dialog footer button {border-radius:6px}
 .task-action-dialog button:disabled {opacity:.45}

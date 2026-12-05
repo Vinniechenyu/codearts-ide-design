@@ -562,6 +562,37 @@ html[data-theme="as2"] .global-search-dialog input:focus {
 .settings-avatar {display:inline-grid;place-items:center;color:white;flex:none;border-radius:50%;}
 .settings-block progress {display:block;width:100%;margin:12px 0;}
 
+.settings-remote > p {margin:0 0 18px;line-height:1.6;}
+.settings-remote .seg {max-width:100%;}
+.settings-remote .rd-heading {display:flex;align-items:center;justify-content:space-between;gap:10px;margin:24px 0 10px;}
+.settings-remote .rd-heading h3 {margin:0;}
+.rd-list {list-style:none;padding:0;margin:0;}
+.rd-list,.rd-form,.settings-remote [role=tabpanel] > .rd-row {border:1px solid var(--gc-bd);border-radius:12px;background:var(--gc-card);}
+.rd-row {display:flex;align-items:center;gap:12px;min-width:0;padding:12px 14px;}
+.rd-row + .rd-row {border-top:1px solid var(--gc-bd);}
+.rd-row > svg {flex:none;color:var(--gc-fg-2);}
+.rd-info {min-width:0;flex:1;}
+.rd-info b,.rd-info small {display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+.rd-info b,.rd-form > b {font-size:13px;font-weight:550;}
+.rd-info small,.rd-state {font-size:11px;color:var(--gc-fg-2);}
+.rd-info small,.rd-info p {margin:3px 0 0;line-height:1.5;}
+.rd-state {flex:none;white-space:nowrap;}
+.rd-connected {display:inline-block;flex:none;width:7px;height:7px;border-radius:50%;background:var(--devui-success-text,#21854f);}
+.rd-actions {display:flex;align-items:center;gap:4px;flex:none;}
+.rd-form {display:grid;gap:10px;padding:14px;margin-top:10px;}
+.rd-form label {display:grid;gap:5px;font-size:12px;color:var(--gc-fg-2);}
+.rd-form :is(input,textarea) {min-width:0;width:100%;box-sizing:border-box;padding:7px 8px;border:1px solid var(--gc-bd);border-radius:6px;background:var(--gc-subtle);color:var(--gc-fg);font:inherit;}
+.rd-form textarea {resize:vertical;}
+.rd-form .rd-actions {justify-content:flex-end;}
+.rd-form p[role=alert] {margin:0;color:var(--devui-danger-text);}
+.rd-discovered {margin-top:10px;}
+@media (max-width:620px) {
+  .settings-remote .rd-row {flex-wrap:wrap;gap:6px 8px;padding:10px;}
+  .settings-remote .rd-info {flex-basis:55%;}
+  .settings-remote .rd-actions {margin-left:auto;}
+  .settings-remote .seg button {padding-inline:7px;}
+}
+
 .titlebar .tb-logo {width:22px;height:22px;flex-basis:22px;}
 html[data-theme="as2"] .titlebar .tb-space>.t-13 {font-size:15px!important;}
 .titlebar .tb-search .kbd {

@@ -11,15 +11,17 @@ function settingsAvatarColor() {
   const color=localStorage.getItem('codeagent.avatarColor');
   return avatarColors.includes(color)?color:avatarColors[0];
 }
-function openDesktopSettings(initial) {
-  const tabs=[['profile','个人资料','user'],['usage','订阅与用量','board'],['prefs','偏好设置','settings'],['keys','快捷键','term'],['general','通用设置','settings'],['archive','已归档','folder'],['about','关于','info']];
+function openDesktopSettings(initial, {addSsh=false}={}) {
+  const tabs=[['profile','个人资料','user'],['usage','订阅与用量','board'],['prefs','偏好设置','settings'],['keys','快捷键','term'],['general','通用设置','settings'],['remote','远程设备','remote-machine'],['archive','已归档','folder'],['about','关于','info']];
   const dialog=document.createElement('dialog');
   dialog.className='desktop-settings';
   dialog.setAttribute('aria-label','设置');
   dialog.innerHTML=`<nav><h2>设置</h2><small>个人</small>${tabs.map(([id,label,icon])=>(id==='general'?'<small>应用与数据</small>':'')+`<button data-tab="${id}">${ic(icon,16)}${label}</button>`).join('')}</nav><section></section><button class="settings-close" aria-label="关闭设置">${ic('x',18)}</button>`;
   const panel=dialog.querySelector('section');
-  let current=initial;
+  let current=initial, showSshForm=addSsh, disposeRemote;
   function draw() {
+    disposeRemote?.();
+    disposeRemote=undefined;
     dialog.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===current)));
     let body='';
     if(current==='profile') {
@@ -33,6 +35,8 @@ function openDesktopSettings(initial) {
       body=`<div class="settings-block"><label class="settings-pair">外观<select data-palette>${themes.map(p=>`<option value="${p.id}" ${window.obsidianPrism.getState().palette===p.id?'selected':''}>${p.name}</option>`).join('')}</select></label><label class="settings-pair">背景字符波纹<input type="checkbox" role="switch" data-glyph ${localStorage.getItem('codeagent.glyphs')!=='off'?'checked':''}></label></div>`;
     } else if(current==='general') {
       body=`<h3>高级设置</h3><div class="settings-block"><label class="settings-pair">最小日志等级（log level）<select data-log-level>${logLevels.map(level=>`<option${level===clientLogLevel()?' selected':''}>${level}</option>`).join('')}</select></label></div>`;
+    } else if(current==='remote') {
+      body='<div class="settings-remote"></div>';
     } else if(current==='about') {
       const info=window.codeagentBuildInfo;
       const time=value=>value?new Date(value).toLocaleString('zh-CN',{hour12:false}):'未记录';
@@ -45,6 +49,10 @@ function openDesktopSettings(initial) {
       body=archived.length?`<div class="settings-block">${archived.map(t=>`<div class="settings-pair">${esc(t.title)}<button data-restore="${t.id}">恢复</button></div>`).join('')}</div>`:'<p>暂无已归档任务</p>';
     }
     panel.innerHTML=`<h2>${tabs.find(t=>t[0]===current)[1]}</h2>${body}`;
+    if(current==='remote'){
+      disposeRemote=mountRemoteDeviceSettings(panel.querySelector('.settings-remote'),showSshForm);
+      showSshForm=false;
+    }
     panel.scrollTop=0;
   }
   dialog.onclick=event=>{
@@ -71,8 +79,12 @@ function openDesktopSettings(initial) {
       draw();
     }
   };
-  dialog.addEventListener('close',()=>{dialog.remove();render();document.querySelector('[data-act=acct]')?.focus();},{once:true});
+  dialog.addEventListener('close',()=>{
+    disposeRemote?.();dialog.remove();render();
+    requestAnimationFrame(()=>document.querySelector(addSsh?'.lc-runtime .lc-status-btn':'[data-act=acct]')?.focus({preventScroll:true}));
+  },{once:true});
   draw();
   document.body.append(dialog);
   dialog.showModal();
+  if(addSsh)panel.querySelector('[name=host]')?.focus();
 }
