@@ -48,7 +48,7 @@ function openDesktopSettings(initial, {addSsh=false}={}) {
       const archived=DATA.tasks.filter(t=>t.railArchived&&!t.deleted);
       body=archived.length?`<div class="settings-block">${archived.map(t=>`<div class="settings-pair">${esc(t.title)}<button data-restore="${t.id}">恢复</button></div>`).join('')}</div>`:'<p>暂无已归档任务</p>';
     }
-    panel.innerHTML=`<h2>${tabs.find(t=>t[0]===current)[1]}</h2>${body}`;
+    panel.innerHTML=current==='remote'?body:`<h2>${tabs.find(t=>t[0]===current)[1]}</h2>${body}`;
     if(current==='remote'){
       disposeRemote=mountRemoteDeviceSettings(panel.querySelector('.settings-remote'),showSshForm);
       showSshForm=false;
