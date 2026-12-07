@@ -127,7 +127,7 @@
   function getWorkspaceFiles(t) {
     const list = [];
     (t.arts || []).forEach((a) => {
-      if (/文件变更/.test(a.n)) return;
+      if (a.boardId || /文件变更/.test(a.n)) return;
       list.push({
         path: a.n.includes('/') ? a.n : `docs/${a.n}`,
         name: a.n.split('/').pop(),
@@ -261,8 +261,14 @@
     if (TW.lastTaskId !== t.id) {
       TW.lastTaskId = t.id;
       S.messageDraft = '';
-      TW.openTools = ['summary'];
-      TW.activeTool = 'summary';
+      TW.openTools = t.workbenchId ? ['browser','summary'] : ['summary'];
+      TW.activeTool = TW.openTools[0];
+      if (t.workbenchId || TW.brHistory.some(url=>personalWorkbenches.previewId(url))) {
+        TW.brUrl=t.workbenchId ? personalWorkbenches.previewUrl(t.workbenchId) : '';
+        TW.brHistory=TW.brUrl?[TW.brUrl]:[];TW.brHistIdx=TW.brHistory.length-1;
+        TW.brAnnotOpen=false;TW.brNotes=[];
+      }
+      if (t.workbenchId) S.rOpen=true;
       TW.addMenuOpen = false;
       TW.activeFilePath = null;
       TW.filePreviewMode = false;
@@ -367,6 +373,7 @@
   /* ---------------------- Center Stream (Reference Timeline) ---------------------- */
   function renderUnifiedStream(t) {
     const arts = t.arts || [];
+    const workbench = arts.find(a=>a.boardId);
     const diffs = getDiffFiles(t);
     const files = getWorkspaceFiles(t);
     const stages = t.stages || [];
@@ -438,7 +445,7 @@
         </div>`;
     }
 
-    const traceLabel = activeWf
+    const traceLabel = workbench ? '工作台搭建专家' : activeWf
       ? `${activeWf.label} · 用时 ${activeWf.dur || '4.2s'}`
       : isRunning
       ? '处理中 · 已用时 4m 18s'
@@ -456,7 +463,7 @@
     ] : null;
 
     return `
-      <div class="tw-user-bubble">${esc(activeWf ? (activeWf.prompt || t.title) : t.title)}</div>
+      <div class="tw-user-bubble">${esc(activeWf ? (activeWf.prompt || t.title) : workbench ? t.launchConfig.prompt : t.title)}</div>
 
       <details class="tw-exec-root" open>
         <summary>
@@ -498,9 +505,9 @@
           <button type="button" class="btn sm acc" data-act="twRetryTask">${twIc('refresh', 12)}重新发起</button>
         </div>` : ''}
 
-      ${(TW.followups[t.id] || []).map((f) => `
+      ${(t.workbenchTurns || TW.followups[t.id] || []).map((f) => `
         <div class="tw-user-bubble">${esc(f.q)}</div>
-        ${f.pending
+        ${workbench ? `<p class="tw-prose">${esc(f.reply)}</p>` : f.pending
           ? `<div class="tw-tool-step"><span class="tw-tool-step-ico run">${ic('clock', 12)}</span><div><b>正在处理追问…</b> <span class="ter">· 检索当前任务上下文</span></div></div>`
           : `<details class="tw-tool-group" open>
               <summary>${ic('chevd', 11)}<span>执行工具 1 次</span></summary>
@@ -511,7 +518,8 @@
             <p class="tw-prose">${esc(f.reply)}</p>`}
       `).join('')}
 
-      ${showDelivery ? (() => {
+      ${workbench ? `<button type="button" class="tw-deliv-art-card" data-act="benchOpen" data-v="${workbench.boardId}">
+        <span class="tw-deliv-art-badge doc">${ic('nav-home',16)}</span><span class="tw-deliv-art-copy"><b>${esc(workbench.n)}</b><small>打开工作台</small></span>${ic('chev',14)}</button>` : showDelivery ? (() => {
         const totalAdd = diffs.reduce((s, f) => s + f.add, 0);
         const totalDel = diffs.reduce((s, f) => s + f.del, 0);
         const realArts = arts.filter((a) => !/文件变更/.test(String(a.n || '')));
@@ -574,7 +582,11 @@
   }
 
   /* ---------------------- Right Panel: 任务摘要 ---------------------- */
+  function artifactTarget(artifact, action, value) {
+    return `data-act="${artifact.boardId?'benchOpen':action}" data-v="${esc(artifact.boardId || value).replaceAll('"','&quot;')}"`;
+  }
   function artifactIcon(a) {
+    if (a.boardId) return 'nav-home';
     if (/\.mdx?$/i.test(a.n)) return 'art-markdown';
     return ({data:'art-table', media:'art-image', code:'code'})[a.t] || 'doc';
   }
@@ -637,7 +649,7 @@
         <div class="tw-sec-head">${sectionToggle('artifacts','任务产物',arts.length)}</div>
         ${arts.length
           ? `<div>${arts.map((a) => `
-              <button type="button" class="tw-file-row" data-act="twOpenFile" data-v="${esc(a.n)}">
+              <button type="button" class="tw-file-row" ${artifactTarget(a,'twOpenFile',a.n)}>
                 ${ic(artifactIcon(a), 14)}
                 <span>${esc(a.n)}</span>
                 <small>${a.st === 'verify' ? '待验证' : '已验证'}</small>
@@ -833,7 +845,7 @@
         </div>
       </form>
       ${TW.brUrl
-        ? `<iframe class="tw-br-frame ${TW.brMobile ? 'mobile' : ''}" src="${esc(TW.brUrl).replaceAll('"','&quot;')}" sandbox="allow-scripts allow-same-origin"></iframe>`
+        ? `<iframe title="浏览器页面" class="tw-br-frame ${TW.brMobile ? 'mobile' : ''}" src="${esc(TW.brUrl).replaceAll('"','&quot;')}" sandbox="allow-scripts allow-same-origin"></iframe>`
         : `<div class="tw-br-empty">
             <img class="tw-br-empty-art" src="assets/editorial-art/browser.webp" alt="">
             <div>输入网址，或打开对话中的链接</div>
@@ -1936,7 +1948,7 @@
       </div>
       <div class="cards2">
         ${filteredArts.map(({ art, task }) => `
-          <button class="card workspace-artifact" data-act="twPaOpenArt" data-v="${esc(task.id)}|${esc(art.n)}">
+          <button class="card workspace-artifact" ${artifactTarget(art,'twPaOpenArt',task.id+'|'+art.n)}>
             ${fileTypeBadge(art.n)}
             <span>
               <b>${esc(art.n)}</b>
@@ -2013,11 +2025,7 @@
       </div>`;
 
     return `<div class="phead">
-      <div class="workspace-breadcrumb">
-        <button class="lk2" data-act="page" data-v="home">工作台</button>
-        <span class="tw-crumb-sep" aria-hidden="true"></span>
-        <span>${esc(p.label)}</span>
-      </div>
+      ${personalWorkbenches.workspaceBreadcrumb(p.label)}
       <div class="phead-row">
         <span class="workspace-detail-icon">${workspaceGlyph(p,26)}</span>
         <div style="min-width:0">
@@ -2167,7 +2175,7 @@
               </div>
               <div class="pa-list">
                 ${recentArts.map(({ a, t }) => `
-                  <button type="button" class="pa-item" data-act="twPaOpenArt" data-v="${esc(t.id)}|${esc(a.n)}">
+                  <button type="button" class="pa-item" ${artifactTarget(a,'twPaOpenArt',t.id+'|'+a.n)}>
                     ${ic(a.t === 'code' ? 'code' : 'doc', 14)}
                     <span class="pa-item-main">
                       <b>${esc(a.n)}</b>
@@ -2206,6 +2214,7 @@
       return TW.activeFilePath.split('/').pop();
     }
     if (id === 'browser' && TW.brUrl) {
+      if (personalWorkbenches.previewId(TW.brUrl)) return TOOL_META.browser[0];
       return TW.brUrl.replace(/^https?:\/\//, '').split('/')[0];
     }
     return TOOL_META[id][0];
@@ -2270,7 +2279,7 @@
     return `<div class="three two tw-unified ${S.rFull ? 'rfull' : ''}">
       <div class="dom-c">
         <div class="dom-c-h session-header">
-          <button class="task-back" data-act="workspace" data-v="${esc(t.proj)}">${workspaceGlyph(P(t.proj),14,'folder')}${esc(P(t.proj).label)}</button>
+          ${t.workbenchId?`<button class="task-back" data-act="page" data-v="workbenches">${ic('nav-home',14)}我的工作台</button>`:`<button class="task-back" data-act="workspace" data-v="${esc(t.proj)}">${workspaceGlyph(P(t.proj),14,'folder')}${esc(P(t.proj).label)}</button>`}
           <span class="tw-crumb-sep" aria-hidden="true"></span>
           <h1 class="t-h16" style="margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.title)}</h1>
           ${taskMoreButton(t,'detail')}
@@ -2281,9 +2290,7 @@
 
         <div class="stream scroll tw-stream">${renderUnifiedStream(t)}</div>
 
-        <div class="tw-composer-wrap">
-          <div class="cbox"><textarea placeholder="补充要求，或继续追问…"></textarea></div>
-        </div>
+        <div class="tw-composer-wrap" data-task-composer></div>
       </div>
 
       ${renderRightArea(t)}
@@ -2294,6 +2301,10 @@
   window.taskWorkspaceAction = function taskWorkspaceAction(act, v) {
     const t = T(S.taskId);
     switch (act) {
+      case 'twWorkbenchBrowser':
+        openTool('browser');
+        if (TW.brUrl!==personalWorkbenches.previewUrl(v)) {taskWorkspaceAction('twBrGo',personalWorkbenches.previewUrl(v));return;}
+        break;
       case 'twOpenTool':
         openTool(v);
         break;
@@ -2500,12 +2511,17 @@
         TW.demoAdvanced[t.id] = false;
         toast('已重新发起任务运行');
         break;
+      case 'twSendComposer':
       case 'twSendFollowup': {
-        const q = v.trim();
+        const config=act==='twSendComposer'?JSON.parse(v):null;
+        const q = (config?config.prompt:v).trim();
         if (!q) { toast('请输入补充要求或追问内容'); return; }
+        S.messageDraft='';
+        if (config) t.followupConfig=config;
+        if (t.workbenchId) {personalWorkbenches.revise(t,q,config);return;}
         if (!TW.followups[t.id]) TW.followups[t.id] = [];
         const item = {
-          q,
+          q, config,
           pending: true,
           tool: t.kind === 'code' ? '更新代码与自检' : '补充分析与产物修订',
           reply: `已收到你的补充要求「${q}」。我已同步更新当前任务上下文与右侧产物预览，你可以直接在右侧「文件」或「变更」面板中核对最新结果。`,
@@ -2740,7 +2756,7 @@
         TW.diffRead[v] = !TW.diffRead[v];
         break;
       case 'twBrGo': {
-        const url = v.startsWith('http') ? v : `https://${v}`;
+        const url = personalWorkbenches.previewId(v) || v.startsWith('http') ? v : `https://${v}`;
         TW.brUrl = url;
         TW.brHistory = TW.brHistory.slice(0, TW.brHistIdx + 1);
         TW.brHistory.push(url);

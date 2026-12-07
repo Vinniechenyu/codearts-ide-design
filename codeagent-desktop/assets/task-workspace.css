@@ -93,7 +93,7 @@
   border-radius:12px;
   background:var(--tw-bg);
 }
-.tw-task-credits {display:inline-flex;flex:none;align-items:center;gap:5px;margin-inline-start:auto;padding-inline-start:10px;border-inline-start:1px solid var(--tw-bd);font-size:12px;color:var(--tw-fg-2)}
+.tw-task-credits {display:inline-flex;flex:none;align-items:center;gap:5px;margin-inline-start:auto;font-size:12px;color:var(--tw-fg-2)}
 .tw-task-credits b {font-weight:600;font-variant-numeric:tabular-nums;color:var(--tw-fg)}
 .tw-panel-open { position:absolute; top:calc((var(--session-header-height) - 28px) / 2); right:18px; }
 .tw-rail-btn.tip::after { left:auto; right:calc(100% + 8px); }
@@ -1808,6 +1808,9 @@ html:is([data-codearts-theme="dark"],[data-prism-mode="dark"]) :is(.tw-deliv-dif
 .tw-unified .tw-stream, .tw-unified .tw-composer-wrap {
   padding-inline:max(var(--conversation-gutter), calc((100% - var(--conversation-width)) / 2))!important;
 }
+.tw-composer-wrap .tw-task-launch {display:block;margin:0;min-width:0;}
+.tw-task-launch .lc-status {white-space:nowrap;}
+.tw-task-launch .lc-workspace {min-width:0;max-width:100%;}
 
 /* ==========================================================================
    OBSERVABILITY TRACE DASHBOARD (观测看板 · 执行轨迹)

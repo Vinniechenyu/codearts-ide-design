@@ -1746,10 +1746,12 @@ html[data-theme="as2"] .task-launch-inner {
 html[data-theme="as2"] .rail .space-row .nav-item,
 html[data-theme="as2"] .rail .personal-row {font-size:14px!important;font-weight:400!important;color:var(--op-fg,var(--dm-ink,var(--text-1)))!important}
 .rail .personal-row>.rail-entry-label {font-size:inherit}
-.rail-entry-label {display:inline-flex;align-items:center;min-width:0;max-width:100%;gap:5px}
+.rail-entry-label {display:inline-flex;align-items:center;min-width:0;max-width:100%;flex:1}
 .rail-entry-name {min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.rail-entry-label i {display:inline-flex;flex:none;color:var(--text-3)}
-.rail-rule-row .rail-rule-cloud {margin-inline-start:auto;color:var(--text-3)}
+.rail-trigger-mark {display:inline-flex;align-items:center;justify-content:center;flex:0 0 14px;color:var(--text-3)}
+.rail-rule-row .rail-rule-cloud {flex:none;color:var(--text-3)}
+.task-popover-item>.rail-trigger-mark {margin-inline-start:auto}
+.task-popover-item>.compact-task-name {min-width:0;flex:1}
 html[data-theme="as2"] .rail .space-label {font-size:12px!important;font-weight:500!important;color:var(--op-fg-2,var(--md-text-secondary,var(--text-2,#595959)))!important}
 html[data-theme="as2"] .rail .space-label:hover {color:var(--op-fg,var(--md-text-primary,var(--text-1,#191919)))!important}
 html[data-theme="as2"] .rail .space-label svg {opacity:.72}
@@ -2064,9 +2066,19 @@ html[data-mode="dark"] .profile-portrait {background:#303030}
 .launch-policy {width:292px}
 .launch-composer [data-danger],.launch-composer [data-danger] :is(svg,b,em) {color:var(--devui-danger-text)}
 .launch-policy-button {font-family:inherit; white-space:nowrap}
-@media(max-width:760px) {
-  .launch-policy-button span {display:none}
-  .lc-bar {flex-wrap:wrap}
+.launch-composer .lc-paper {container:composer-tools / inline-size}
+.launch-composer .lc-bar {flex-wrap:nowrap;white-space:nowrap}
+@container composer-tools (max-width:720px) {
+  .lc-bar {gap:3px}
+  .lc-bar .lc-tab span,.lc-bar .lc-model>span,.lc-bar .lc-model>svg:last-child,.lc-bar .lc-expert-name {display:none}
+  .lc-bar :is(.lc-tab,.lc-model) {display:inline-grid;place-items:center;width:30px;min-width:0;padding:0;gap:0}
+  .lc-bar .lc-expert {margin:0;padding:0 3px;gap:1px}
+}
+@container composer-tools (max-width:355px) {
+  .lc-bar {gap:1px;overflow-x:auto}
+  .lc-bar .lc-switch {margin:0;gap:0}
+  .lc-bar :is(.lc-icon,.lc-tab,.lc-model,.lc-send) {width:25px;min-width:25px;padding:0}
+  .lc-bar .lc-expert {padding:0}
 }
 
 .client-controls {display:flex; align-items:center; gap:2px}

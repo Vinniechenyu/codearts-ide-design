@@ -209,7 +209,6 @@ html[data-theme="as2"] .recent-compact-row:hover{background:var(--dm-hover)}
 
 /* ====================================================== WORKSPACE PAGE */
 html[data-theme="as2"] .stage:has(.workspace-detail) .phead{padding-top:24px}
-html[data-theme="as2"] .workspace-breadcrumb{color:var(--dm-ink-3)}
 html[data-theme="as2"] .workspace-detail-icon{
   width:56px!important;height:56px!important;border-radius:16px!important;
   background:var(--dm-t-blue)!important;color:#fff;

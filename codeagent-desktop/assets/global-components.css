@@ -184,6 +184,22 @@ html[data-theme="as2"] .board-search input::placeholder,
 html[data-theme="as2"] .integration-search input::placeholder {
   color: var(--gc-fg-3) !important;
 }
+html[data-theme="as2"] body :is(.board-search,.integration-search,.tw-search,.task-search,.remote-search,.launch-picker label,input[type="search"],.titlebar .tb-search:not(:hover)) {
+  background: transparent !important;
+}
+html[data-theme="as2"] select:not([multiple],[size],.kc-scope-picker select) {
+  appearance: none;
+  padding-inline-end: 34px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16'%3E%3Cpath d='m3.5 6 4.5 4.5L12.5 6' fill='none' stroke='%23808080' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+  background-position: right 12px center !important;
+  background-repeat: no-repeat !important;
+}
+@media (forced-colors: active) {
+  html[data-theme="as2"] select:not([multiple],[size],.kc-scope-picker select) {
+    appearance: auto;
+    background-image: none !important;
+  }
+}
 
 /* ==========================================================================
    3. PAGE TABS & SEGMENTED CONTROLS
