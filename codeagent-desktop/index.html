@@ -6800,7 +6800,9 @@ let M=v==="unlinked"?{label:"无项目关联",n:"unlinked"}:e.find(A=>A.n===v)||
     g.jsx("div",{className:"launch-project-sep"}),
     row("无项目关联","x",()=>selectProject("unlinked"),!selectedLocalProject && v==="unlinked")
   ]});
-};return(0,g.jsx)("div",{className:"task-launch-page",children:(0,g.jsx)("div",{className:"task-launch-scroll scroll",children:(0,g.jsxs)("div",{className:"task-launch-inner",children:[(0,g.jsxs)("header",{className:"launch-hero",children:[g.jsxs("h1",{className:"launch-ask",children:p.runtime===rr[0][0]?[
+};
+const showProjectInHeading = p.runtime === rr[0][0] && (taskSpace.n !== noProject.n || Boolean(selectedLocalProject));
+return(0,g.jsx)("div",{className:"task-launch-page",children:(0,g.jsx)("div",{className:"task-launch-scroll scroll",children:(0,g.jsxs)("div",{className:"task-launch-inner",children:[(0,g.jsxs)("header",{className:"launch-hero",children:[g.jsxs("h1",{className:"launch-ask",children:showProjectInHeading?[
   "在",g.jsxs("span",{className:"launch-project",ref:titleProject,onKeyDown:event=>{if(event.key==="Escape"){setTitleMenu(false);titleProject.current.querySelector("button").focus()}} ,children:[
     g.jsxs("button",{type:"button",className:"launch-project-btn","aria-haspopup":"menu","aria-expanded":titleMenu,onClick:()=>setTitleMenu(!titleMenu),children:[
       g.jsx(Ka,{name:(!w&&M.icon)||"folder",size:20,color:w?undefined:M.color}),O,g.jsx(Ka,{name:"chevd",size:18})]}),
