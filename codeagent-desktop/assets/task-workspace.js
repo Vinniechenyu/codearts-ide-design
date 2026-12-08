@@ -124,16 +124,28 @@
   };
   const TOOL_ORDER = ['files', 'terminal', 'browser', 'diff', 'chat', 'trace'];
 
+  function deliveryArtifacts(t) {
+    const artifacts = (t.arts || []).filter(a => !a.boardId && !/文件变更/.test(a.n));
+    if (artifacts.length || t.workbenchId) return artifacts;
+    return [
+      { n: 'analysis-report.md', t: 'doc', m: ['分析报告', 'V1'] },
+      { n: 'evidence.csv', t: 'data', m: ['证据明细', '1 条'], prev: '项目,结果\n任务,"' + t.title.replaceAll('"', '""') + '"' }
+    ];
+  }
+
+  const artifactPath = name => name.includes('/') ? name : 'docs/' + name;
+  const artifactStorageKey = (task, path) => 'codeagent.artifact.' + JSON.stringify([task.id, path]);
+
   function getWorkspaceFiles(t) {
     const list = [];
-    (t.arts || []).forEach((a) => {
-      if (a.boardId || /文件变更/.test(a.n)) return;
+    deliveryArtifacts(t).forEach((a) => {
+      const path = artifactPath(a.n);
       list.push({
-        path: a.n.includes('/') ? a.n : `docs/${a.n}`,
+        path,
         name: a.n.split('/').pop(),
         kind: a.t || 'doc',
         st: a.st || 'done',
-        content: a.prev || `# ${a.n}\n\n## 概要\n\n任务「${t.title}」生成的交付产物。\n\n- 当前状态：${a.st === 'verify' ? '待验证' : '已验证'}\n- 关联工作空间：${P(t.proj).label}`,
+        content: localStorage.getItem(artifactStorageKey(t, path)) ?? (a.prev || `# ${a.n}\n\n## 概要\n\n任务「${t.title}」生成的交付产物。\n\n- 当前状态：${a.st === 'verify' ? '待验证' : '已验证'}\n- 关联工作空间：${P(t.proj).label}`),
       });
     });
     const codeSamples = [
@@ -169,7 +181,16 @@
     codeSamples.forEach((f) => {
       if (!list.some((x) => x.path === f.path)) list.push(f);
     });
-    return list;
+    if (!roundReverted(t)) return list;
+    const changes = roundFileChanges(t, list);
+    return list.flatMap(file => {
+      const change = changes.find(item => item.path === file.path);
+      if (!change || localStorage.getItem(artifactStorageKey(t, file.path)) !== null) return [file];
+      const previousLines = change.lines.filter(([kind]) => kind !== 'add').map(line => line[2]);
+      if (!previousLines.length) return [];
+      const context = (change.ctxLines || []).map(line => line[1]);
+      return [{...file, content: context.concat(previousLines).join('\n')}];
+    });
   }
 
   function fileTypeBadge(path) {
@@ -181,8 +202,14 @@
     return '<i class="tw-fbadge doc">F</i>';
   }
 
+  const undoKey = t => 'codeagent.revertedRound.' + t.id;
+  const roundReverted = t => localStorage.getItem(undoKey(t)) === '1';
+
   function getDiffFiles(t) {
-    const files = getWorkspaceFiles(t);
+    return roundReverted(t) ? [] : roundFileChanges(t, getWorkspaceFiles(t));
+  }
+
+  function roundFileChanges(t, files) {
     const docFile = files.find((f) => f.path.endsWith('.md')) || { path: 'docs/notes.md', name: 'notes.md' };
     return [
       {
@@ -310,6 +337,47 @@
     TW.activeFilePath = target.path;
     TW.filePreviewMode = supportsFilePreview(target.name);
     openTool('files');
+  }
+
+  async function artifactDialog(task, file, editing) {
+    if (!editing) {
+      const attachment = new File([file.content], file.name, {type: /\.csv$/i.test(file.name) ? 'text/csv' : 'text/plain'});
+      const payload = {title: file.name, files: [attachment]};
+      if (navigator.canShare?.(payload)) {
+        try { await navigator.share(payload); return; }
+        catch (error) { if (error.name === 'AbortError') return; }
+      }
+    }
+    const dialog = document.createElement('dialog');
+    dialog.className = 'board-pop task-action-dialog pb-dialog tw-art-dialog';
+    dialog.setAttribute('aria-labelledby', 'tw-art-title');
+    dialog.innerHTML = `<form><header><h2 id="tw-art-title">${editing ? '编辑产物' : '分享产物'}</h2>
+      <button type="button" class="iconbtn" data-dismiss aria-label="关闭">${ic('x',16)}</button></header>
+      <label>${esc(file.name)}<textarea rows="10" ${editing ? '' : 'readonly'}></textarea></label>
+      <p role="alert" hidden></p><footer><button type="button" class="btn sec" data-dismiss>取消</button>
+      <button type="submit" class="btn pri">${editing ? '保存' : '复制内容'}</button></footer></form>`;
+    document.body.append(dialog);
+    const field = dialog.querySelector('textarea');
+    field.value = file.content;
+    dialog.querySelectorAll('[data-dismiss]').forEach(button => button.onclick = () => dialog.close());
+    dialog.onclose = () => dialog.remove();
+    dialog.querySelector('form').onsubmit = async event => {
+      event.preventDefault();
+      try {
+        if (editing) localStorage.setItem(artifactStorageKey(task, file.path), field.value);
+        else await navigator.clipboard.writeText(field.value);
+      } catch {
+        const alert = dialog.querySelector('[role=alert]');
+        alert.textContent = editing ? '保存失败，请重试。' : '请复制已选中的文件内容。';
+        alert.hidden = false;
+        if (!editing) { field.focus(); field.select(); }
+        return;
+      }
+      dialog.close();
+      if (editing) render();
+      toast(editing ? '产物已保存' : '已复制产物内容');
+    };
+    dialog.showModal();
   }
 
   function highlightedLines(text, language) {
@@ -522,23 +590,20 @@
         <span class="tw-deliv-art-badge doc">${ic('nav-home',16)}</span><span class="tw-deliv-art-copy"><b>${esc(workbench.n)}</b><small>打开工作台</small></span>${ic('chev',14)}</button>` : showDelivery ? (() => {
         const totalAdd = diffs.reduce((s, f) => s + f.add, 0);
         const totalDel = diffs.reduce((s, f) => s + f.del, 0);
-        const realArts = arts.filter((a) => !/文件变更/.test(String(a.n || '')));
-        const shownArts = (realArts.length ? realArts : [
-          { n: 'analysis-report.md', t: 'doc', m: ['分析报告', 'V1'] },
-          { n: 'evidence.csv', t: 'data', m: ['证据明细', '24 条'] },
-        ]).slice(0, 2);
+        const shownArts = deliveryArtifacts(t).slice(0, 2);
         return `<div class="tw-deliv-wrap">
           <div class="tw-deliv-label">产物汇总：</div>
           <div class="tw-deliv-edits">
             <div class="tw-deliv-edits-h">
-              <span class="tw-deliv-edit-ico">${twIc('edit', 15)}</span>
+              <span class="tw-deliv-edit-ico">${ic('change-summary', 21)}</span>
               <div class="tw-deliv-edit-title">
-                <b>已编辑 ${diffs.length} 个文件</b>
+                <b>${diffs.length ? '已编辑 ' + diffs.length + ' 个文件' : '已撤销本轮变更'}</b>
                 <span class="tw-deliv-edit-stats">
                   <span class="tw-diff-stat-add">+${totalAdd}</span>
                   ${totalDel ? `<span class="tw-diff-stat-del">−${totalDel}</span>` : ''}
                 </span>
               </div>
+              <button type="button" class="tw-deliv-undo" data-act="${diffs.length ? 'twUndoRound' : 'twRestoreRound'}" data-v="${esc(t.id)}">${diffs.length ? '撤销' : '恢复'}${ic('undo-round', 14)}</button>
               <button type="button" class="tw-deliv-diff-btn" data-act="twOpenTool" data-v="diff">查看变更</button>
             </div>
             <div class="tw-deliv-edit-list">
@@ -557,13 +622,18 @@
             const cls = a.t === 'data' || String(a.n).endsWith('.csv') ? 'data' : a.t === 'code' ? 'code' : 'doc';
             const ico = artifactIcon(a);
             const sub = (a.m && a.m.length) ? a.m.join(' · ') : (cls === 'data' ? '数据明细' : '文档产物 · V1');
-            return `<button type="button" class="tw-deliv-art-card" data-act="twOpenFile" data-v="${esc(a.n)}">
-              <span class="tw-deliv-art-badge ${cls}">${ic(ico, 16)}</span>
-              <span class="tw-deliv-art-copy">
-                <b>${esc(a.n)}</b>
-                <small>${esc(sub)}</small>
-              </span>
-            </button>`;
+            const path = esc(artifactPath(a.n)).replaceAll('"', '&quot;');
+            return `<div class="tw-deliv-art-card">
+              <button type="button" class="tw-art-open" data-act="twOpenFile" data-v="${path}" title="${path}">
+                <span class="tw-deliv-art-badge ${cls}">${ic(ico, 16)}</span>
+                <span class="tw-deliv-art-copy"><b>${esc(a.n)}</b><small>${esc(sub)}</small></span>
+              </button>
+              <div class="tw-art-actions">
+                <button type="button" class="tw-icon-btn tip" data-act="twArtifactFolder" data-v="${path}" data-tip="打开文件夹" aria-label="打开文件夹">${twIc('folderOpen', 16)}</button>
+                <button type="button" class="tw-icon-btn tip" data-act="twArtifactEdit" data-v="${path}" data-tip="编辑" aria-label="编辑">${twIc('edit', 16)}</button>
+                <button type="button" class="btn sm acc" data-act="twArtifactShare" data-v="${path}">${ic('art-share', 15)}分享</button>
+              </div>
+            </div>`;
           }).join('')}
 
           <button type="button" class="tw-deliv-more" data-act="twOpenTool" data-v="files">
@@ -1004,6 +1074,7 @@
 
       <div class="tw-diff-split-body">
         <div class="tw-diff-stream scroll">
+          ${files.length ? '' : '<p class="tw-art-empty">已撤销本轮变更</p>'}
           ${visibleFiles.map((f, idx) => {
             const collapsed = !!TW.diffCollapsed[f.path];
             const hunkOpen = !!TW.diffHunkOpen[f.path];
@@ -2536,6 +2607,19 @@
         }, 650);
         return;
       }
+      case 'twArtifactShare':
+      case 'twArtifactEdit': {
+        const file = getWorkspaceFiles(t).find(item => item.path === v);
+        if (file) artifactDialog(t, file, act === 'twArtifactEdit');
+        return;
+      }
+      case 'twArtifactFolder':
+        TW.fileTreeOpen = true;
+        TW.fileReviewOpen = false;
+        TW.fileQuery = '';
+        delete TW.fileFoldersClosed[v.slice(0, v.lastIndexOf('/'))];
+        openFileInTool(t, v);
+        break;
       case 'twOpenFile':
         openFileInTool(t, v);
         break;
@@ -2643,6 +2727,12 @@
         else logs.push(`✓ 已完成执行：${cmd}`);
         break;
       }
+      case 'twUndoRound':
+      case 'twRestoreRound':
+        if (!t || v !== t.id) return;
+        if (act === 'twUndoRound') localStorage.setItem(undoKey(t), '1');
+        else localStorage.removeItem(undoKey(t));
+        break;
       case 'twDiffTree':
         TW.diffTreeOpen = !TW.diffTreeOpen;
         break;
