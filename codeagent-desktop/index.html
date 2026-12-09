@@ -2599,16 +2599,17 @@ html:is([data-codearts-theme="light"],[data-prism-mode="light"]) .lc-tab.on{
 <link rel="stylesheet" href="assets/dumate-skin.css?v=1">
 <link rel="stylesheet" href="assets/knowledge-center.css?v=2">
 <link rel="stylesheet" href="assets/obsidian-prism.css?v=38">
-<link rel="stylesheet" href="assets/task-workspace.css?v=76">
+<link rel="stylesheet" href="assets/task-workspace.css?v=80">
 <link rel="stylesheet" href="assets/editorial-art/series.css?v=3">
 <link rel="stylesheet" href="assets/global-components.css?v=23">
 <link rel="stylesheet" href="assets/personal-workbenches.css?v=4">
 <script src="assets/workbench-canvas.js?v=1"></script>
-<script src="assets/workbench-refresh.js?v=1"></script>
+<script src="assets/model-catalog.js?v=3"></script>
+<script src="assets/workbench-refresh.js?v=2"></script>
 <script src="assets/personal-workbenches.js?v=4"></script>
 <script src="assets/build-info.js"></script>
 <script src="assets/remote-devices.js?v=2"></script>
-<script src="assets/desktop-settings.js?v=4"></script>
+<script src="assets/desktop-settings.js?v=5"></script>
 <link rel="stylesheet" href="assets/cover-art.css?v=4">
 <script src="assets/cover-art.js?v=2"></script>
 <script src="assets/workspace-appearance.js?v=3"></script>
@@ -6288,7 +6289,7 @@ Error generating stack: `+n.message+`
   --ui-btnc-shine: #ffffff;
   --ui-btnc-focus: rgba(77, 141, 255, 0.5);
 }
-`;var Q=W(yt()),Ce=({name:t})=>(0,Q.jsx)("svg",{width:"16",height:"16",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"2",strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":"true",children:(0,Q.jsx)("use",{href:"#i-"+t})});function sr({draft:t,placeholder:e,onDraft:a,onSend:n,onConnect:l}){let[i,u]=(0,ye.useState)(t),[c,o]=(0,ye.useState)(null),[f,h]=(0,ye.useState)("\u81EA\u52A8\u9009\u62E9"),[v,m]=(0,ye.useState)("\u8BF7\u6C42\u786E\u8BA4"),[p,x]=(0,ye.useState)([]),w=(0,ye.useRef)(null),U=(0,ye.useRef)(null),d=(0,ye.useRef)(null);(0,ye.useEffect)(()=>{let s=b=>{w.current?.contains(b.target)||o(null)};return document.addEventListener("pointerdown",s),()=>document.removeEventListener("pointerdown",s)},[]);let r=()=>{i.trim()&&(a(i),n(i),u(""),a(""))};return(0,Q.jsxs)("form",{ref:w,className:"reference-composer","data-composer":"reference",onSubmit:s=>{s.preventDefault(),r()},onKeyDown:s=>{s.key==="Escape"&&o(null);let b=s.target.closest("[role=menu]");if(b&&["ArrowDown","ArrowUp","Home","End"].includes(s.key)){s.preventDefault();let S=Array.from(b.querySelectorAll("button")),T=S.indexOf(s.target),y=s.key==="Home"?0:s.key==="End"?S.length-1:(T+(s.key==="ArrowDown"?1:-1)+S.length)%S.length;S[y]?.focus()}},children:[(0,Q.jsxs)("div",{className:"reference-composer__paper",onClick:s=>{s.target===s.currentTarget&&U.current?.focus()},children:[p.length>0&&(0,Q.jsx)("div",{className:"reference-composer__files",children:p.map((s,b)=>(0,Q.jsxs)("span",{children:[(0,Q.jsx)(Ce,{name:"doc"}),s,(0,Q.jsx)("button",{type:"button","aria-label":"\u79FB\u9664\u9644\u4EF6 "+s,onClick:()=>x(S=>S.filter((T,y)=>y!==b)),children:(0,Q.jsx)(Ce,{name:"x"})})]},b))}),(0,Q.jsx)("textarea",{ref:U,"aria-label":"\u4EFB\u52A1\u6307\u4EE4",placeholder:e,value:i,rows:3,onChange:s=>{u(s.target.value),a(s.target.value),s.target.style.height="auto",s.target.style.height=Math.min(200,s.target.scrollHeight)+"px"},onKeyDown:s=>{s.key==="Enter"&&!s.shiftKey&&!s.nativeEvent.isComposing&&(s.preventDefault(),r())}}),(0,Q.jsxs)("div",{className:"reference-composer__toolbar",children:[(0,Q.jsx)("button",{type:"button",className:"composer-icon","aria-label":"\u6DFB\u52A0\u9644\u4EF6",onClick:()=>d.current?.click(),children:(0,Q.jsx)(Ce,{name:"plus"})}),(0,Q.jsx)("input",{ref:d,type:"file",multiple:!0,hidden:!0,onChange:s=>{x(b=>[...b,...Array.from(s.target.files||[]).map(S=>S.name)]),s.target.value=""}}),(0,Q.jsxs)("div",{className:"composer-control",children:[(0,Q.jsxs)("button",{type:"button",className:"composer-choice approval-choice","aria-haspopup":"menu","aria-expanded":c==="approval",onClick:()=>o(c==="approval"?null:"approval"),children:[(0,Q.jsx)(Ce,{name:"shield"}),(0,Q.jsx)("span",{children:v})]}),c==="approval"&&(0,Q.jsx)("div",{className:"composer-menu",role:"menu","aria-label":"\u6267\u884C\u6743\u9650",children:["\u8BF7\u6C42\u786E\u8BA4","\u53EA\u8BFB\u6A21\u5F0F"].map(s=>(0,Q.jsxs)("button",{type:"button",role:"menuitemradio","aria-checked":v===s,onClick:()=>{m(s),o(null)},children:[s,v===s&&(0,Q.jsx)(Ce,{name:"check"})]},s))})]}),(0,Q.jsx)("span",{className:"composer-spacer"}),(0,Q.jsxs)("div",{className:"composer-control",children:[(0,Q.jsxs)("button",{type:"button",className:"composer-choice","aria-haspopup":"menu","aria-expanded":c==="model",onClick:()=>o(c==="model"?null:"model"),children:[resolveSelectedModel(f).name,(0,Q.jsx)(Ce,{name:"chevd"})]}),c==="model"&&(0,Q.jsx)(ModelSeriesMenu,{selected:f,className:"lc-menu--right lm-menu--inline",onSelect:picked=>{h(picked.id),o(null)}})]}),(0,Q.jsx)(gi,{className:"composer-submit",type:"submit",icon:(0,Q.jsx)(Ce,{name:"up"}),"aria-label":"\u53D1\u9001\u4EFB\u52A1\u6307\u4EE4",disabled:!i.trim()})]})]}),(0,Q.jsxs)("div",{className:"reference-composer__foot",children:[(0,Q.jsxs)("button",{type:"button",onClick:l,children:[(0,Q.jsxs)("span",{className:"composer-apps",children:[(0,Q.jsx)(Ce,{name:"link"}),(0,Q.jsx)(Ce,{name:"plug"})]}),"\u8FDE\u63A5\u5E94\u7528",(0,Q.jsx)(Ce,{name:"chev"})]}),(0,Q.jsx)("span",{children:"Enter \u53D1\u9001 \xB7 Shift + Enter \u6362\u884C"})]})]})}var Ut=W(ve());var _e=W(ve()),C=W(yt()),Ft=({name:t,size:e=16,color})=>(0,C.jsx)("svg",{width:e,height:e,style:color?{color}:undefined,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"1.8",strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":"true",children:(0,C.jsx)("use",{href:"#i-"+t})}),Pp=[["Agent","bot","\u81EA\u4E3B\u89C4\u5212\u3001\u8C03\u7528\u5DE5\u5177\u5E76\u843D\u76D8\u6539\u52A8"],["Workflow","workflow","\u6309\u7F16\u6392\u597D\u7684\u6D41\u7A0B\u5206\u6B65\u6267\u884C\uFF0C\u6BCF\u6B65\u53EF\u5BA1\u67E5"]],launchModelIcons={"Auto":"spark","GLM-5":"model-zai","Claude Opus 5":"model-claude","DeepSeek-V3":"model-deepseek"},rr=[
+`;var Q=W(yt()),Ce=({name:t})=>(0,Q.jsx)("svg",{width:"16",height:"16",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"2",strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":"true",children:(0,Q.jsx)("use",{href:"#i-"+t})});function sr({draft:t,placeholder:e,onDraft:a,onSend:n,onConnect:l}){let[i,u]=(0,ye.useState)(t),[c,o]=(0,ye.useState)(null),[f,h]=(0,ye.useState)("\u81EA\u52A8\u9009\u62E9"),[v,m]=(0,ye.useState)("\u8BF7\u6C42\u786E\u8BA4"),[p,x]=(0,ye.useState)([]),w=(0,ye.useRef)(null),U=(0,ye.useRef)(null),d=(0,ye.useRef)(null);(0,ye.useEffect)(()=>{let s=b=>{w.current?.contains(b.target)||o(null)};return document.addEventListener("pointerdown",s),()=>document.removeEventListener("pointerdown",s)},[]);let r=()=>{i.trim()&&(a(i),n(i),u(""),a(""))};return(0,Q.jsxs)("form",{ref:w,className:"reference-composer","data-composer":"reference",onSubmit:s=>{s.preventDefault(),r()},onKeyDown:s=>{s.key==="Escape"&&o(null);let b=s.target.closest("[role=menu]");if(b&&["ArrowDown","ArrowUp","Home","End"].includes(s.key)){s.preventDefault();let S=Array.from(b.querySelectorAll("button")),T=S.indexOf(s.target),y=s.key==="Home"?0:s.key==="End"?S.length-1:(T+(s.key==="ArrowDown"?1:-1)+S.length)%S.length;S[y]?.focus()}},children:[(0,Q.jsxs)("div",{className:"reference-composer__paper",onClick:s=>{s.target===s.currentTarget&&U.current?.focus()},children:[p.length>0&&(0,Q.jsx)("div",{className:"reference-composer__files",children:p.map((s,b)=>(0,Q.jsxs)("span",{children:[(0,Q.jsx)(Ce,{name:"doc"}),s,(0,Q.jsx)("button",{type:"button","aria-label":"\u79FB\u9664\u9644\u4EF6 "+s,onClick:()=>x(S=>S.filter((T,y)=>y!==b)),children:(0,Q.jsx)(Ce,{name:"x"})})]},b))}),(0,Q.jsx)("textarea",{ref:U,"aria-label":"\u4EFB\u52A1\u6307\u4EE4",placeholder:e,value:i,rows:3,onChange:s=>{u(s.target.value),a(s.target.value),s.target.style.height="auto",s.target.style.height=Math.min(200,s.target.scrollHeight)+"px"},onKeyDown:s=>{s.key==="Enter"&&!s.shiftKey&&!s.nativeEvent.isComposing&&(s.preventDefault(),r())}}),(0,Q.jsxs)("div",{className:"reference-composer__toolbar",children:[(0,Q.jsx)("button",{type:"button",className:"composer-icon","aria-label":"\u6DFB\u52A0\u9644\u4EF6",onClick:()=>d.current?.click(),children:(0,Q.jsx)(Ce,{name:"plus"})}),(0,Q.jsx)("input",{ref:d,type:"file",multiple:!0,hidden:!0,onChange:s=>{x(b=>[...b,...Array.from(s.target.files||[]).map(S=>S.name)]),s.target.value=""}}),(0,Q.jsxs)("div",{className:"composer-control",children:[(0,Q.jsxs)("button",{type:"button",className:"composer-choice approval-choice","aria-haspopup":"menu","aria-expanded":c==="approval",onClick:()=>o(c==="approval"?null:"approval"),children:[(0,Q.jsx)(Ce,{name:"shield"}),(0,Q.jsx)("span",{children:v})]}),c==="approval"&&(0,Q.jsx)("div",{className:"composer-menu",role:"menu","aria-label":"\u6267\u884C\u6743\u9650",children:["\u8BF7\u6C42\u786E\u8BA4","\u53EA\u8BFB\u6A21\u5F0F"].map(s=>(0,Q.jsxs)("button",{type:"button",role:"menuitemradio","aria-checked":v===s,onClick:()=>{m(s),o(null)},children:[s,v===s&&(0,Q.jsx)(Ce,{name:"check"})]},s))})]}),(0,Q.jsx)("span",{className:"composer-spacer"}),(0,Q.jsxs)("div",{className:"composer-control",children:[(0,Q.jsxs)("button",{type:"button",className:"composer-choice","aria-haspopup":"menu","aria-expanded":c==="model",onClick:()=>o(c==="model"?null:"model"),children:[resolveSelectedModel(f).name,(0,Q.jsx)(Ce,{name:"chevd"})]}),c==="model"&&(0,Q.jsx)(ModelSeriesMenu,{selected:f,onClose:()=>o(null),className:"lc-menu--right lm-menu--inline",onSelect:picked=>{h(picked.id),o(null)}})]}),(0,Q.jsx)(gi,{className:"composer-submit",type:"submit",icon:(0,Q.jsx)(Ce,{name:"up"}),"aria-label":"\u53D1\u9001\u4EFB\u52A1\u6307\u4EE4",disabled:!i.trim()})]})]}),(0,Q.jsxs)("div",{className:"reference-composer__foot",children:[(0,Q.jsxs)("button",{type:"button",onClick:l,children:[(0,Q.jsxs)("span",{className:"composer-apps",children:[(0,Q.jsx)(Ce,{name:"link"}),(0,Q.jsx)(Ce,{name:"plug"})]}),"\u8FDE\u63A5\u5E94\u7528",(0,Q.jsx)(Ce,{name:"chev"})]}),(0,Q.jsx)("span",{children:"Enter \u53D1\u9001 \xB7 Shift + Enter \u6362\u884C"})]})]})}var Ut=W(ve());var _e=W(ve()),C=W(yt()),Ft=({name:t,size:e=16,color})=>(0,C.jsx)("svg",{width:e,height:e,style:color?{color}:undefined,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"1.8",strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":"true",children:(0,C.jsx)("use",{href:"#i-"+t})}),Pp=[["Agent","bot","\u81EA\u4E3B\u89C4\u5212\u3001\u8C03\u7528\u5DE5\u5177\u5E76\u843D\u76D8\u6539\u52A8"],["Workflow","workflow","\u6309\u7F16\u6392\u597D\u7684\u6D41\u7A0B\u5206\u6B65\u6267\u884C\uFF0C\u6BCF\u6B65\u53EF\u5BA1\u67E5"]],launchModelIcons={"Auto":"spark","GLM-5":"model-zai","Claude Opus 5":"model-claude","DeepSeek-V3":"model-deepseek"},rr=[
   ["本地","monitor","本地","在本地运行"],
   ["云端沙箱","cloud","云端","在 AgentSpace 云端沙箱中运行"]
 ];const launchPolicies=[
@@ -6297,306 +6298,111 @@ Error generating stack: `+n.message+`
   ["帮我批准","bot","自动批准常规操作，遇到风险时询问"],
   ["完全访问","alert","允许访问文件、终端和网络，无需逐项批准"]
 ];
-const LAUNCH_MODEL_TREE=[
-  {
-    id:"glm", name:"GLM", icon:"model-zai",
-    desc:"智谱 GLM 系列模型，支持自部署与 MaaS 多档位调用",
-    models:[
-      {
-        id:"glm-5-self", name:"GLM-5", isDefault:true, selfHosted:true,
-        source:"自部署 · 内部集群", coeff:0.8, ctx:"128K",
-        load:{kind:"ok",label:"低负载"}, status:{kind:"ok",label:"正常"},
-        desc:"自部署主力编程模型，推理与工具调用均衡稳定。",
-        tokens:[
-          {win:"日",used:"1.2M",quota:"10M",pct:"12%",rem:"8.8M"},
-          {win:"小时",used:"180K",quota:"1.5M",pct:"12%",rem:"1.32M"},
-          {win:"分钟",used:"12K",quota:"120K",pct:"10%",rem:"108K"}
-        ]
-      },
-      {
-        id:"glm-4.7-air-maas", name:"GLM-4.7-Air", selfHosted:false,
-        source:"智谱 MaaS", coeff:0.4, ctx:"128K", sharedQuota:true,
-        load:{kind:"ok",label:"低负载"}, status:{kind:"ok",label:"正常"},
-        desc:"轻量高吞吐版本，适合快速补全与批量重构。",
-        tokens:[
-          {win:"日",used:"420K",quota:"8M",pct:"5%",rem:"7.58M"},
-          {win:"小时",used:"60K",quota:"1M",pct:"6%",rem:"940K"},
-          {win:"分钟",used:"4K",quota:"100K",pct:"4%",rem:"96K"}
-        ]
-      }
-    ]
-  },
-  {
-    id:"claude", name:"Claude", icon:"model-claude",
-    desc:"Anthropic Claude 系列模型，擅长复杂架构与多文件编辑",
-    models:[
-      {
-        id:"claude-opus-4-5", name:"Claude Opus 4.5", selfHosted:false,
-        source:"Anthropic MaaS", coeff:2.5, ctx:"200K",
-        load:{kind:"warn",label:"繁忙"}, status:{kind:"warn",label:"限流中"},
-        desc:"高复杂度架构设计与深度推理；当前高峰限流中。",
-        tokens:[
-          {win:"日",used:"2.8M",quota:"3M",pct:"93%",rem:"200K"},
-          {win:"小时",used:"480K",quota:"500K",pct:"96%",rem:"20K"},
-          {win:"分钟",used:"58K",quota:"60K",pct:"97%",rem:"2K"}
-        ]
-      },
-      {
-        id:"claude-sonnet-4-5", name:"Claude Sonnet 4.5", selfHosted:false,
-        source:"Anthropic MaaS", coeff:1.0, ctx:"200K",
-        load:{kind:"mid",label:"中负载"}, status:{kind:"ok",label:"正常"},
-        desc:"代码生成与多文件重构表现稳定，响应均衡。",
-        tokens:[
-          {win:"日",used:"1.5M",quota:"6M",pct:"25%",rem:"4.5M"},
-          {win:"小时",used:"210K",quota:"1M",pct:"21%",rem:"790K"},
-          {win:"分钟",used:"18K",quota:"120K",pct:"15%",rem:"102K"}
-        ]
-      }
-    ]
-  },
-  {
-    id:"deepseek", name:"DeepSeek", icon:"model-deepseek",
-    desc:"DeepSeek 系列模型，覆盖自部署通用代码与长链路推理",
-    models:[
-      {
-        id:"deepseek-v3.2-self", name:"DeepSeek-V3.2", selfHosted:true,
-        source:"自部署 · 内部集群", coeff:0.6, ctx:"128K",
-        load:{kind:"ok",label:"低负载"}, status:{kind:"ok",label:"正常"},
-        desc:"自部署通用代码与文档推理模型，稳定可用。",
-        tokens:[
-          {win:"日",used:"890K",quota:"12M",pct:"7%",rem:"11.11M"},
-          {win:"小时",used:"120K",quota:"2M",pct:"6%",rem:"1.88M"},
-          {win:"分钟",used:"8K",quota:"150K",pct:"5%",rem:"142K"}
-        ]
-      },
-      {
-        id:"deepseek-r1-maas", name:"DeepSeek-R1", selfHosted:false,
-        source:"深度求索 MaaS", coeff:0.6, ctx:"128K",
-        load:{kind:"unknown",label:"未知"}, status:{kind:"info",label:"灰度"},
-        desc:"长链路深度推理灰度模型，负载监控数据暂未上报。",
-        tokens:[
-          {win:"日",used:"150K",quota:"4M",pct:"4%",rem:"3.85M"},
-          {win:"小时",used:"25K",quota:"600K",pct:"4%",rem:"575K"},
-          {win:"分钟",used:"0",quota:"60K",pct:"0%",rem:"60K"}
-        ]
-      }
-    ]
-  },
-  {
-    id:"qwen", name:"Qwen", icon:"model-qwen",
-    desc:"通义千问代码专用自部署系列，支持超长代码库上下文",
-    models:[
-      {
-        id:"qwen3-coder-self", name:"Qwen3-Coder-480B", selfHosted:true,
-        source:"自部署 · 内部集群", coeff:0.5, ctx:"256K",
-        load:{kind:"ok",label:"低负载"}, status:{kind:"ok",label:"正常"},
-        desc:"超长上下文代码库分析专用自部署模型。",
-        tokens:[
-          {win:"日",used:"600K",quota:"15M",pct:"4%",rem:"14.4M"},
-          {win:"小时",used:"95K",quota:"2.5M",pct:"4%",rem:"2.41M"},
-          {win:"分钟",used:"6K",quota:"200K",pct:"3%",rem:"194K"}
-        ]
-      }
-    ]
-  }
-];
-function computeSeriesSummary(series){
-  const list=series.models||[];
-  const coeffs=list.map(m=>m.coeff).filter(v=>typeof v==="number");
-  const min=Math.min(...coeffs),max=Math.max(...coeffs);
-  const coeffText=coeffs.length?(min===max?`${min}x`:`${min}–${max}x`):"—";
-  const allUnknown=list.length>0&&list.every(m=>m.status.kind==="unknown");
-  const allDown=list.length>0&&list.every(m=>m.status.kind==="down");
-  const allOk=list.length>0&&list.every(m=>m.status.kind==="ok");
-  const status=allUnknown?{kind:"unknown",label:"状态未知"}:allDown?{kind:"down",label:"暂不可用"}:allOk?{kind:"ok",label:"可用"}:{kind:"warn",label:"部分可用"};
-  const tokenSummary=list.length>1?"多模型":"展开查看";
-  return {coeffText,status,tokenSummary};
-}
-function resolveSelectedModel(modelOrId){
-  if(!modelOrId||modelOrId==="Auto"||modelOrId==="auto"||modelOrId==="自动选择"){
-    return {id:"auto",name:"Auto",icon:"spark",seriesId:null};
-  }
-  for(const s of LAUNCH_MODEL_TREE){
-    const hit=s.models.find(m=>m.id===modelOrId||m.name===modelOrId);
-    if(hit)return {id:hit.id,name:hit.name,icon:s.icon,seriesId:s.id,model:hit,series:s};
-  }
-  const defSeries=LAUNCH_MODEL_TREE[0],defModel=defSeries.models[0];
-  return {id:defModel.id,name:defModel.name,icon:defSeries.icon,seriesId:defSeries.id,model:defModel,series:defSeries};
-}
-function ModelSeriesMenu({selected,onSelect,menuRef,isPopover,className}){
+const resolveSelectedModel=desktopModels.resolve;
+function ModelSeriesMenu({selected,onSelect,onClose,menuRef,isPopover,className}) {
+  const [query,setQuery]=_e.useState("");
+  const [submenu,setSubmenu]=_e.useState(null);
+  const [detail,setDetail]=_e.useState(null);
+  const root=_e.useRef(null), panel=_e.useRef(null), tooltip=_e.useRef(null);
+  const closeTimer=_e.useRef(null);
+  _e.useEffect(()=>()=>clearTimeout(closeTimer.current),[]);
   const resolved=resolveSelectedModel(selected);
-  const [activeSid,setActiveSid]=_e.useState(null);
-  const [subGeom,setSubGeom]=_e.useState({side:"left",top:0});
-  const [hoverModel,setHoverModel]=_e.useState(null);
-  const localMenuRef=_e.useRef(null);
-  const rowRefs=_e.useRef({});
-  const setCombinedRef=el=>{
-    localMenuRef.current=el;
-    if(typeof menuRef==="function")menuRef(el);
-    else if(menuRef)menuRef.current=el;
-  };
-  const computeSubGeom=sid=>{
-    const menuEl=localMenuRef.current;
-    if(!menuEl)return;
-    const mRect=menuEl.getBoundingClientRect();
-    const subW=244;
-    const rightRoom=window.innerWidth-mRect.right;
-    const leftRoom=mRect.left;
-    const side=(rightRoom>=subW+16||rightRoom>=leftRoom)?"right":"left";
-    setSubGeom({side,top:-1});
-  };
+  const term=query.trim().toLowerCase();
+  const matches=text=>text.toLowerCase().includes(term);
+  const modes=desktopModels.modes.filter(m=>matches(m.name+" "+m.desc));
+  const groups=desktopModels.groups.filter(g=>desktopModels.visible(g.name)).map(g=>{
+    const matchName=matches([g.name,g.desc,g.ctx,g.multimodal?"多模态 图像":"文本"].join(" "));
+    return {...g,providers:g.providers.filter(p=>matchName||matches(p.source+" "+p.variant))};
+  }).filter(g=>g.providers.length);
+  const icon=(name,size=15)=>C.jsx(Ft,{name,size});
   _e.useLayoutEffect(()=>{
-    if(!activeSid)return;
-    const run=()=>computeSubGeom(activeSid);
-    run();
-    const raf=requestAnimationFrame(run);
-    const tmr=setTimeout(run,30);
-    window.addEventListener("resize",run);
-    return ()=>{cancelAnimationFrame(raf);clearTimeout(tmr);window.removeEventListener("resize",run)};
-  },[activeSid]);
-  const openSeries=sid=>{
-    setActiveSid(sid);
-    setHoverModel(null);
-    computeSubGeom(sid);
-  };
-  const showModelHover=(series,model,el)=>{
-    if(!el)return;
-    const subEl=el.closest(".lm-submenu");
-    if(!subEl)return;
-    const sRect=subEl.getBoundingClientRect();
-    const cardW=284;
-    const rightRoom=window.innerWidth-sRect.right;
-    const leftRoom=sRect.left;
-    const preferRight=subGeom.side==="right";
-    const cardSide=preferRight?(rightRoom>=cardW+16?"right":"left"):(leftRoom>=cardW+16?"left":"right");
-    setHoverModel({series,model,side:cardSide,top:-1});
-  };
-  const activeSeries=LAUNCH_MODEL_TREE.find(s=>s.id===activeSid)||null;
-  const activeSum=activeSeries?computeSeriesSummary(activeSeries):null;
-  return C.jsxs("div",{
-    ref:setCombinedRef,
-    popover:isPopover?"manual":undefined,
-    className:"lc-menu lm-menu "+(className||""),
-    role:"menu",
-    "aria-label":"模型选择",
-    onPointerLeave:()=>setHoverModel(null),
-    children:[
-      C.jsxs("div",{className:"lm-list",children:[
-        C.jsxs("button",{
-          type:"button",
-          role:"menuitemradio",
-          "aria-checked":resolved.id==="auto",
-          className:"lm-auto"+(resolved.id==="auto"?" is-sel":""),
-          onPointerEnter:()=>{setActiveSid(null);setHoverModel(null)},
-          onClick:()=>onSelect({id:"auto",name:"Auto"}),
-          children:[
-            C.jsx(Ft,{name:"spark",size:15}),
-            C.jsxs("span",{className:"lm-auto-copy",children:[
-              C.jsx("b",{children:"Auto"}),
-              resolved.id==="auto"&&C.jsx(Ft,{name:"check",size:14}),
-              C.jsx("em",{children:"自动选择适配模型"})
-            ]})
-          ]
-        }),
-        LAUNCH_MODEL_TREE.map(series=>{
-          const sum=computeSeriesSummary(series);
-          const isOpen=activeSid===series.id;
-          return C.jsxs("button",{
-            ref:el=>{if(el)rowRefs.current[series.id]=el},
-            type:"button",
-            role:"menuitem",
-            "aria-haspopup":"menu",
-            "aria-expanded":isOpen,
-            className:"lm-l1"+(isOpen?" is-open":""),
-            onPointerEnter:()=>openSeries(series.id),
-            onClick:e=>{e.stopPropagation();openSeries(series.id)},
-            children:[
-              C.jsx(Ft,{name:series.icon,size:15}),
-              C.jsx("span",{className:"lm-l1-name",children:series.name}),
-              C.jsx("span",{className:"lm-coeff",children:sum.coeffText})
-            ]
-          },series.id);
-        })
+    if(!submenu&&!detail)return;
+    function place(element,anchor,owner) {
+      if(!element||!anchor.isConnected)return;
+      const base=root.current.getBoundingClientRect(), edge=owner.getBoundingClientRect();
+      const row=anchor.getBoundingClientRect(), width=element.offsetWidth, height=element.offsetHeight;
+      const right=edge.right+4, left=edge.left-width-4;
+      const opensLeft=owner===panel.current&&edge.right<=base.left&&left>=6;
+      let x=!opensLeft&&right+width<=innerWidth-6?right:left, y=row.top;
+      if(x<6){
+        x=Math.max(6,Math.min(edge.left,innerWidth-width-6));
+        if(element===tooltip.current)y=row.top-height-4>=6?row.top-height-4:row.bottom+4;
+      }
+      element.style.left=(x-base.left-root.current.clientLeft)+"px";
+      element.style.top=(Math.max(6,Math.min(y,innerHeight-height-6))-base.top-root.current.clientTop)+"px";
+    }
+    const position=()=>{
+      if(submenu)place(panel.current,submenu.anchor,root.current);
+      if(detail)place(tooltip.current,detail.anchor,detail.anchor.closest(".lm-providers")||root.current);
+    };
+    position();
+    window.addEventListener("resize",position);
+    document.addEventListener("scroll",position,true);
+    return ()=>{window.removeEventListener("resize",position);document.removeEventListener("scroll",position,true)};
+  },[submenu,detail]);
+  function hover(info) {
+    const show=e=>{
+      const anchor=e.currentTarget;
+      if(submenu&&anchor!==submenu.anchor&&!panel.current?.contains(anchor))setSubmenu(null);
+      setDetail({info,anchor});
+    };
+    return {onPointerEnter:e=>{if(e.pointerType!=="touch")show(e)},onPointerLeave:()=>setDetail(null),
+      onFocus:show,onBlur:()=>setDetail(null)};
+  }
+  function openGroup(group,anchor,keyboard) {
+    setDetail(null);
+    setSubmenu({group,anchor});
+    if(keyboard)requestAnimationFrame(()=>panel.current?.querySelector(".lm-provider")?.focus());
+  }
+  function returnToGroup() {
+    submenu.anchor.focus({preventScroll:true});
+    setSubmenu(null);setDetail(null);
+  }
+  return C.jsxs("div",{ref:el=>{root.current=el;if(menuRef)menuRef.current=el},
+    popover:isPopover?"manual":undefined,className:"lc-menu lm-menu "+(className||""),
+    "aria-label":"模型选择",onPointerEnter:()=>clearTimeout(closeTimer.current),
+    onPointerLeave:e=>{
+      if(e.pointerType==="touch")return;
+      clearTimeout(closeTimer.current);
+      closeTimer.current=setTimeout(()=>{setSubmenu(null);setDetail(null)},200);
+    },onKeyDown:event=>{
+      const key=event.key;
+      if(key==="Escape"||(submenu&&key==="ArrowLeft")){
+        event.preventDefault();event.stopPropagation();
+        if(submenu)returnToGroup();else {root.current.previousElementSibling?.focus();onClose();}
+      }else if(["ArrowDown","ArrowUp","Home","End"].includes(key)&&event.target.tagName!=="INPUT"){
+        event.preventDefault();event.stopPropagation();
+        const inProviders=panel.current?.contains(event.target);
+        const buttons=Array.from((inProviders?panel.current:root.current).querySelectorAll(inProviders?".lm-provider":".lm-mode,.lm-group,.lm-manage"));
+        const index=buttons.indexOf(event.target);
+        buttons[key==="Home"?0:key==="End"?buttons.length-1:(index+(key==="ArrowUp"?-1:1)+buttons.length)%buttons.length]?.focus();
+      }
+    },children:[
+      C.jsxs("label",{className:"lm-search",onPointerEnter:()=>setSubmenu(null),children:[icon("search"),C.jsx("input",{type:"search","data-model-search":"","aria-label":"搜索模型或服务供应商",placeholder:"搜索模型或服务供应商…",value:query,
+        onFocus:()=>{setDetail(null);setSubmenu(null)},onChange:e=>{setQuery(e.target.value);setSubmenu(null);setDetail(null)},onKeyDown:e=>{if(e.key==="Enter")e.preventDefault();if(e.key==="ArrowDown"){e.preventDefault();root.current.querySelector(".lm-mode,.lm-group,.lm-manage")?.focus()}}})]}),
+      C.jsxs("div",{className:"lm-list",onScroll:()=>{setSubmenu(null);setDetail(null)},children:[
+        ...modes.map(mode=>C.jsxs("button",{type:"button",className:"lm-mode","aria-pressed":mode.id===resolved.id,onClick:()=>onSelect(mode),...hover(mode),
+          children:[icon(mode.icon),C.jsx("b",{children:mode.name}),resolved.id===mode.id&&icon("check")]},mode.id)),
+        ...groups.map(g=>C.jsxs("button",{type:"button",className:"lm-group","aria-haspopup":"menu","aria-expanded":submenu?.group.name===g.name,
+          onPointerEnter:e=>{if(e.pointerType!=="touch")openGroup(g,e.currentTarget,false)},
+          onClick:e=>openGroup(g,e.currentTarget,e.detail===0),
+          onKeyDown:e=>{if(e.key==="ArrowRight"){e.preventDefault();openGroup(g,e.currentTarget,true)}},
+          children:[icon(g.icon),C.jsx("b",{children:g.name}),resolved.name===g.name&&icon("check",13),icon("chev",12)]},g.name)),
+        !groups.length&&!modes.length&&C.jsx("p",{className:"lm-empty",children:"未找到匹配的模型"})
       ]}),
-      activeSeries&&C.jsxs("div",{
-        className:"lm-submenu is-"+subGeom.side,
-        role:"menu",
-        "aria-label":activeSeries.name+" 具体模型",
-        style:{top:subGeom.top+"px"},
-        onPointerLeave:()=>setHoverModel(null),
-        children:[
-          C.jsxs("div",{className:"lm-sub-head",children:[
-            C.jsxs("span",{className:"lm-sub-title",children:[
-              C.jsx(Ft,{name:activeSeries.icon,size:14}),
-              C.jsx("b",{children:activeSeries.name}),
-              C.jsx("span",{className:"lm-sub-meta",children:activeSum.coeffText})
-            ]}),
-            C.jsxs("span",{className:"lm-stat is-"+activeSum.status.kind,children:[
-              C.jsx("i",{className:"lm-dot","aria-hidden":"true"}),
-              activeSum.status.label
-            ]})
-          ]}),
-          C.jsx("div",{className:"lm-sub-list",children:activeSeries.models.map(m=>{
-            const isSel=resolved.id===m.id;
-            const isDown=m.status.kind==="down";
-            return C.jsxs("button",{
-              type:"button",
-              role:"menuitemradio",
-              "aria-checked":isSel,
-              "aria-disabled":isDown,
-              className:"lm-l2"+(isSel?" is-sel":"")+(isDown?" is-down":""),
-              onClick:()=>{if(!isDown)onSelect({id:m.id,name:m.name})},
-              onPointerEnter:e=>showModelHover(activeSeries,m,e.currentTarget),
-              onFocus:e=>showModelHover(activeSeries,m,e.currentTarget),
-              onBlur:()=>setHoverModel(null),
-              children:[
-                C.jsx("b",{className:"lm-l2-name",children:m.name}),
-                C.jsx("span",{className:"lm-chk",children:isSel&&C.jsx(Ft,{name:"check",size:13})})
-              ]
-            },m.id);
-          })}),
-          hoverModel&&C.jsxs("div",{
-            className:"lm-hover-card is-"+hoverModel.side,
-            style:{top:hoverModel.top+"px"},
-            role:"tooltip",
-            children:[
-              C.jsxs("div",{className:"lm-hc-head",children:[
-                C.jsxs("span",{className:"lm-hc-title",children:[
-                  C.jsx("b",{children:hoverModel.model.name}),
-                  hoverModel.model.selfHosted&&C.jsx("span",{className:"lm-tag",children:"自部署"}),
-                  hoverModel.model.isDefault&&C.jsx("span",{className:"lm-tag is-def",children:"default"})
-                ]}),
-                C.jsxs("span",{className:"lm-stat is-"+hoverModel.model.status.kind,children:[
-                  C.jsx("i",{className:"lm-dot"}),hoverModel.model.status.label
-                ]})
-              ]}),
-              C.jsx("div",{className:"lm-hc-id",children:`ID: ${hoverModel.model.id}`}),
-              C.jsx("p",{className:"lm-hc-desc",children:hoverModel.model.desc}),
-              C.jsxs("div",{className:"lm-hc-kv",children:[
-                C.jsx("span",{children:"来源"}),C.jsx("b",{children:hoverModel.model.source}),
-                C.jsx("span",{children:"输入系数"}),C.jsx("b",{children:`${hoverModel.model.coeff}x`}),
-                C.jsx("span",{children:"上下文窗口"}),C.jsx("b",{children:hoverModel.model.ctx}),
-                C.jsx("span",{children:"当前负载"}),C.jsxs("b",{className:"lm-stat is-"+hoverModel.model.load.kind,children:[
-                  C.jsx("i",{className:"lm-dot"}),hoverModel.model.load.label
-                ]})
-              ]}),
-              C.jsxs("div",{className:"lm-hc-tok",children:[
-                C.jsxs("div",{className:"lm-hc-tok-hd",children:[
-                  C.jsx("span",{children:"Token 用量 / 剩余"}),
-                  hoverModel.model.sharedQuota&&C.jsx("span",{className:"lm-tag",children:"共享配额"})
-                ]}),
-                hoverModel.model.tokens.map(tk=>C.jsxs("div",{className:"lm-hc-tok-row",children:[
-                  C.jsx("span",{className:"w",children:tk.win}),
-                  C.jsx("span",{className:"u",children:`${tk.used} / ${tk.quota}`}),
-                  C.jsx("span",{className:"r",children:`余 ${tk.rem}`})
-                ]},tk.win))
-              ]})
-            ]
-          })
-        ]
-      })
-    ]
-  });
+      C.jsxs("button",{type:"button",className:"lm-manage",onPointerEnter:()=>setSubmenu(null),onFocus:()=>setSubmenu(null),onClick:()=>{onClose();openDesktopSettings("models",{fromModelMenu:true})},children:[icon("settings"),"模型管理"]}),
+      submenu&&C.jsx("div",{ref:panel,className:"lm-providers",role:"menu","aria-label":submenu.group.name+" 服务供应商",children:submenu.group.providers.map(p=>
+        C.jsxs("button",{type:"button",className:"lm-provider",role:"menuitemradio","aria-checked":resolved.id===p.id,...hover(p),onClick:()=>onSelect(p),
+          children:[C.jsx("span",{className:"lm-variant",children:p.variant}),
+            C.jsx("span",{className:"lm-load","data-load":p.load,children:p.load}),
+            C.jsx("span",{className:"lm-consumption","aria-label":"消耗速度 "+p.consumption,children:p.consumption}),
+            resolved.id===p.id&&icon("check",13)]},p.id))}),
+      detail&&(!submenu||panel.current?.contains(detail.anchor))&&C.jsxs("aside",{ref:tooltip,className:"lm-detail",role:"tooltip",children:[
+        C.jsx("strong",{children:detail.info.variant||detail.info.name}),C.jsx("p",{children:detail.info.desc}),
+        detail.info.source&&C.jsx("dl",{children:[["服务供应商",detail.info.source],["繁忙程度",detail.info.load],["消耗速度",detail.info.consumption],["上下文窗口",detail.info.ctx],["多模态模型",detail.info.multimodal?"是":"否"]].map(([k,v])=>
+          C.jsxs("div",{children:[C.jsx("dt",{children:k}),C.jsx("dd",{"data-load":k==="繁忙程度"?v:undefined,children:v})]},k))})
+      ]})
+    ]});
 }
 function LaunchRuntimeControl({value,onSelect,menu,setMenu,popup,picker}) {
   const [devices,setDevices]=_e.useState(remoteDevices.list),[query,setQuery]=_e.useState("");
@@ -6697,6 +6503,7 @@ function fr({draft:t,placeholder:e,hint:a,project:n,projectStyle,workspaceMenu,t
       }
     };
     menu.showPopover();
+    menu.querySelector("[data-model-search]")?.focus({preventScroll:true});
     sub?.showPopover();
     position();
     sub?.querySelector("input")?.focus({preventScroll:true});
@@ -6762,7 +6569,7 @@ function fr({draft:t,placeholder:e,hint:a,project:n,projectStyle,workspaceMenu,t
   ]}):null;
   const b=y=>{y.style.height="auto";y.style.height=Math.min(240,Math.max(76,y.scrollHeight))+"px"};
   const S=()=>{if(f.trim()){c(f);o(f);h("");c("");if(r.current)r.current.style.height=""}};
-  return(0,C.jsxs)("form",{ref:d,className:"launch-composer","data-composer":"launch",onSubmit:y=>{y.preventDefault(),S()},onKeyDown:y=>{y.key==="Escape"&&m(null);let z=y.target.closest("[role=menu]");if(z&&["ArrowDown","ArrowUp","Home","End"].includes(y.key)){y.preventDefault();let M=Array.from(z.querySelectorAll("button")),O=M.indexOf(y.target),R=y.key==="Home"?0:y.key==="End"?M.length-1:(O+(y.key==="ArrowDown"?1:-1)+M.length)%M.length;M[R]?.focus()}},children:[(0,C.jsxs)("div",{className:"lc-paper",onClick:y=>{y.target===y.currentTarget&&r.current?.focus()},children:[chips,(0,C.jsx)("textarea",{ref:r,"aria-label":"\u4EFB\u52A1\u6307\u4EE4",placeholder:e,value:f,rows:2,onChange:y=>{h(y.target.value),c(y.target.value),b(y.target)},onKeyDown:y=>{y.key==="Enter"&&!y.shiftKey&&!y.nativeEvent.isComposing&&(y.preventDefault(),S())}}),(0,C.jsxs)("div",{className:"lc-bar",children:[addControl,(0,C.jsx)("div",{className:"lc-switch",role:"tablist","aria-label":"\u8FD0\u884C\u65B9\u5F0F",children:Pp.map(([y,z,M])=>(0,C.jsxs)("button",{type:"button",role:"tab","aria-selected":i.mode===y,title:y+"\uFF1A"+M,"aria-label":y,className:"lc-tab"+(i.mode===y?" on":""),onClick:()=>{m(null);u({...i,mode:y})},children:[(0,C.jsx)(Ft,{name:z,size:16}),i.mode===y?(0,C.jsx)("span",{children:y}):(0,C.jsx)("span",{className:"sr-only",children:y})]},y))}),workflowControl,policyControl,l,(0,C.jsx)("span",{className:"lc-spacer"}),(0,C.jsxs)("div",{className:"lc-control",children:[(0,C.jsxs)("button",{type:"button",className:"lc-model","aria-label":"选择模型："+i.model,title:"选择模型："+i.model,"aria-haspopup":"menu","aria-expanded":v==="model",onClick:()=>m(v==="model"?null:"model"),children:[(()=>{const rm=resolveSelectedModel(i.modelId||i.model);return [icon(rm.icon),C.jsx("span",{children:rm.name})]})(),(0,C.jsx)(Ft,{name:"chevd",size:14})]}),v==="model"&&(0,C.jsx)(ModelSeriesMenu,{selected:i.modelId||i.model,menuRef:popup,isPopover:true,className:"launch-pop lc-menu--right",onSelect:picked=>{u({...i,model:picked.name,modelId:picked.id}),m(null)}})]}),(0,C.jsx)("button",{type:"button",className:"lc-icon","aria-label":"\u63D0\u793A\u8BCD\u589E\u5F3A",title:"\u63D0\u793A\u8BCD\u589E\u5F3A",onClick:()=>{let y=f.trim()?f.trim()+`
+  return(0,C.jsxs)("form",{ref:d,className:"launch-composer","data-composer":"launch",onSubmit:y=>{y.preventDefault(),S()},onKeyDown:y=>{y.key==="Escape"&&m(null);let z=y.target.closest("[role=menu]");if(z&&["ArrowDown","ArrowUp","Home","End"].includes(y.key)){y.preventDefault();let M=Array.from(z.querySelectorAll("button")),O=M.indexOf(y.target),R=y.key==="Home"?0:y.key==="End"?M.length-1:(O+(y.key==="ArrowDown"?1:-1)+M.length)%M.length;M[R]?.focus()}},children:[(0,C.jsxs)("div",{className:"lc-paper",onClick:y=>{y.target===y.currentTarget&&r.current?.focus()},children:[chips,(0,C.jsx)("textarea",{ref:r,"aria-label":"\u4EFB\u52A1\u6307\u4EE4",placeholder:e,value:f,rows:2,onChange:y=>{h(y.target.value),c(y.target.value),b(y.target)},onKeyDown:y=>{y.key==="Enter"&&!y.shiftKey&&!y.nativeEvent.isComposing&&(y.preventDefault(),S())}}),(0,C.jsxs)("div",{className:"lc-bar",children:[addControl,(0,C.jsx)("div",{className:"lc-switch",role:"tablist","aria-label":"\u8FD0\u884C\u65B9\u5F0F",children:Pp.map(([y,z,M])=>(0,C.jsxs)("button",{type:"button",role:"tab","aria-selected":i.mode===y,title:y+"\uFF1A"+M,"aria-label":y,className:"lc-tab"+(i.mode===y?" on":""),onClick:()=>{m(null);u({...i,mode:y})},children:[(0,C.jsx)(Ft,{name:z,size:16}),i.mode===y?(0,C.jsx)("span",{children:y}):(0,C.jsx)("span",{className:"sr-only",children:y})]},y))}),workflowControl,policyControl,l,(0,C.jsx)("span",{className:"lc-spacer"}),(0,C.jsxs)("div",{className:"lc-control",children:[(0,C.jsxs)("button",{type:"button",className:"lc-model","aria-label":"选择模型："+resolveSelectedModel(i.modelId||i.model).name,title:"选择模型："+resolveSelectedModel(i.modelId||i.model).name,"aria-haspopup":"menu","aria-expanded":v==="model",onClick:()=>m(v==="model"?null:"model"),children:[(()=>{const rm=resolveSelectedModel(i.modelId||i.model);return [icon(rm.icon),C.jsx("span",{children:rm.name})]})(),(0,C.jsx)(Ft,{name:"chevd",size:14})]}),v==="model"&&(0,C.jsx)(ModelSeriesMenu,{selected:i.modelId||i.model,onClose:()=>m(null),menuRef:popup,isPopover:true,className:"launch-pop lc-menu--right",onSelect:picked=>{u({...i,model:picked.name,modelId:picked.id}),m(null)}})]}),(0,C.jsx)("button",{type:"button",className:"lc-icon","aria-label":"\u63D0\u793A\u8BCD\u589E\u5F3A",title:"\u63D0\u793A\u8BCD\u589E\u5F3A",onClick:()=>{let y=f.trim()?f.trim()+`
 
 \u8981\u6C42\uFF1A\u5148\u7ED9\u51FA\u65B9\u6848\u4E0E\u5F71\u54CD\u9762\uFF0C\u518D\u6267\u884C\uFF1B\u5B8C\u6210\u540E\u8F93\u51FA\u53D8\u66F4\u6E05\u5355\u3002`:f;h(y),c(y),requestAnimationFrame(()=>{r.current&&(b(r.current),r.current.focus())})},children:(0,C.jsx)(Ft,{name:"prompt-wand",size:17})}),(0,C.jsx)("button",{type:"button",className:"lc-icon"+(p?" on":""),"aria-pressed":p,"aria-label":"\u8BED\u97F3\u8F93\u5165",title:"\u8BED\u97F3\u8F93\u5165\uFF08\u539F\u578B\u6F14\u793A\uFF09",onClick:()=>x(y=>!y),children:(0,C.jsx)(Ft,{name:"mic",size:17})}),(0,C.jsx)("button",{type:"submit",className:"lc-send","aria-label":"\u53D1\u9001\u4EFB\u52A1\u6307\u4EE4",disabled:!f.trim(),children:(0,C.jsx)(Ft,{name:"up",size:17})})]})]}),(0,C.jsxs)("div",{className:"lc-status",children:[C.jsx(LaunchRuntimeControl,{value:i.runtime,onSelect:runtime=>u({...i,runtime}),menu:v,setMenu:m,popup,picker}),
 i.runtime===rr[1][0] ? C.jsxs("span",{className:"lc-cloud-space",children:[
@@ -6779,7 +6586,7 @@ i.runtime===rr[1][0] ? C.jsxs("span",{className:"lc-cloud-space",children:[
   const skipped=flow && config.workflowStepIds ? getLaunchWorkflowStages(flow).flatMap(stage=>stage.steps).filter(step=>!config.workflowStepIds.includes(step.id)).map(step=>step.id) : [];
   return {slot:config.type || '',expertId:config.expertId==='auto'?'':config.expertId||'',ideaCat:'全部',
     projectKey:config.workspaceId || task.proj || 'unlinked',localProject:config.localProject?{name:config.localProject,count:Number(config.localFileCount)||0}:null,
-    composer:{mode:mode || (flow?'Workflow':'Agent'),model:model || 'GLM-5',policy:config.policy || launchPolicies[0][0],
+    composer:{mode:mode || (flow?'Workflow':'Agent'),model:resolveSelectedModel(config.modelId||model||'GLM-5').name,modelId:resolveSelectedModel(config.modelId||model||'GLM-5').id,policy:config.policy || launchPolicies[0][0],
       runtime:config.target || (isCloudTask(task)?rr[1][0]:rr[0][0]),remotePath:config.remotePath,
       workflowId:flow?.id,wfSkipped:flow?{[flow.id]:skipped}:{},skills:[],files:[]}};
 }
@@ -6805,7 +6612,7 @@ Ut.useEffect(()=>{
   document.addEventListener("pointerdown",dismiss);
   return ()=>document.removeEventListener("pointerdown",dismiss);
 },[titleMenu]);
-let M=v==="unlinked"?{label:"无项目关联",n:"unlinked"}:e.find(A=>A.n===v)||l[0],taskSpace=cloudMode?personalCloudSpace:sshMode?remoteProject:M,O=sshMode?(remotePath?remoteProject.label:"选择远程文件夹"):selectedLocalProject?.name||M.label,R=lc.find(A=>A.id===i),L=ph.find(A=>A.id===c)||(c?{id:c,name:c}:null),Wt={skill:["\u6280\u80FD\u5F00\u53D1"],quality:["\u4EE3\u7801\u8D28\u91CF\u5B89\u5168"],build:["\u7F51\u9875\u642D\u5EFA","\u5DE5\u4F5C\u53F0\u642D\u5EFA"],design:["\u67B6\u6784\u56FE\u751F\u6210"],analysis:["\u5206\u6790\u8868\u8FBE"],direct:["\u7F51\u9875\u642D\u5EFA","\u5DE5\u4F5C\u53F0\u642D\u5EFA"]},Gt=(i?xr.filter(A=>Wt[i]?.includes(A.cat)):xr).slice(0,3),et=(A,zt=!1)=>{r(A),a(A),b(!0),zt&&requestAnimationFrame(()=>{let jt=document.querySelector(".lc-paper textarea");jt?.focus({preventScroll:!0}),jt?.setSelectionRange(A.length,A.length)})},J=A=>{if(A===i){u("");return}u(A),o("");let zt=lc.find(jt=>jt.id===A);(!d.trim()||s)&&et(zt.prompt)},qe=A=>{const activeWfFlow=launchWorkflows.find(fl=>fl.id===(p.workflowId||launchWorkflows[0].id))||launchWorkflows[0];const wfSkipped=new Set((p.wfSkipped||{})[activeWfFlow.id]||[]);const wfSelectedIds=getLaunchWorkflowStages(activeWfFlow).flatMap(st=>st.steps).filter(st=>st.required||!wfSkipped.has(st.id)).map(st=>st.id);if(task)x({...p,skills:[],files:[]});else{Ja.composer={...p,policy:launchPolicies[0][0],skills:[],files:[]};Ja.expertId="";}n({...(p.mode==="Workflow"?{workflowId:activeWfFlow.id,workflowStepIds:wfSelectedIds}:{}),policy:p.policy||launchPolicies[0][0],skills:p.skills||[],attachments:(p.files||[]).map(file=>({name:file.name,type:file.type,size:file.size})),prompt:A,type:R?R.id:"general",typeName:R?R.name:"\u81EA\u7531\u4EFB\u52A1",target:p.runtime,stack:p.model+" \xB7 "+p.mode,expertId:L?L.id:"auto",expertName:L?L.name:"\u81EA\u52A8\u5339\u914D\u4E13\u5BB6",source:cloudMode?"cloud":sshMode?"ssh":w?"local":"new",...(sshMode?{sshHost:p.runtime.slice(sshTargetPrefix.length),remotePath:remotePath||""}:{}),repository:"",localProject:selectedLocalProject?.name||"",localFileCount:String(selectedLocalProject?.count||0),workspace:taskSpace.label,workspaceId:taskSpace.n})},Ct=L?`\u628A\u9700\u6C42\u4EA4\u7ED9${L.name}\uFF0C\u6216 / \u8C03\u7528\u5FEB\u6377\u6307\u4EE4`:R?`\u63CF\u8FF0\u4F60\u60F3\u5B8C\u6210\u7684${R.name.replace(" \u2192","")}\u4EFB\u52A1\uFF0C/ \u8C03\u7528\u5FEB\u6377\u6307\u4EE4`:"/ \u8C03\u7528\u5FEB\u6377\u6307\u4EE4\uFF0C# \u5F15\u7528\u4E0A\u4E0B\u6587";const workspaceMenu = (close, popup) => {
+let M=v==="unlinked"?{label:"无项目关联",n:"unlinked"}:e.find(A=>A.n===v)||l[0],taskSpace=cloudMode?personalCloudSpace:sshMode?remoteProject:M,O=sshMode?(remotePath?remoteProject.label:"选择远程文件夹"):selectedLocalProject?.name||M.label,R=lc.find(A=>A.id===i),L=ph.find(A=>A.id===c)||(c?{id:c,name:c}:null),Wt={skill:["\u6280\u80FD\u5F00\u53D1"],quality:["\u4EE3\u7801\u8D28\u91CF\u5B89\u5168"],build:["\u7F51\u9875\u642D\u5EFA","\u5DE5\u4F5C\u53F0\u642D\u5EFA"],design:["\u67B6\u6784\u56FE\u751F\u6210"],analysis:["\u5206\u6790\u8868\u8FBE"],direct:["\u7F51\u9875\u642D\u5EFA","\u5DE5\u4F5C\u53F0\u642D\u5EFA"]},Gt=(i?xr.filter(A=>Wt[i]?.includes(A.cat)):xr).slice(0,3),et=(A,zt=!1)=>{r(A),a(A),b(!0),zt&&requestAnimationFrame(()=>{let jt=document.querySelector(".lc-paper textarea");jt?.focus({preventScroll:!0}),jt?.setSelectionRange(A.length,A.length)})},J=A=>{if(A===i){u("");return}u(A),o("");let zt=lc.find(jt=>jt.id===A);(!d.trim()||s)&&et(zt.prompt)},qe=A=>{const activeWfFlow=launchWorkflows.find(fl=>fl.id===(p.workflowId||launchWorkflows[0].id))||launchWorkflows[0];const wfSkipped=new Set((p.wfSkipped||{})[activeWfFlow.id]||[]);const wfSelectedIds=getLaunchWorkflowStages(activeWfFlow).flatMap(st=>st.steps).filter(st=>st.required||!wfSkipped.has(st.id)).map(st=>st.id);if(task)x({...p,skills:[],files:[]});else{Ja.composer={...p,policy:launchPolicies[0][0],skills:[],files:[]};Ja.expertId="";}n({...(p.mode==="Workflow"?{workflowId:activeWfFlow.id,workflowStepIds:wfSelectedIds}:{}),policy:p.policy||launchPolicies[0][0],skills:p.skills||[],attachments:(p.files||[]).map(file=>({name:file.name,type:file.type,size:file.size})),prompt:A,type:R?R.id:"general",typeName:R?R.name:"\u81EA\u7531\u4EFB\u52A1",target:p.runtime,...desktopModels.config(p.modelId||p.model),stack:resolveSelectedModel(p.modelId||p.model).name+" \xB7 "+p.mode,expertId:L?L.id:"auto",expertName:L?L.name:"\u81EA\u52A8\u5339\u914D\u4E13\u5BB6",source:cloudMode?"cloud":sshMode?"ssh":w?"local":"new",...(sshMode?{sshHost:p.runtime.slice(sshTargetPrefix.length),remotePath:remotePath||""}:{}),repository:"",localProject:selectedLocalProject?.name||"",localFileCount:String(selectedLocalProject?.count||0),workspace:taskSpace.label,workspaceId:taskSpace.n})},Ct=L?`\u628A\u9700\u6C42\u4EA4\u7ED9${L.name}\uFF0C\u6216 / \u8C03\u7528\u5FEB\u6377\u6307\u4EE4`:R?`\u63CF\u8FF0\u4F60\u60F3\u5B8C\u6210\u7684${R.name.replace(" \u2192","")}\u4EFB\u52A1\uFF0C/ \u8C03\u7528\u5FEB\u6377\u6307\u4EE4`:"/ \u8C03\u7528\u5FEB\u6377\u6307\u4EE4\uFF0C# \u5F15\u7528\u4E0A\u4E0B\u6587";const workspaceMenu = (close, popup) => {
   const row = (label, icon, select, checked, {color, isPath} = {}) => g.jsxs("button",{
     type:"button",title:isPath?label:undefined,role:checked === undefined?"menuitem":"menuitemradio","aria-checked":checked,
     onClick:()=>{select();close()},children:[
@@ -8165,7 +7972,7 @@ return(0,g.jsx)("div",{className:"task-launch-page",children:(0,g.jsx)("div",{cl
 `),defaultOpen:!0}))}document.querySelectorAll(".stage-ico.run").forEach(a=>{let n=a.closest(".stage-row")?.querySelector(".stage-tx");if(!n)return;let l=n.firstElementChild?.textContent||"\u6267\u884C\u4E2D",i=rl(n,"thinking-loader");n.querySelector(":scope > div:first-child")?.remove(),Be(i,(0,bt.jsx)(Ku,{phases:[l],phase:0,variant:"plain",size:"sm"}))})}function dv(){document.querySelectorAll(".msg:not(.me) .body").forEach(t=>{let e=t.querySelector(".txt")?.textContent;if(!e)return;t.setAttribute("data-ui-message","");let a=document.createElement("div");a.dataset.affectui="message-actions",t.append(a),Be(a,(0,bt.jsx)(fp,{text:e,actions:["copy","feedback"],reasons:["\u4E0D\u51C6\u786E","\u4FE1\u606F\u4E0D\u5B8C\u6574","\u6CA1\u6709\u9075\u5FAA\u6307\u4EE4","\u5176\u4ED6"],label:"\u56DE\u590D\u64CD\u4F5C",onFeedback:()=>{}}))})}function mv(t){let e=document.querySelector(".stream .icard"),a=t.task;if(e&&a?.intervene?.opts.length===2){let n=a.intervene,l=rl(e,"decision-inbox");e.remove(),Be(l,(0,bt.jsx)(pp,{decisions:[{id:a.id,title:n.q,detail:n.why+" "+n.scope,primary:n.opts[0][0],secondary:n.opts[1][0]}],onDecide:(i,u)=>Wu("decide",u==="primary"?"0":"1")}))}}function pv(t){let e=document.querySelector("[data-aui-trace]");!e||!t.trace||(e.setAttribute("data-affectui","tool-call-group"),Be(e,(0,bt.jsx)(Ls,{label:"\u5DE5\u5177\u8C03\u7528\u8BB0\u5F55",defaultOpen:!0,children:t.trace.steps.filter(a=>a.kind==="tool").map((a,n)=>(0,bt.jsx)(Vu,{name:a.tool||a.name||a.label?.split(" ")[0]||"tool.call",icon:js("term"),summary:a.label||a.arg,args:a.arg,status:a.running?"running":"success",duration:a.dur*1e3},n))})))}function hv(t){let e=document.querySelector("[data-new-task-page]");if(e){Be(e,(0,bt.jsx)(Sr,{draft:t.draft,projects:t.projects||[],initialWorkspace:t.launchWorkspace,onDraft:t.setDraft,onCreate:i=>Wu("launchCreate",JSON.stringify(i))}));return}const followup=document.querySelector("[data-task-composer]");
 if(followup && t.task){Be(followup,bt.jsx(Sr,{task:t.task,draft:t.draft,projects:t.projects,onDraft:t.setDraft,onCreate:config=>Wu("twSendComposer",JSON.stringify(config))}));return}
 let a=document.querySelector(".cbox")||document.querySelector(".wb-shell");if(!a)return;let n=a.querySelector("textarea")?.getAttribute("placeholder")||"\u8BF4\u8BF4\u4F60\u5E0C\u671B\u5B8C\u6210\u4EC0\u4E48\u2026",l=rl(a,"reference-composer");a.remove(),Be(l,(0,bt.jsx)(sr,{draft:t.draft,placeholder:n,onDraft:t.setDraft,onSend:i=>{t.setDraft(i),Wu(t.page==="new"?"create":"composeSend",i)},onConnect:()=>Wu("extension","conn")}))}window.affectUI={
-  workbenchModels:LAUNCH_MODEL_TREE.flatMap(series=>series.models.map(({id,name})=>({id,name}))),
+  get workbenchModels(){return desktopModels.endpoints.filter(e=>desktopModels.visible(e.name)).map(e=>({id:e.id,name:e.name+" · "+e.source}))},
   prepareWorkbenchTask() {
     Ja={...Ja,slot:"build",expertId:"workbench-builder",projectKey:"unlinked",localProject:null,composer:{...Ja.composer,mode:"Agent",runtime:rr[0][0],files:[],skills:[]}};
   },

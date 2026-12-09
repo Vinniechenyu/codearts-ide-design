@@ -1,7 +1,7 @@
 const workbenchRefresh = (() => {
   const frequencies=['单次','每小时','每天','每个工作日','每周','每月','Cron'];
   function settings(board) {
-    return {enabled:board.kind==='custom',frequency:'每天',time:'09:00',date:'',minute:0,weekday:1,monthday:1,cron:'0 9 * * *',model:'auto',...board.refreshSettings};
+    return {enabled:board.kind==='custom',frequency:'每天',time:'09:00',date:'',minute:0,weekday:1,monthday:1,cron:'0 9 * * *',...board.refreshSettings,model:desktopModels.resolve(board.refreshSettings?.model).id};
   }
 
   function cronValues(field,min,max) {
@@ -50,7 +50,7 @@ const workbenchRefresh = (() => {
     const cfg=settings(board), dialog=document.createElement('dialog');
     const options=choices=>choices.map(([value,label])=>`<option value="${esc(String(value))}">${esc(label)}</option>`).join('');
     const select=(name,label,choices)=>`<label>${label}<select name="${name}">${options(choices)}</select></label>`;
-    const models=[['auto','Auto'],...window.affectUI.workbenchModels.map(m=>[m.id,m.name])];
+    const models=[...desktopModels.modes,...desktopModels.endpoints.filter(m=>desktopModels.visible(m.name)||m.id===cfg.model)].map(m=>[m.id,m.source?m.name+' · '+m.source:m.name]);
     const weekdays=[1,2,3,4,5,6,0].map(n=>[n,'星期'+'日一二三四五六'[n]]);
     dialog.className='board-pop task-action-dialog pb-dialog pb-refresh-dialog';
     dialog.setAttribute('aria-labelledby','pb-refresh-title');

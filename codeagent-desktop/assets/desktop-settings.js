@@ -11,14 +11,14 @@ function settingsAvatarColor() {
   const color=localStorage.getItem('codeagent.avatarColor');
   return avatarColors.includes(color)?color:avatarColors[0];
 }
-function openDesktopSettings(initial, {addSsh=false}={}) {
-  const tabs=[['profile','个人资料','user'],['usage','订阅与用量','board'],['prefs','偏好设置','settings'],['keys','快捷键','term'],['general','通用设置','settings'],['remote','远程设备','remote-machine'],['archive','已归档','folder'],['about','关于','info']];
+function openDesktopSettings(initial, {addSsh=false,fromModelMenu=false}={}) {
+  const tabs=[['profile','个人资料','user'],['usage','订阅与用量','board'],['prefs','偏好设置','settings'],['keys','快捷键','term'],['general','通用设置','settings'],['models','模型管理','settings'],['remote','远程设备','remote-machine'],['archive','已归档','folder'],['about','关于','info']];
   const dialog=document.createElement('dialog');
   dialog.className='desktop-settings';
   dialog.setAttribute('aria-label','设置');
   dialog.innerHTML=`<nav><h2>设置</h2><small>个人</small>${tabs.map(([id,label,icon])=>(id==='general'?'<small>应用与数据</small>':'')+`<button data-tab="${id}">${ic(icon,16)}${label}</button>`).join('')}</nav><section></section><button class="settings-close" aria-label="关闭设置">${ic('x',18)}</button>`;
   const panel=dialog.querySelector('section');
-  let current=initial, showSshForm=addSsh, disposeRemote;
+  let policy=null, current=initial, showSshForm=addSsh, disposeRemote;
   function draw() {
     disposeRemote?.();
     disposeRemote=undefined;
@@ -35,6 +35,27 @@ function openDesktopSettings(initial, {addSsh=false}={}) {
       body=`<div class="settings-block"><label class="settings-pair">外观<select data-palette>${themes.map(p=>`<option value="${p.id}" ${window.obsidianPrism.getState().palette===p.id?'selected':''}>${p.name}</option>`).join('')}</select></label><label class="settings-pair">背景字符波纹<input type="checkbox" role="switch" data-glyph ${localStorage.getItem('codeagent.glyphs')!=='off'?'checked':''}></label></div>`;
     } else if(current==='general') {
       body=`<h3>高级设置</h3><div class="settings-block"><label class="settings-pair">最小日志等级（log level）<select data-log-level>${logLevels.map(level=>`<option${level===clientLogLevel()?' selected':''}>${level}</option>`).join('')}</select></label></div>`;
+    } else if(current==='models') {
+      const models=desktopModels;
+      const options=(selected,vision)=>models.endpoints.filter(e=>!vision || e.multimodal).map(e=>
+        `<option value="${e.id}" ${selected===e.id?'selected':''}>${esc(e.name)} · ${esc(e.source)}</option>`).join('');
+      if(policy) {
+        const mode=models.modes.find(m=>m.id===policy);
+        const routes=models.routing(policy);
+        body=`<button type="button" class="lk2" data-model-back>${ic('back',14)}模型管理</button><h2>${mode.name}</h2><p>${mode.desc}</p>
+          <div class="settings-block">${models.levels.map(level=>{
+            const vision=level==='multimodal';
+            const selected=vision?models.read(policy+'.'+level):routes[level];
+            return `<label class="settings-pair">${vision?'多模态':level}<select data-model-pref="${policy}.${level}">
+              ${vision?'<option value="">使用默认多模态模型</option>':''}${options(selected,vision)}</select></label>`;
+          }).join('')}</div>`;
+      } else {
+        body=`<h3>模型展示</h3><div class="settings-block">${models.groups.map(g=>`<label class="settings-pair"><b>${esc(g.name)}</b>
+          <input type="checkbox" role="switch" data-visible-model="${esc(g.name)}" ${models.visible(g.name)?'checked':''}></label>`).join('')}</div>
+          <h3>自动选择策略</h3><div class="settings-block">${models.modes.map(m=>`<button type="button" class="lm-settings-mode" data-model-policy="${m.id}">
+          <span><b>${m.name}</b><small>${m.desc}</small></span>${ic('chev',14)}</button>`).join('')}</div>
+          <h3>多模态模型</h3><label class="settings-block settings-pair">默认多模态模型<select data-model-pref="vision">${options(models.defaultVision(),true)}</select></label>`;
+      }
     } else if(current==='remote') {
       body='<div class="settings-remote"></div>';
     } else if(current==='about') {
@@ -48,7 +69,7 @@ function openDesktopSettings(initial, {addSsh=false}={}) {
       const archived=DATA.tasks.filter(t=>t.railArchived&&!t.deleted);
       body=archived.length?`<div class="settings-block">${archived.map(t=>`<div class="settings-pair">${esc(t.title)}<button data-restore="${t.id}">恢复</button></div>`).join('')}</div>`:'<p>暂无已归档任务</p>';
     }
-    panel.innerHTML=current==='remote'?body:`<h2>${tabs.find(t=>t[0]===current)[1]}</h2>${body}`;
+    panel.innerHTML=(current==='remote'||(current==='models'&&policy))?body:`<h2>${tabs.find(t=>t[0]===current)[1]}</h2>${body}`;
     if(current==='remote'){
       disposeRemote=mountRemoteDeviceSettings(panel.querySelector('.settings-remote'),showSshForm);
       showSshForm=false;
@@ -59,7 +80,9 @@ function openDesktopSettings(initial, {addSsh=false}={}) {
     const b=event.target.closest('button');
     if(!b)return;
     if(b.matches('.settings-close')){dialog.close();return;}
-    if(b.dataset.tab)current=b.dataset.tab;
+    if(b.dataset.tab){current=b.dataset.tab;policy=null;}
+    else if(b.dataset.modelPolicy)policy=b.dataset.modelPolicy;
+    else if(b.hasAttribute('data-model-back'))policy=null;
     else if(b.dataset.color)localStorage.setItem('codeagent.avatarColor',b.dataset.color);
     else if(b.hasAttribute('data-reset')){localStorage.removeItem('codeagent.avatarColor');localStorage.removeItem('codeagent.avatarIcon');}
     else if(b.dataset.restore)T(b.dataset.restore).railArchived=false;
@@ -67,6 +90,8 @@ function openDesktopSettings(initial, {addSsh=false}={}) {
     draw();
   };
   dialog.onchange=({target})=>{
+    if(target.dataset.visibleModel)desktopModels.write('visible.'+target.dataset.visibleModel,String(target.checked));
+    if(target.dataset.modelPref)desktopModels.write(target.dataset.modelPref,target.value);
     if(target.matches('[data-log-level]')&&logLevels.includes(target.value))localStorage.setItem('codeagent.logLevel',target.value);
     if(target.matches('[data-palette]'))window.obsidianPrism.setPalette(target.value);
     if(target.matches('[data-glyph]')){
@@ -81,7 +106,7 @@ function openDesktopSettings(initial, {addSsh=false}={}) {
   };
   dialog.addEventListener('close',()=>{
     disposeRemote?.();dialog.remove();render();
-    requestAnimationFrame(()=>document.querySelector(addSsh?'.lc-runtime .lc-status-btn':'[data-act=acct]')?.focus({preventScroll:true}));
+    requestAnimationFrame(()=>document.querySelector(fromModelMenu?'button[aria-label^="选择模型"]':addSsh?'.lc-runtime .lc-status-btn':'[data-act=acct]')?.focus({preventScroll:true}));
   },{once:true});
   draw();
   document.body.append(dialog);
