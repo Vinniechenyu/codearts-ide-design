@@ -4,7 +4,7 @@ CodeArts IDE / 码道代码智能体的体验设计材料集，汇集业界洞�
 
 **[在线浏览全部材料](https://vinniechenyu.github.io/codearts-ide-design/)**
 
-首页提供按类型 / 按产品形态的双维度目录，支持搜索、深浅模式、卡片置顶与多版本选择。当前收录 **18 份材料**：8 份交互原型、6 份业界洞察与竞品分析、2 份专项分析、1 份方法论、1 份组件规范。
+首页提供按类型 / 按产品形态的双维度目录，支持搜索、深浅模式、卡片置顶与多版本选择。当前收录 **19 份材料**：8 份交互原型、7 份业界洞察与竞品分析、2 份专项分析、1 份方法论、1 份组件规范。
 
 > 本仓库用于设计阅读与交互演示。原型中的任务执行、用量、权限等交互不代表已接入真实后端服务。
 
@@ -42,6 +42,7 @@ CodeArts IDE / 码道代码智能体的体验设计材料集，汇集业界洞�
 
 | 材料 | 产品形态 | 在线预览 |
 |---|---|---|
+| Grok 2026 开发者习惯报告（春秋对比） | 通用 | [打开](https://vinniechenyu.github.io/codearts-ide-design/grok-developer-habits-fall-2026/) |
 | AI 办公智能体 · 业界洞察与竞品分析 | Work | [打开](https://vinniechenyu.github.io/codearts-ide-design/ai-office-agent-insight/) |
 | 码道 Work · HTML 创作专家与产品体验设计专家 · 双专家方案 | Work | [打开](https://vinniechenyu.github.io/codearts-ide-design/madao-work-design-competitive/) |
 | 拆透 ADE,重构 AI 时代的开发工作流 | ADE | [打开](https://vinniechenyu.github.io/codearts-ide-design/codearts-ade-vision/) |
@@ -96,6 +97,7 @@ python3 -m http.server 8000
 ├── madao-response-deck/            # 生成响应体验优化
 ├── codearts-ade-vision/            # ADE 洞察与设计主张
 ├── codearts-ade-prototype/         # ADE 工作台原型
+├── grok-developer-habits-fall-2026/   # Grok 开发者习惯春秋对比
 ├── agentspace-insight/            # IDE / Agent 产品横评
 ├── agent-team-analysis/           # Agent Team 体验分析
 ├── agent-workbench-paradigm/      # 任务驱动型工作台方法论

@@ -1,0 +1,1919 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Grok 2026 开发者习惯报告（春秋全景对比）— 可视化深度解析</title>
+  <style>
+    :root {
+      --bg: #f6f5f1;
+      --surface: #ffffff;
+      --surface-alt: #f0eee8;
+      --text: #14171f;
+      --text-secondary: #525969;
+      --text-muted: #7c8496;
+      --border: #e3e1d9;
+      --border-strong: #cfcbbE;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.1);
+      --coral: #dc4c2e;
+      --coral-soft: rgba(220, 76, 46, 0.1);
+      --emerald: #0d946f;
+      --emerald-soft: rgba(13, 148, 111, 0.1);
+      --violet: #7c3aed;
+      --violet-soft: rgba(124, 58, 237, 0.1);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.12);
+      --slate: #64748b;
+      --shadow: 0 1px 3px rgba(17, 23, 38, 0.05), 0 8px 24px rgba(17, 23, 38, 0.04);
+      --radius: 14px;
+      --radius-sm: 8px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0d1016;
+      --surface: #151923;
+      --surface-alt: #1c2230;
+      --text: #f1f4f9;
+      --text-secondary: #a7b0c2;
+      --text-muted: #788296;
+      --border: #262e40;
+      --border-strong: #374157;
+      --accent: #60a5fa;
+      --accent-soft: rgba(96, 165, 250, 0.14);
+      --coral: #f87171;
+      --coral-soft: rgba(248, 113, 113, 0.14);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.14);
+      --violet: #a78bfa;
+      --violet-soft: rgba(167, 139, 250, 0.14);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.14);
+      --slate: #94a3b8;
+      --shadow: 0 2px 6px rgba(0, 0, 0, 0.28), 0 12px 32px rgba(0, 0, 0, 0.22);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      font-variant-numeric: tabular-nums;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    /* Navigation */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      background: color-mix(in srgb, var(--bg) 86%, transparent);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 4px var(--accent-soft);
+    }
+    .nav-links {
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .nav-links::-webkit-scrollbar { display: none; }
+    .nav-links a {
+      text-decoration: none;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 11px;
+      border-radius: 999px;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .nav-links a:hover, .nav-links a.active {
+      color: var(--text);
+      background: var(--surface-alt);
+    }
+    .theme-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .theme-btn:hover { border-color: var(--border-strong); }
+
+    /* Layout */
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 40px 24px 80px;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 20px 0 36px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 36px;
+    }
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--accent-soft);
+      color: var(--accent);
+      text-transform: none;
+      letter-spacing: 0;
+    }
+    .pill-emerald {
+      background: var(--emerald-soft);
+      color: var(--emerald);
+    }
+    .hero h1 {
+      font-size: clamp(28px, 4vw, 44px);
+      line-height: 1.18;
+      letter-spacing: -0.025em;
+      font-weight: 800;
+      margin-bottom: 14px;
+      max-width: 920px;
+    }
+    .hero-sub {
+      font-size: 16px;
+      color: var(--text-secondary);
+      max-width: 820px;
+      margin-bottom: 28px;
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 14px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-strong);
+    }
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+    .kpi-value {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      margin-bottom: 6px;
+    }
+    .kpi-desc {
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    /* Sections */
+    .section {
+      margin-bottom: 56px;
+      scroll-margin-top: 76px;
+    }
+    .section-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .section-num {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .section-title {
+      font-size: clamp(22px, 2.6vw, 28px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+    }
+    .section-lead {
+      font-size: 14.5px;
+      color: var(--text-secondary);
+      max-width: 780px;
+      margin-top: 6px;
+    }
+
+    /* Grid & Cards */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+    }
+    .card.span-2 { grid-column: span 2; }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 1.35;
+    }
+    .card-sub {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+    .badge {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .badge-blue { background: var(--accent-soft); color: var(--accent); }
+    .badge-coral { background: var(--coral-soft); color: var(--coral); }
+    .badge-emerald { background: var(--emerald-soft); color: var(--emerald); }
+    .badge-violet { background: var(--violet-soft); color: var(--violet); }
+    .badge-amber { background: var(--amber-soft); color: var(--amber); }
+
+    .card-insight {
+      margin-top: auto;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border);
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+    .card-insight strong { color: var(--text); }
+
+    /* Compare Table */
+    .compare-wrap {
+      overflow-x: auto;
+      margin: 4px 0 8px;
+    }
+    table.compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    table.compare-table th {
+      text-align: left;
+      padding: 11px 12px;
+      border-bottom: 2px solid var(--border);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    table.compare-table td {
+      padding: 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      line-height: 1.55;
+      color: var(--text-secondary);
+    }
+    table.compare-table tr:last-child td { border-bottom: none; }
+    table.compare-table td:first-child {
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .tag-spring {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      margin-right: 6px;
+    }
+    .tag-fall {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      margin-right: 6px;
+    }
+
+    /* Legend */
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 12px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    /* Chart Container & Tooltip */
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+      margin: 4px 0 10px;
+    }
+    .chart-wrap svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      overflow: visible;
+    }
+    .tooltip {
+      position: fixed;
+      pointer-events: none;
+      z-index: 999;
+      background: var(--text);
+      color: var(--bg);
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      line-height: 1.5;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.12s ease, transform 0.12s ease;
+      max-width: 270px;
+    }
+    .tooltip.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Bar Lists */
+    .bar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin: 8px 0 14px;
+    }
+    .bar-row {
+      display: grid;
+      grid-template-columns: 118px 1fr 56px;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+    }
+    .bar-label {
+      color: var(--text-secondary);
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .bar-track {
+      height: 10px;
+      background: var(--surface-alt);
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.4s ease;
+    }
+    .bar-val {
+      text-align: right;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 12.5px;
+    }
+
+    /* Tabs & Controls */
+    .segmented {
+      display: inline-flex;
+      background: var(--surface-alt);
+      padding: 3px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      gap: 2px;
+      flex-wrap: wrap;
+    }
+    .segmented button {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .segmented button.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Heatmap Table */
+    .matrix-wrap {
+      overflow-x: auto;
+      margin: 8px 0 12px;
+    }
+    table.matrix {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 4px;
+      font-size: 12.5px;
+    }
+    table.matrix th {
+      text-align: center;
+      padding: 8px 10px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      font-size: 12px;
+    }
+    table.matrix th:first-child { text-align: left; }
+    table.matrix td {
+      text-align: center;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-weight: 600;
+      transition: transform 0.12s ease;
+    }
+    table.matrix td:first-child {
+      text-align: left;
+      font-family: var(--font-sans);
+      font-weight: 600;
+      color: var(--text);
+      background: transparent !important;
+      padding-left: 4px;
+    }
+    table.matrix tr:hover td:not(:first-child) {
+      transform: scale(1.03);
+    }
+
+    /* Cost Simulator */
+    .sim-box {
+      margin-top: 14px;
+      padding: 14px 16px;
+      background: var(--surface-alt);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+    }
+    .sim-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+    .sim-controls input[type="range"] {
+      flex: 1;
+      min-width: 160px;
+      accent-color: var(--accent);
+    }
+    .sim-results {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .sim-stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .sim-stat-label { font-size: 11.5px; color: var(--text-muted); }
+    .sim-stat-val { font-size: 17px; font-weight: 800; font-family: var(--font-mono); margin-top: 2px; }
+
+    /* Callout Banner */
+    .callout-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+      background: linear-gradient(135deg, var(--accent-soft), var(--violet-soft));
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      margin-bottom: 18px;
+    }
+    .callout-big {
+      font-size: 42px;
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      color: var(--accent);
+      line-height: 1;
+    }
+
+    /* Takeaways */
+    .takeaway-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+    .takeaway-tag {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+    .takeaway-card h3 {
+      font-size: 15.5px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .takeaway-card p {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    /* Footer */
+    footer {
+      margin-top: 48px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+
+    @media (max-width: 980px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .card.span-2 { grid-column: span 1; }
+    }
+    @media (max-width: 600px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+      .sim-results { grid-template-columns: 1fr; }
+      .bar-row { grid-template-columns: 96px 1fr 48px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>Grok 2026 开发者习惯报告 · 春秋对比</span>
+      </div>
+      <nav class="nav-links">
+        <a href="#s0">00 春秋对比</a>
+        <a href="#s1">01 编排者</a>
+        <a href="#s2">02 工作单元</a>
+        <a href="#s3">03 自主化</a>
+        <a href="#s4">04 多模型组合</a>
+        <a href="#s5">05 前沿差距</a>
+        <a href="#s6">深度启示</a>
+      </nav>
+      <button class="theme-btn" id="themeToggle" type="button">深色模式</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="hero-meta">
+        <span class="pill">2026 秋季版深度解析</span>
+        <span class="pill pill-emerald">+ 春季版（2026.05）半年演进对比</span>
+        <span>数据源：Grok Build（原 Cursor）聚合工程遥测</span>
+      </div>
+      <h1>软件开发的新节律：半年内从“速度与上下文”迈向“多智能体自主编排”</h1>
+      <p class="hero-sub">
+        对比 2026 春季版（截至 5 月 16 日）与秋季版（截至 10 月 25 日）两份报告，AI 研发工具在短短半年内完成了关键跃迁：春季仍在验证“代码产出加速、长上下文缓存与免人工 Diff 信任起跳”，秋季则已全面进入“多会话并发监管、超大 PR 常态化、云端/SDK 自主执行与 Skills/Subagents/MCP 系统组装”的工程化阶段。
+      </p>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">千行以上 Mega PR 占比</div>
+          <div class="kpi-value" style="color:var(--violet)">18.4%</div>
+          <div class="kpi-desc">2025.01 为 8.0% → 春季 13.8% → 秋季 18.4%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">单轮完成编码占比</div>
+          <div class="kpi-value" style="color:var(--accent)">66.5%</div>
+          <div class="kpi-desc">1 月 23.2% → 5 月 36.4% → 10 月 66.5%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">每百次提示干预率</div>
+          <div class="kpi-value" style="color:var(--emerald)">4.4 次</div>
+          <div class="kpi-desc">承接春季免 Diff 接受率飙升，摩擦较去年降 82%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">云端 Agent 委托量</div>
+          <div class="kpi-value" style="color:var(--coral)">~70×</div>
+          <div class="kpi-desc">春季尚处 Automations 萌芽，秋季已成常规模式</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Top 1% 组合能力倍数</div>
+          <div class="kpi-value" style="color:var(--amber)">5.7×</div>
+          <div class="kpi-desc">从春季“产出 46×”揭秘到秋季“系统组装 5.7×”</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 0: Spring vs Fall Comparison -->
+    <section class="section" id="s0">
+      <div class="section-header">
+        <div>
+          <div class="section-num">Evolution / Spring 2026 → Fall 2026</div>
+          <h2 class="section-title">春秋半年对比：从“个人提速”到“系统编排”的范式跃迁</h2>
+          <p class="section-lead">春季版（原 Cursor 首期报告，数据截至 2026.05.16）刻画了速度、上下文与自动化的起跑线；秋季版（Grok Build，数据截至 2026.10.25）展示了半年后这些趋势如何演变为全新的研发节律。</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- 0a: Mega PR Continuous Timeline -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">跨季连续指标：千行以上 Mega PR 占比加速攀升</div>
+              <div class="card-sub">合并 PR 中变更 ≥1,000 行的比例（2025.01 – 2026.10，串联春秋两份报告）</div>
+            </div>
+            <span class="badge badge-violet">8.0% → 13.8% → 18.4%</span>
+          </div>
+          <div class="legend">
+            <span class="legend-item"><i class="swatch" style="background:#0d946f"></i>春季报告区间（至 2026.05）</span>
+            <span class="legend-item"><i class="swatch" style="background:#7c3aed"></i>秋季报告延续（2026.05 – 10）</span>
+          </div>
+          <div class="chart-wrap" id="chartMegaTimeline"></div>
+          <div class="card-insight">
+            <strong>跨季信号：</strong>春季报告中 Mega PR 用 16 个月才从 8.0% 涨到 13.8%（+5.8pp），而秋季仅用 <strong>5 个月</strong>就进一步跳升至 <strong>18.4%</strong>（峰值 19.0%，+4.6pp），大粒度交付明显提速。
+          </div>
+        </div>
+
+        <!-- 0b: Spring Foundation Interactive Tabs -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title" id="springCardTitle">春季底座：信任起跳与代码留存</div>
+              <div class="card-sub" id="springCardSub">2026 年 1–5 月免人工 Diff 接受率（7.0% → 36.3%）与 60 分钟代码留存率（76.6% → 80.6%）</div>
+            </div>
+            <div class="segmented" id="springTabs">
+              <button type="button" class="active" data-tab="trust">信任起跳</button>
+              <button type="button" data-tab="context">上下文底座</button>
+              <button type="button" data-tab="gap">头部不平等</button>
+            </div>
+          </div>
+          <div class="chart-wrap" id="chartSpringBase"></div>
+          <div class="card-insight" id="springCardInsight">
+            <strong>因果衔接：</strong>春季已有 <strong>36.3%</strong> 的 AI 变更免人工 Diff 直接提交，且 60 分钟留存率升至 <strong>80.6%</strong>；正是这份信任基座，直接催生了秋季 <strong>66.5%</strong> 单轮完成率与 <strong>4.4 次/百提示</strong>的超低打断率。
+          </div>
+        </div>
+
+        <!-- 0c: Full 6-Dimension Comparison Table -->
+        <div class="card span-2">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Spring 2026 vs. Fall 2026 六大核心维度全景对照</div>
+              <div class="card-sub">从五个月前“证明 AI 写得更快、读得更多”到秋季“多智能体并发、云端长尾与系统组装”</div>
+            </div>
+            <span class="badge badge-blue">半年结构性演进</span>
+          </div>
+          <div class="compare-wrap">
+            <table class="compare-table">
+              <thead>
+                <tr>
+                  <th style="width:14%">对比维度</th>
+                  <th style="width:30%">Spring 2026（截至 2026.05）</th>
+                  <th style="width:32%">Fall 2026（截至 2026.10）</th>
+                  <th style="width:24%">核心演进信号</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>核心叙事框架</td>
+                  <td><span class="tag-spring">春季</span>速度加速、智能经济学、头部产出差、上下文崛起、自动化起步</td>
+                  <td><span class="tag-fall">秋季</span>开发者成编排者、工作单元扩大、自主化落地、多模型路由、前沿能力组合</td>
+                  <td>从“个人编码加速器”升级为“多 Agent 交付流水线”</td>
+                </tr>
+                <tr>
+                  <td>工作单元规模</td>
+                  <td>人均周增代码 3.6K → <strong>8.6K</strong> 行；p75 单 PR 增至 345 行；Mega PR（≥1k 行）达 <strong>13.8%</strong></td>
+                  <td>Mega PR 续升至 <strong>18.4%</strong>；201+ 行 PR 占 <strong>48.9%</strong>；单 PR 触达文件中位数翻倍（3 → <strong>6</strong>）</td>
+                  <td>从“写更多行”升级为“跨模块系统级大粒度交付”</td>
+                </tr>
+                <tr>
+                  <td>信任度与摩擦</td>
+                  <td>免人工 Diff 接受提交从 7.0% 飙升至 <strong>36.3%</strong>（+5×）；60 分钟代码留存率 76.6% → <strong>80.6%</strong></td>
+                  <td>单轮完成编码升至 <strong>66.5%</strong>；每百提示取消/拒绝/回滚总摩擦降至 <strong>4.4 次</strong>（-82%）</td>
+                  <td>人机交互从“逐行审 Diff”转向“低摩擦一次委派”</td>
+                </tr>
+                <tr>
+                  <td>自主化与深度</td>
+                  <td>单会话平均工具调用增至 <strong>145.1 次</strong>（两月 +30%）；Automations 与 SDK 刚露头角</td>
+                  <td>云端 Agent 月量暴增近 <strong>70×</strong>；50+ 步深度循环增速 <strong>3.58×</strong>；Agent 主导 p99 工具调用达 <strong>295 次</strong>（59×）</td>
+                  <td>从“人工盯屏的长会话”迈向“云端/SDK 异步长尾执行”</td>
+                </tr>
+                <tr>
+                  <td>模型经济学</td>
+                  <td>聚焦单价与跑分：7 家族单请求均值 <strong>$0.18–$1.57</strong>（~9×），单行采纳成本 0.18¢–1.19¢</td>
+                  <td>转向多模型组合路由：按语言/任务分工（如 Grok 审查 1.68×、Fable 脚本 1.72×），中位成本 <strong>$0.25–$1.69</strong></td>
+                  <td>从“比谁更便宜/更强”升级为“按任务场景精细化路由”</td>
+                </tr>
+                <tr>
+                  <td>头部用户鸿沟</td>
+                  <td>衡量“产出结果”：基尼系数 <strong>0.77</strong>，p99 代码行是 p50 的 <strong>46×</strong>、合并 PR 是 <strong>15×</strong></td>
+                  <td>揭示“能力成因”：Top 1% 在 <strong>Skills（+56pp）</strong>、Subagents（+43.5pp）领先，组合 ≥3 项达 <strong>5.7×</strong></td>
+                  <td>真正拉开 46× 产出差距的不是打字速度，而是系统组装能力</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="card-insight">
+            <strong>隐藏底座（春季揭示、秋季兑现）：</strong>春季报告测得模型输入/输出 Token 比从 4.52× 飙升至 <strong>11.41×</strong>，非缓存输入占 91.9%，且 <strong>Cache Read 占总 Token 活动的 89.9%</strong>。正是这层高命中率的上下文缓存 Harness，才让秋季的 50+ 步深度循环和 66.5% 单轮交付在成本与质量上成为可能。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 1 -->
+    <section class="section" id="s1">
+      <div class="section-header">
+        <div>
+          <div class="section-num">Trend 01 / Orchestration</div>
+          <h2 class="section-title">开发者正在成为“编排者”</h2>
+          <p class="section-lead">人机协作不再是来回拉扯的单线对话，而是并行推进的任务队列；人工打断大幅减少，Agent 的角色也从“写代码/修 Bug”迅速扩展到代码审查与数据分析。</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- 1b: One-turn completion -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">单轮完成编码任务的比例飙升</div>
+              <div class="card-sub">Write Code 会话按用户消息轮次的月度占比（2026.01 – 2026.10）</div>
+            </div>
+            <span class="badge badge-blue">23.2% → 66.5%</span>
+          </div>
+          <div class="legend">
+            <span class="legend-item"><i class="swatch" style="background:#2563eb"></i>1 条消息</span>
+            <span class="legend-item"><i class="swatch" style="background:#60a5fa"></i>2–4 条</span>
+            <span class="legend-item"><i class="swatch" style="background:#93c5fd"></i>5–9 条</span>
+            <span class="legend-item"><i class="swatch" style="background:#cbd5e1"></i>10+ 条</span>
+          </div>
+          <div class="chart-wrap" id="chartOneTurn"></div>
+          <div class="card-insight">
+            <strong>核心解读：</strong>部分增长来自 CLI 与 SDK 等天生偏“一次性指令”的入口扩张，但在同类交互界面中，同样呈现出更少来回追问、一次交付率显著提升的趋势。
+          </div>
+        </div>
+
+        <!-- 1c: Friction decline -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">开发者打断 Agent 的频率断崖式下降</div>
+              <div class="card-sub">每 100 次 Agent 面板提示中的取消、拒绝与回滚次数（2025.09 – 2026.10）</div>
+            </div>
+            <span class="badge badge-emerald">-82.2% 摩擦</span>
+          </div>
+          <div class="legend">
+            <span class="legend-item"><i class="swatch" style="background:#dc4c2e"></i>取消 (Cancels)</span>
+            <span class="legend-item"><i class="swatch" style="background:#f59e0b"></i>拒绝 (Rejections)</span>
+            <span class="legend-item"><i class="swatch" style="background:#8b5cf6"></i>回滚 (Restores)</span>
+          </div>
+          <div class="chart-wrap" id="chartFriction"></div>
+          <div class="card-insight">
+            <strong>核心解读：</strong>总摩擦从 <strong>24.74</strong>（13.39 取消 + 8.07 拒绝 + 3.28 回滚）降至 <strong>4.39</strong>（2.56 + 0.89 + 0.94）。这不仅体现在大盘均值，在单个开发者的日常工作流中同样清晰可见。
+          </div>
+        </div>
+
+        <!-- 1a: Concurrent conversations -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">超三分之一活跃用户并行驱动多个会话</div>
+              <div class="card-sub">抽样日内活跃 Agent 用户达到的峰值并发会话数占比</div>
+            </div>
+            <span class="badge badge-violet">多线并发</span>
+          </div>
+          <div class="bar-list" id="barsConcurrent"></div>
+          <div class="card-insight">
+            <strong>核心解读：</strong>34.5% 的活跃用户同时运行至少 2 个会话，9.5% 同时运行 3 个以上，1.6% 甚至同时维持 5 个以上。开发者的心智模型正从“结对编程”转向“队列监管”。
+          </div>
+        </div>
+
+        <!-- 1d: Task shift -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">任务结构向“审查与分析”迁移</div>
+              <div class="card-sub">已标注会话（不含 SDK）的任务占比变化：2026 年 2 月 vs 10 月</div>
+            </div>
+            <span class="badge badge-amber">高阶判断</span>
+          </div>
+          <div class="legend">
+            <span class="legend-item"><i class="swatch" style="background:#94a3b8"></i>2026 年 2 月</span>
+            <span class="legend-item"><i class="swatch" style="background:#2563eb"></i>2026 年 10 月</span>
+          </div>
+          <div class="chart-wrap" id="chartTaskShift"></div>
+          <div class="card-insight">
+            <strong>核心解读：</strong><strong>代码审查（15.8% → 30.1%）</strong>近乎翻倍，<strong>数据分析（7.0% → 15.8%）</strong>翻倍有余；而修 Bug（62.2% → 40.9%）与重构（30.9% → 11.1%）占比下降，说明 Agent 正从“执行修改”升级为“解释与评估”。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2 -->
+    <section class="section" id="s2">
+      <div class="section-header">
+        <div>
+          <div class="section-num">Trend 02 / Unit of Work</div>
+          <h2 class="section-title">工作单元持续扩大，深度循环增速最快</h2>
+          <p class="section-lead">人类提交并合并的 PR 变更行数更庞大、横跨文件更广；与此同时，Agent 单次任务背后的模型调用深度正迅速拉长。</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- 2a: PR sizes -->
+        <div class="card span-2">
+          <div class="card-head">
+            <div>
+              <div class="card-title">已合并 PR 的代码规模持续上移</div>
+              <div class="card-sub">每周人类作者合并 PR 按总变更行数的占比变化（2025.12.29 – 2026.10.19）</div>
+            </div>
+            <span class="badge badge-blue">201+ 行占比达 48.9%</span>
+          </div>
+          <div class="legend">
+            <span class="legend-item"><i class="swatch" style="background:#cbd5e1"></i>1–10 行</span>
+            <span class="legend-item"><i class="swatch" style="background:#93c5fd"></i>11–50 行</span>
+            <span class="legend-item"><i class="swatch" style="background:#60a5fa"></i>51–200 行</span>
+            <span class="legend-item"><i class="swatch" style="background:#2563eb"></i>201–1k 行</span>
+            <span class="legend-item"><i class="swatch" style="background:#7c3aed"></i>1k+ 行</span>
+          </div>
+          <div class="chart-wrap" id="chartPRSize"></div>
+          <div class="card-insight">
+            <strong>核心解读：</strong>10 行以内的小改动占比腰斩（<strong>26.5% → 12.3%</strong>）；201–1,000 行 PR 从 20.9% 升至 <strong>30.5%</strong>，千行以上超大 PR 升至 <strong>18.4%</strong>。单次交付颗粒度明显放大。
+          </div>
+        </div>
+
+        <!-- 2b: Files touched -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">单次 PR 触达的文件数全面翻倍</div>
+              <div class="card-sub">已合并 PR 涉及文件数：2025 年 6 月 vs 2026 年 10 月</div>
+            </div>
+            <span class="badge badge-emerald">中位数 3 → 6</span>
+          </div>
+          <div class="legend">
+            <span class="legend-item"><i class="swatch" style="background:#94a3b8"></i>2025 年 6 月</span>
+            <span class="legend-item"><i class="swatch" style="background:#0d946f"></i>2026 年 10 月</span>
+          </div>
+          <div class="chart-wrap" id="chartFiles"></div>
+          <div class="card-insight">
+            <strong>核心解读：</strong>不仅中位数从 3 个文件增至 6 个，p90（17 → 30）与 p99（110 → 184）同步大幅抬升，开发者正借助 SI 推进跨模块的系统级改动。
+          </div>
+        </div>
+
+        <!-- 2c & 2d: Agent loops -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">多步循环已成常态，超深循环增速最快</div>
+              <div class="card-sub">10 月较 2 月各模型调用步数区间的占比变化倍数（1.0× = 无变化）</div>
+            </div>
+            <span class="badge badge-violet">50+ 步 3.58×</span>
+          </div>
+          <div class="chart-wrap" id="chartLoops"></div>
+          <div class="card-insight">
+            <strong>核心解读：</strong><strong>75.8%</strong> 的 Agent 请求包含 2 次以上模型调用，<strong>22.4%</strong> 达 10 次以上。与 2 月相比，25–49 步占比近乎翻倍（<strong>1.97×</strong>），50+ 步暴增至 <strong>3.58×</strong>。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3 -->
+    <section class="section" id="s3">
+      <div class="section-header">
+        <div>
+          <div class="section-num">Trend 03 / Autonomy</div>
+          <h2 class="section-title">自主化正在到来：云端委托与长尾工具调用</h2>
+          <p class="section-lead">越来越多工作被交给无需人工盯屏的云端 Agent 和 SDK。这类异步委托任务运行更久、工具调用更密集，且长尾效应极其显著。</p>
+        </div>
+      </div>
+
+      <div class="callout-banner">
+        <div>
+          <div style="font-size:13px;font-weight:700;color:var(--accent);margin-bottom:4px;">云端 Agent 委托量爆发式增长</div>
+          <div style="font-size:15px;font-weight:700;margin-bottom:4px;">2026 年 9 月云端 Agent 月请求量较 2025 年 11 月增长近 70 倍</div>
+          <div style="font-size:13px;color:var(--text-secondary);">SDK 也在发布后 6 个月内迅速放量（报告出于商业保密未公布绝对值，仅披露增长曲线形态）。异步委托已与交互式编码并列成为常规研发模式。</div>
+        </div>
+        <div class="callout-big">~70×</div>
+      </div>
+
+      <div class="grid-3">
+        <!-- 3b: Duration -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Agent 主导任务运行更久</div>
+              <div class="card-sub">达到各时长阈值的顶层请求占比（2026.09）</div>
+            </div>
+            <span class="badge badge-blue">30m+ 近 2×</span>
+          </div>
+          <div class="legend">
+            <span class="legend-item"><i class="swatch" style="background:#94a3b8"></i>人类主导</span>
+            <span class="legend-item"><i class="swatch" style="background:#2563eb"></i>Agent 主导</span>
+          </div>
+          <div class="chart-wrap" id="chartDuration"></div>
+          <div class="card-insight">
+            19.6% 的 Agent 主导请求超过 5 分钟（人类为 14.0%），<strong>2.7%</strong> 超过 30 分钟，几乎是人类主导（1.4%）的两倍。
+          </div>
+        </div>
+
+        <!-- 3c: Cloud tool likelihood -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">云端 Agent 工具调用更密集</div>
+              <div class="card-sub">云端 Agent 相对“人工值守会话”达到工具调用阈值的概率倍数</div>
+            </div>
+            <span class="badge badge-coral">100+ 次达 3.0×</span>
+          </div>
+          <div class="bar-list" id="barsCloudTools"></div>
+          <div class="card-insight">
+            任务越深，差距越大：达到 10+ 次工具调用的概率为 1.1×，50+ 次为 1.8×，达到 <strong>100+ 次</strong> 时高达 <strong>3.0×</strong>。
+          </div>
+        </div>
+
+        <!-- 3d: Long tail -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">自主任务的极端长尾效应</div>
+              <div class="card-sub">各分位工具调用次数相对各自中位数（均为 5 次）的倍数</div>
+            </div>
+            <span class="badge badge-violet">p99 达 59×</span>
+          </div>
+          <div class="legend">
+            <span class="legend-item"><i class="swatch" style="background:#94a3b8"></i>人类主导</span>
+            <span class="legend-item"><i class="swatch" style="background:#7c3aed"></i>Agent 主导</span>
+          </div>
+          <div class="chart-wrap" id="chartLongTail"></div>
+          <div class="card-insight">
+            在 p99 分位，Agent 主导请求平均发起 <strong>295 次</strong>工具调用（中位数的 59 倍），而人类主导为 <strong>138 次</strong>（27.6 倍）。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4 -->
+    <section class="section" id="s4">
+      <div class="section-header">
+        <div>
+          <div class="section-num">Trend 04 / Multi-Model Portfolio</div>
+          <h2 class="section-title">开发者正在精细化配置“多模型组合”</h2>
+          <p class="section-lead">模型选择不再只看通用跑分：开发者按编程语言与任务类型进行路由分工，同时在近 7 倍的单次请求成本差中权衡单位经济性。</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- 4a & 4b: Interactive Matrix -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">模型偏好矩阵（相对偏好指数，1.0× = 中性）</div>
+              <div class="card-sub">数值 &gt; 1.0× 表示该模型在该维度被显著偏好（颜色越深偏好越强）</div>
+            </div>
+            <div class="segmented" id="matrixTabs">
+              <button type="button" class="active" data-mode="lang">按编程语言</button>
+              <button type="button" data-mode="task">按任务类型</button>
+            </div>
+          </div>
+          <div class="matrix-wrap" id="matrixContainer"></div>
+          <div class="card-insight" id="matrixInsight">
+            <strong>语言分工亮点：</strong><strong>Sol</strong> 与 <strong>Opus</strong> 在 Go（1.74× / 1.30×）和 Python（1.40× / 1.25×）中显著占优；<strong>Fable</strong> 偏强于 Python/TypeScript；<strong>Grok</strong> 则在 PHP（1.14×）、Dart（1.13×）、Vue（1.11×）和 C#（1.08×）等生态中超额领跑。
+          </div>
+        </div>
+
+        <!-- 4c: Cost per request + Simulator -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">单次 Agent 请求中位成本相差近 7 倍</div>
+              <div class="card-sub">按公开 API 标价折算的单次请求中位费用（USD）</div>
+            </div>
+            <span class="badge badge-coral">$0.25 – $1.69</span>
+          </div>
+          <div class="bar-list" id="barsCost"></div>
+
+          <div class="sim-box">
+            <div class="sim-controls">
+              <label for="reqRange"><strong>月度成本试算：</strong>团队每月 Agent 请求量 <span id="reqCountLabel" style="color:var(--accent);font-family:var(--font-mono);font-weight:800;">10,000</span> 次</label>
+              <input type="range" id="reqRange" min="1000" max="100000" step="1000" value="10000" />
+            </div>
+            <div class="sim-results">
+              <div class="sim-stat">
+                <div class="sim-stat-label">Grok 4.5 ($0.25)</div>
+                <div class="sim-stat-val" id="simLow" style="color:var(--emerald)">$2,500</div>
+              </div>
+              <div class="sim-stat">
+                <div class="sim-stat-label">Gemini 4 Carbon ($0.64)</div>
+                <div class="sim-stat-val" id="simMid" style="color:var(--accent)">$6,400</div>
+              </div>
+              <div class="sim-stat">
+                <div class="sim-stat-label">Fable 5 ($1.69)</div>
+                <div class="sim-stat-val" id="simHigh" style="color:var(--coral)">$16,900</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-insight">
+            <strong>核心解读：</strong>成本差异既源于 Token 单价，也源于各模型的上下文消耗习惯。在高频工作流中，合理路由高性价比模型（如 Grok 4.5 / Gemini 4 Neon）与重推理模型，能直接重塑研发团队的单位经济性。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5 -->
+    <section class="section" id="s5">
+      <div class="section-header">
+        <div>
+          <div class="section-num">Trend 05 / The Frontier</div>
+          <h2 class="section-title">前沿用户预示未来：真正拉开差距的是“系统组装”</h2>
+          <p class="section-lead">Token 消耗排名前 1% 的重度用户，与中位用户（p50）的差距不仅在于代码生成量，更在于他们将 Skills、Subagents、MCP 和 Plan Mode 组合成协同工作流。</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- 5a: Feature gap -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Skills 制造了最大的采用率鸿沟</div>
+              <div class="card-sub">10 月 19 日抽样：Top 1% 重度用户 vs p50 中位用户的功能使用率</div>
+            </div>
+            <span class="badge badge-coral">Skills 差距 +56.0pp</span>
+          </div>
+          <div class="legend">
+            <span class="legend-item"><i class="swatch" style="background:#2563eb"></i>Top 1% 用户</span>
+            <span class="legend-item"><i class="swatch" style="background:#94a3b8"></i>p50 中位群体</span>
+          </div>
+          <div class="chart-wrap" id="chartFeatureGap"></div>
+          <div class="card-insight">
+            <strong>核心解读：</strong>三项核心扩展能力均呈大幅领先：<strong>Skills（91.9% vs 35.9%，差 56.0pp）</strong>、<strong>Subagents（85.2% vs 41.7%，差 43.5pp）</strong>、<strong>MCP（93.4% vs 55.6%，差 37.8pp）</strong>。
+          </div>
+        </div>
+
+        <!-- 5b & 5c: Stacking -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">每叠加一项高级能力，领先倍数急剧放大</div>
+              <div class="card-sub">四项高级能力（Skills / Subagents / MCP / Plan Mode）的累计组合使用率</div>
+            </div>
+            <span class="badge badge-amber">组合 3+ 项达 5.7×</span>
+          </div>
+          <div class="legend">
+            <span class="legend-item"><i class="swatch" style="background:#7c3aed"></i>Top 1% 用户</span>
+            <span class="legend-item"><i class="swatch" style="background:#cbd5e1"></i>p50 中位群体</span>
+          </div>
+          <div class="chart-wrap" id="chartStacking"></div>
+          <div class="card-insight">
+            <strong>核心解读：</strong>使用 ≥1 项的领先倍数为 <strong>1.5×</strong>（97.4% vs 64.8%），≥2 项扩大到 <strong>2.3×</strong>（91.6% vs 39.3%），≥3 项飙升至 <strong>5.7×</strong>（46.9% vs 8.2%）。前沿工作流的本质是围绕 Agent 搭建一整套可扩展的工程系统。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 6: Takeaways -->
+    <section class="section" id="s6">
+      <div class="section-header">
+        <div>
+          <div class="section-num">Synthesis / Actionable Takeaways</div>
+          <h2 class="section-title">深度总结与策略启示</h2>
+          <p class="section-lead">结合春秋两期数据，我们可以清晰看到 2026 年 AI 编程工具与工程组织演进的四个底层信号。</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="takeaway-card">
+          <div class="takeaway-tag">01 / 交互范式演进</div>
+          <h3>从“聊天框”转向“多任务指挥台”</h3>
+          <p>春季免人工 Diff 接受率升至 36.3%，秋季进一步演化为 34.5% 并发会话 + 66.5% 单轮完成 + 82% 摩擦下降。高频逐行微调的时代正在退潮，AI 研发界面需要优先服务“任务队列管理、异步状态监控、批量 Diff 审查”。</p>
+        </div>
+        <div class="takeaway-card">
+          <div class="takeaway-tag">02 / 质量保障重构</div>
+          <h3>大粒度 PR 倒逼自动化审查与验证体系</h3>
+          <p>Mega PR 占比在不到两年内从 8.0% 飙升至 18.4%，单 PR 触达文件翻倍。纯靠人工逐行 Review 已难以为继，秋季 Code Review 占比翻倍至 30.1%，说明“前置规则约束 + AI 自动审查大改动”正成为必选项。</p>
+        </div>
+        <div class="takeaway-card">
+          <div class="takeaway-tag">03 / FinOps 与路由策略</div>
+          <h3>模型路由成为新的工程架构决策</h3>
+          <p>春季对比单价差距达 9×，秋季已落地为按语言/任务的动态路由（Grok 审查、Fable 脚本、Sol/Opus 写 Go/Python），配合 ~90% 的上下文缓存命中率，是控制 Agent 规模化成本的关键杠杆。</p>
+        </div>
+        <div class="takeaway-card">
+          <div class="takeaway-tag">04 / 个人与团队护城河</div>
+          <h3>Skills + MCP + Subagents 组合是真正的分水岭</h3>
+          <p>春季看到 p99 产出高出 46×，秋季给出了答案：差距来自系统组装（Skills 差 56pp、3+ 能力组合 5.7×）。把团队规范沉淀为可复用 Skills，接通 MCP 工具链，并用 Subagents 拆分复杂任务，是将 AI 潜力转化为稳定产能的核心路径。</p>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div>
+        <strong>方法论说明：</strong>春季数据源自原 Cursor 首期《Developer Habits Report: Spring 2026》（截至 2026.05.16）；秋季数据源自 Grok Build《The Developer Habits Report: Fall 2026》（截至 2026.10.25；Gemini 4 Neon / Carbon 成本统计窗口为 11 月 18–30 日）。均剔除内部团队及隐私模式退出用户。
+      </div>
+      <div>
+        原始报告：<a href="https://grok.com/data/developer-habits/spring-2026" target="_blank" rel="noopener">Spring 2026</a> ｜ <a href="https://grok.com/data/developer-habits/fall-2026" target="_blank" rel="noopener">Fall 2026</a>
+      </div>
+    </footer>
+  </main>
+
+  <div class="tooltip" id="tooltip"></div>
+
+  <script>
+    // Theme Toggle
+    const themeBtn = document.getElementById('themeToggle');
+    themeBtn.addEventListener('click', () => {
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      document.documentElement.setAttribute('data-theme', isDark ? 'light' : 'dark');
+      themeBtn.textContent = isDark ? '深色模式' : '浅色模式';
+      renderAll();
+    });
+
+    // Tooltip helpers
+    const tooltip = document.getElementById('tooltip');
+    function showTip(evt, html) {
+      tooltip.innerHTML = html;
+      tooltip.classList.add('show');
+      moveTip(evt);
+    }
+    function moveTip(evt) {
+      const pad = 14;
+      let x = evt.clientX + pad;
+      let y = evt.clientY + pad;
+      const rect = tooltip.getBoundingClientRect();
+      if (x + rect.width > window.innerWidth - 10) x = evt.clientX - rect.width - pad;
+      if (y + rect.height > window.innerHeight - 10) y = evt.clientY - rect.height - pad;
+      tooltip.style.left = x + 'px';
+      tooltip.style.top = y + 'px';
+    }
+    function hideTip() {
+      tooltip.classList.remove('show');
+    }
+
+    function cssVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    // ==================== SPRING VS FALL DATA ====================
+    const megaPRTimeline = [
+      { d: '25-01', v: 8.0, p: 'spring' },
+      { d: '25-03', v: 7.6, p: 'spring' },
+      { d: '25-05', v: 8.0, p: 'spring' },
+      { d: '25-07', v: 9.2, p: 'spring' },
+      { d: '25-09', v: 9.6, p: 'spring' },
+      { d: '25-11', v: 10.6, p: 'spring' },
+      { d: '25-12', v: 11.9, p: 'spring' },
+      { d: '26-01', v: 11.6, p: 'spring' },
+      { d: '26-02', v: 12.1, p: 'spring' },
+      { d: '26-03', v: 12.4, p: 'spring' },
+      { d: '26-04', v: 12.5, p: 'spring' },
+      { d: '26-05', v: 13.8, p: 'spring', mark: '春季截止 13.8%' },
+      { d: '26-06', v: 13.7, p: 'fall' },
+      { d: '26-07', v: 16.6, p: 'fall' },
+      { d: '26-08', v: 17.3, p: 'fall' },
+      { d: '26-09', v: 18.3, p: 'fall' },
+      { d: '26-10', v: 18.4, p: 'fall', mark: '秋季截止 18.4%' }
+    ];
+
+    const springTrustData = [
+      { d: '26-01', auto: 7.0, surv: 76.6 },
+      { d: '26-01b', auto: 11.7, surv: 76.3 },
+      { d: '26-02', auto: 13.5, surv: 77.3 },
+      { d: '26-02b', auto: 31.3, surv: 79.0 },
+      { d: '26-03', auto: 33.7, surv: 78.9 },
+      { d: '26-03b', auto: 36.0, surv: 79.5 },
+      { d: '26-04', auto: 35.7, surv: 79.9 },
+      { d: '26-04b', auto: 37.5, surv: 80.2 },
+      { d: '26-05', auto: 38.5, surv: 80.6 },
+      { d: '26-05b', auto: 36.3, surv: 80.6 }
+    ];
+
+    const springContextData = [
+      { d: '26-01', io: 4.52 },
+      { d: '26-01b', io: 5.15 },
+      { d: '26-02', io: 5.45 },
+      { d: '26-02b', io: 5.76 },
+      { d: '26-03', io: 7.68 },
+      { d: '26-03b', io: 9.64 },
+      { d: '26-04', io: 11.23 },
+      { d: '26-04b', io: 13.00 },
+      { d: '26-05', io: 12.02 },
+      { d: '26-05b', io: 11.41 }
+    ];
+
+    const springGapBars = [
+      { label: '春季 p99/p50 代码行', val: 46, max: 50, fmt: '46×', color: '#0d946f' },
+      { label: '春季 p99/p50 合并PR', val: 15, max: 50, fmt: '15×', color: '#10b981' },
+      { label: '春季 p90/p50 代码行', val: 10, max: 50, fmt: '10×', color: '#34d399' },
+      { label: '秋季 Top1% 3+能力', val: 5.7, max: 50, fmt: '5.7×', color: '#7c3aed' }
+    ];
+
+    // ==================== FALL DATA ====================
+    const oneTurnData = [
+      { d: '26-01', v: [23.2, 32.6, 20.6, 23.7] },
+      { d: '26-02', v: [23.9, 32.1, 20.3, 23.7] },
+      { d: '26-03', v: [29.7, 29.6, 18.6, 22.1] },
+      { d: '26-04', v: [32.9, 28.6, 18.4, 20.1] },
+      { d: '26-05', v: [36.4, 26.7, 17.3, 19.6] },
+      { d: '26-06', v: [42.1, 24.1, 15.8, 18.0] },
+      { d: '26-07', v: [49.7, 20.6, 13.5, 16.2] },
+      { d: '26-08', v: [53.6, 19.3, 12.2, 14.8] },
+      { d: '26-09', v: [58.3, 17.5, 10.8, 13.3] },
+      { d: '26-10', v: [66.5, 13.5, 8.4, 11.7] }
+    ];
+
+    const frictionData = [
+      { d: '25-09', c: 13.39, r: 8.07, s: 3.28 },
+      { d: '25-09-22', c: 11.35, r: 8.52, s: 3.04 },
+      { d: '25-10', c: 9.41, r: 7.91, s: 2.92 },
+      { d: '25-11', c: 6.87, r: 7.41, s: 2.80 },
+      { d: '25-11-24', c: 6.33, r: 7.28, s: 2.68 },
+      { d: '25-12', c: 5.75, r: 7.03, s: 2.47 },
+      { d: '26-01', c: 5.94, r: 6.75, s: 2.42 },
+      { d: '26-01-26', c: 5.07, r: 6.05, s: 2.08 },
+      { d: '26-02', c: 4.29, r: 4.82, s: 1.74 },
+      { d: '26-03', c: 4.37, r: 4.15, s: 1.57 },
+      { d: '26-03-30', c: 4.54, r: 4.10, s: 1.63 },
+      { d: '26-04', c: 4.01, r: 3.18, s: 1.55 },
+      { d: '26-05', c: 4.16, r: 3.27, s: 1.64 },
+      { d: '26-06', c: 3.71, r: 2.63, s: 1.55 },
+      { d: '26-06-22', c: 3.78, r: 2.15, s: 1.41 },
+      { d: '26-07', c: 3.29, r: 1.61, s: 1.28 },
+      { d: '26-08', c: 2.93, r: 1.30, s: 1.15 },
+      { d: '26-08-24', c: 3.18, r: 1.26, s: 1.17 },
+      { d: '26-09', c: 2.95, r: 1.12, s: 1.09 },
+      { d: '26-10-05', c: 2.60, r: 0.98, s: 0.97 },
+      { d: '26-10-19', c: 2.56, r: 0.89, s: 0.94 }
+    ];
+
+    const concurrentData = [
+      { label: '全部活跃用户', val: 100, color: '#94a3b8' },
+      { label: '同时 2+ 个会话', val: 34.5, color: '#2563eb' },
+      { label: '同时 3+ 个会话', val: 9.5, color: '#4f46e5' },
+      { label: '同时 4+ 个会话', val: 3.4, color: '#7c3aed' },
+      { label: '同时 5+ 个会话', val: 1.6, color: '#a855f7' }
+    ];
+
+    const taskShiftData = [
+      { label: '修 Bug 与调试', feb: 62.2, oct: 40.9 },
+      { label: '代码审查', feb: 15.8, oct: 30.1 },
+      { label: '数据分析', feb: 7.0, oct: 15.8 },
+      { label: '代码重构', feb: 30.9, oct: 11.1 }
+    ];
+
+    const prSizeData = [
+      { d: '25-12', v: [26.5, 17.9, 19.3, 20.9, 15.4] },
+      { d: '26-01', v: [22.4, 21.3, 22.1, 22.1, 12.0] },
+      { d: '26-01b', v: [22.4, 20.8, 22.1, 22.4, 12.3] },
+      { d: '26-02', v: [21.6, 20.6, 22.5, 22.8, 12.5] },
+      { d: '26-02b', v: [20.8, 20.6, 23.1, 23.4, 12.2] },
+      { d: '26-03', v: [21.1, 20.5, 22.9, 23.4, 12.2] },
+      { d: '26-03b', v: [20.8, 20.3, 23.1, 23.6, 12.2] },
+      { d: '26-04', v: [20.7, 20.2, 23.2, 23.8, 12.2] },
+      { d: '26-04b', v: [19.8, 19.4, 23.2, 24.7, 13.0] },
+      { d: '26-05', v: [17.9, 19.1, 23.7, 25.9, 13.4] },
+      { d: '26-05b', v: [17.5, 18.8, 23.5, 26.5, 13.8] },
+      { d: '26-06', v: [16.2, 18.3, 24.4, 27.6, 13.5] },
+      { d: '26-06b', v: [15.6, 18.3, 24.7, 27.8, 13.7] },
+      { d: '26-06c', v: [14.9, 17.9, 24.8, 28.4, 14.0] },
+      { d: '26-07', v: [14.1, 17.4, 24.3, 28.7, 15.5] },
+      { d: '26-07b', v: [13.3, 16.5, 24.0, 29.7, 16.6] },
+      { d: '26-08', v: [12.9, 16.2, 23.5, 30.3, 17.0] },
+      { d: '26-08b', v: [12.8, 16.1, 23.6, 30.4, 17.3] },
+      { d: '26-09', v: [12.3, 15.3, 22.9, 31.2, 18.3] },
+      { d: '26-09b', v: [12.2, 15.6, 23.5, 30.4, 18.3] },
+      { d: '26-10', v: [11.7, 15.3, 23.3, 30.7, 19.0] },
+      { d: '26-10b', v: [12.3, 15.7, 23.2, 30.5, 18.4] }
+    ];
+
+    const filesData = [
+      { label: '中位数 (p50)', jun: 3, oct: 6 },
+      { label: 'p90 分位', jun: 17, oct: 30 },
+      { label: 'p99 分位', jun: 110, oct: 184 }
+    ];
+
+    const loopsGrowthData = [
+      { label: '1 步', mult: 1.30 },
+      { label: '2–4 步', mult: 0.89 },
+      { label: '5–9 步', mult: 0.75 },
+      { label: '10–24 步', mult: 1.07 },
+      { label: '25–49 步', mult: 1.97 },
+      { label: '50+ 步', mult: 3.58 }
+    ];
+
+    const durationData = [
+      { label: '1+ 分钟', human: 46.2, agent: 51.8 },
+      { label: '5+ 分钟', human: 14.0, agent: 19.6 },
+      { label: '10+ 分钟', human: 6.8, agent: 10.3 },
+      { label: '30+ 分钟', human: 1.4, agent: 2.7 }
+    ];
+
+    const cloudToolsData = [
+      { label: '10+ 次工具调用', val: 1.1, max: 3.2, color: '#60a5fa' },
+      { label: '25+ 次工具调用', val: 1.3, max: 3.2, color: '#2563eb' },
+      { label: '50+ 次工具调用', val: 1.8, max: 3.2, color: '#7c3aed' },
+      { label: '100+ 次工具调用', val: 3.0, max: 3.2, color: '#dc4c2e' }
+    ];
+
+    const longTailData = [
+      { label: 'p50', human: 1.0, agent: 1.0 },
+      { label: 'p75', human: 3.2, agent: 4.4 },
+      { label: 'p90', human: 8.0, agent: 13.6 },
+      { label: 'p95', human: 12.8, agent: 23.6 },
+      { label: 'p99', human: 27.6, agent: 59.0 }
+    ];
+
+    const langMatrix = [
+      { name: 'Go', Opus: 1.30, Fable: 1.08, Grok: 0.92, Sol: 1.74 },
+      { name: 'Python', Opus: 1.25, Fable: 1.17, Grok: 0.96, Sol: 1.40 },
+      { name: 'TypeScript', Opus: 1.02, Fable: 1.15, Grok: 0.95, Sol: 0.82 },
+      { name: 'HTML/CSS', Opus: 0.88, Fable: 0.76, Grok: 1.06, Sol: 1.03 },
+      { name: 'JavaScript', Opus: 0.83, Fable: 0.88, Grok: 1.04, Sol: 0.68 },
+      { name: 'C#', Opus: 0.78, Fable: 0.72, Grok: 1.08, Sol: 0.82 },
+      { name: 'Java', Opus: 0.70, Fable: 0.44, Grok: 1.06, Sol: 0.81 },
+      { name: 'PHP', Opus: 0.50, Fable: 0.71, Grok: 1.14, Sol: 0.44 },
+      { name: 'Dart', Opus: 0.53, Fable: 0.64, Grok: 1.13, Sol: 0.44 },
+      { name: 'Vue', Opus: 0.45, Fable: 0.36, Grok: 1.11, Sol: 0.56 }
+    ];
+
+    const taskMatrix = [
+      { name: '脚本编写 (Scripting)', Opus: 0.93, Fable: 1.72, Grok: 0.87, Sol: 1.01 },
+      { name: '代码审查 (Code Review)', Opus: 0.63, Fable: 0.64, Grok: 1.68, Sol: 0.79 },
+      { name: 'DevOps', Opus: 1.07, Fable: 1.27, Grok: 0.95, Sol: 1.08 },
+      { name: '新功能开发', Opus: 1.19, Fable: 1.25, Grok: 0.78, Sol: 1.03 },
+      { name: '文档撰写', Opus: 1.25, Fable: 1.03, Grok: 0.71, Sol: 0.99 },
+      { name: '终端命令', Opus: 0.97, Fable: 1.11, Grok: 0.97, Sol: 1.17 },
+      { name: '测试编写', Opus: 1.02, Fable: 0.75, Grok: 0.80, Sol: 1.12 },
+      { name: '数据分析', Opus: 1.01, Fable: 1.06, Grok: 0.85, Sol: 1.11 },
+      { name: '配置管理', Opus: 0.98, Fable: 0.96, Grok: 0.96, Sol: 1.05 },
+      { name: '修 Bug 与调试', Opus: 1.01, Fable: 0.82, Grok: 1.02, Sol: 0.94 }
+    ];
+
+    const costData = [
+      { label: 'Fable 5', val: 1.69, color: '#dc4c2e' },
+      { label: 'Fable 5.1', val: 1.43, color: '#e56b4e' },
+      { label: 'Opus 5', val: 1.13, color: '#d97706' },
+      { label: 'Opus 4.8', val: 0.69, color: '#7c3aed' },
+      { label: 'Gemini 4 Carbon', val: 0.64, color: '#2563eb' },
+      { label: 'Opus 5.5', val: 0.57, color: '#6366f1' },
+      { label: 'Sol', val: 0.48, color: '#0284c7' },
+      { label: 'Grok 4.7', val: 0.43, color: '#0d946f' },
+      { label: 'Grok 4.6', val: 0.35, color: '#10b981' },
+      { label: 'Gemini 4 Neon', val: 0.30, color: '#3b82f6' },
+      { label: 'Grok 4.5', val: 0.25, color: '#059669' }
+    ];
+
+    const featureGapData = [
+      { label: 'Skills', top: 91.9, mid: 35.9, gap: '+56.0pp' },
+      { label: 'Subagents', top: 85.2, mid: 41.7, gap: '+43.5pp' },
+      { label: 'MCP', top: 93.4, mid: 55.6, gap: '+37.8pp' }
+    ];
+
+    const stackingData = [
+      { label: '使用 ≥1 项', top: 97.4, mid: 64.8, ratio: '1.5×' },
+      { label: '使用 ≥2 项', top: 91.6, mid: 39.3, ratio: '2.3×' },
+      { label: '使用 ≥3 项', top: 46.9, mid: 8.2, ratio: '5.7×' }
+    ];
+
+    // ==================== RENDERERS ====================
+    function renderMegaPRTimeline() {
+      const el = document.getElementById('chartMegaTimeline');
+      const W = 520, H = 220, pad = { t: 22, r: 22, b: 28, l: 38 };
+      const cw = W - pad.l - pad.r, ch = H - pad.t - pad.b;
+      const border = cssVar('--border');
+      const muted = cssVar('--text-muted');
+      const text = cssVar('--text');
+      const yMax = 22;
+
+      const xPos = i => pad.l + (i / (megaPRTimeline.length - 1)) * cw;
+      const yPos = v => pad.t + ch - (v / yMax) * ch;
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}">`;
+      [0, 5, 10, 15, 20].forEach(t => {
+        const y = yPos(t);
+        svg += `<line x1="${pad.l}" y1="${y}" x2="${W - pad.r}" y2="${y}" stroke="${border}" stroke-dasharray="3 3"/>`;
+        svg += `<text x="${pad.l - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="${muted}">${t}%</text>`;
+      });
+
+      const splitIdx = 11; // 26-05
+      const sx = xPos(splitIdx);
+      svg += `<line x1="${sx}" y1="${pad.t}" x2="${sx}" y2="${pad.t + ch}" stroke="#0d946f" stroke-dasharray="4 3" stroke-width="1.2" opacity="0.7"/>`;
+
+      let springPath = megaPRTimeline.slice(0, splitIdx + 1).map((d, i) => `${i === 0 ? 'M' : 'L'} ${xPos(i)} ${yPos(d.v)}`).join(' ');
+      let fallPath = megaPRTimeline.slice(splitIdx).map((d, i) => `${i === 0 ? 'M' : 'L'} ${xPos(i + splitIdx)} ${yPos(d.v)}`).join(' ');
+
+      svg += `<path d="${springPath}" fill="none" stroke="#0d946f" stroke-width="2.8"/>`;
+      svg += `<path d="${fallPath}" fill="none" stroke="#7c3aed" stroke-width="3"/>`;
+
+      megaPRTimeline.forEach((d, i) => {
+        const x = xPos(i), y = yPos(d.v);
+        const col = d.p === 'spring' ? '#0d946f' : '#7c3aed';
+        svg += `<circle cx="${x}" cy="${y}" r="${d.mark ? 5 : 3.2}" fill="${col}" style="cursor:pointer"
+          onmousemove="showTip(event, '<b>${d.d}</b><br>千行以上 Mega PR 占比: <b>${d.v}%</b><br>阶段: ${d.p === 'spring' ? '春季报告区间' : '秋季报告延续'}')" onmouseleave="hideTip()"/>`;
+        if (d.mark) {
+          const anchor = i === megaPRTimeline.length - 1 ? 'end' : 'middle';
+          svg += `<text x="${x}" y="${y - 10}" text-anchor="${anchor}" font-size="10.5" font-weight="800" fill="${col}">${d.mark}</text>`;
+        }
+        if (i === 0 || i === 5 || i === 11 || i === megaPRTimeline.length - 1) {
+          svg += `<text x="${x}" y="${H - 8}" text-anchor="middle" font-size="10" fill="${muted}">${d.d}</text>`;
+        }
+      });
+
+      svg += `</svg>`;
+      el.innerHTML = svg;
+    }
+
+    let springTab = 'trust';
+    function renderSpringBase() {
+      const el = document.getElementById('chartSpringBase');
+      const title = document.getElementById('springCardTitle');
+      const sub = document.getElementById('springCardSub');
+      const insight = document.getElementById('springCardInsight');
+      const border = cssVar('--border');
+      const muted = cssVar('--text-muted');
+      const text = cssVar('--text');
+
+      if (springTab === 'trust') {
+        title.textContent = '春季底座：信任起跳与代码留存';
+        sub.textContent = '2026 年 1–5 月免人工 Diff 接受率（7.0% → 36.3%）与 60 分钟代码留存率（76.6% → 80.6%）';
+        insight.innerHTML = '<strong>因果衔接：</strong>春季已有 <strong>36.3%</strong> 的 AI 变更免人工 Diff 直接提交，且 60 分钟留存率升至 <strong>80.6%</strong>；正是这份信任基座，直接催生了秋季 <strong>66.5%</strong> 单轮完成率与 <strong>4.4 次/百提示</strong>的超低打断率。';
+
+        const W = 520, H = 205, pad = { t: 18, r: 18, b: 28, l: 38 };
+        const cw = W - pad.l - pad.r, ch = H - pad.t - pad.b;
+        const xPos = i => pad.l + (i / (springTrustData.length - 1)) * cw;
+        const yPos = v => pad.t + ch - (v / 100) * ch;
+
+        let svg = `<svg viewBox="0 0 ${W} ${H}">`;
+        [0, 25, 50, 75, 100].forEach(t => {
+          const y = yPos(t);
+          svg += `<line x1="${pad.l}" y1="${y}" x2="${W - pad.r}" y2="${y}" stroke="${border}" stroke-dasharray="3 3"/>`;
+          svg += `<text x="${pad.l - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="${muted}">${t}%</text>`;
+        });
+        const pAuto = springTrustData.map((d, i) => `${i === 0 ? 'M' : 'L'} ${xPos(i)} ${yPos(d.auto)}`).join(' ');
+        const pSurv = springTrustData.map((d, i) => `${i === 0 ? 'M' : 'L'} ${xPos(i)} ${yPos(d.surv)}`).join(' ');
+        svg += `<path d="${pSurv}" fill="none" stroke="#0d946f" stroke-width="2.5" stroke-dasharray="5 3"/>`;
+        svg += `<path d="${pAuto}" fill="none" stroke="#2563eb" stroke-width="3"/>`;
+
+        springTrustData.forEach((d, i) => {
+          const x = xPos(i);
+          svg += `<circle cx="${x}" cy="${yPos(d.auto)}" r="3.5" fill="#2563eb" style="cursor:pointer"
+            onmousemove="showTip(event, '<b>${d.d.replace('b', ' 下旬')}</b><br>免人工 Diff 提交: <b>${d.auto}%</b><br>60m 代码留存率: <b>${d.surv}%</b>')" onmouseleave="hideTip()"/>`;
+          svg += `<circle cx="${x}" cy="${yPos(d.surv)}" r="3" fill="#0d946f"/>`;
+          if (i === 0 || i === springTrustData.length - 1) {
+            const anc = i === 0 ? 'start' : 'end';
+            svg += `<text x="${x}" y="${yPos(d.auto) - 8}" text-anchor="${anc}" font-size="10.5" font-weight="800" fill="#2563eb">免审 ${d.auto}%</text>`;
+            svg += `<text x="${x}" y="${yPos(d.surv) - 8}" text-anchor="${anc}" font-size="10" font-weight="700" fill="#0d946f">留存 ${d.surv}%</text>`;
+          }
+          if (i % 2 === 0 || i === springTrustData.length - 1) {
+            svg += `<text x="${x}" y="${H - 8}" text-anchor="middle" font-size="10" fill="${muted}">${d.d.replace('b', '')}</text>`;
+          }
+        });
+        svg += `</svg>`;
+        el.innerHTML = svg;
+      } else if (springTab === 'context') {
+        title.textContent = '春季底座：输入/输出 Token 比与缓存引擎';
+        sub.textContent = '2026 年 1–5 月输入/输出 Token 比（4.52× → 11.41×，峰值 13.0×；Cache Read 稳定 ~90%）';
+        insight.innerHTML = '<strong>架构意义：</strong>春季输入 Token 已占非缓存总量的 <strong>91.9%</strong>（成本占 69.5%），含缓存后 <strong>Cache Read 占总活动 89.9%</strong>。正是这层高复用上下文底座，支撑了秋季 50+ 步深度 Agent 循环。';
+
+        const W = 520, H = 205, pad = { t: 18, r: 18, b: 28, l: 38 };
+        const cw = W - pad.l - pad.r, ch = H - pad.t - pad.b;
+        const xPos = i => pad.l + (i / (springContextData.length - 1)) * cw;
+        const yPos = v => pad.t + ch - (v / 15) * ch;
+
+        let svg = `<svg viewBox="0 0 ${W} ${H}">`;
+        [0, 5, 10, 15].forEach(t => {
+          const y = yPos(t);
+          svg += `<line x1="${pad.l}" y1="${y}" x2="${W - pad.r}" y2="${y}" stroke="${border}" stroke-dasharray="3 3"/>`;
+          svg += `<text x="${pad.l - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="${muted}">${t}×</text>`;
+        });
+        let area = `M ${xPos(0)} ${yPos(0)} ` + springContextData.map((d, i) => `L ${xPos(i)} ${yPos(d.io)}`).join(' ') + ` L ${xPos(springContextData.length - 1)} ${yPos(0)} Z`;
+        let line = springContextData.map((d, i) => `${i === 0 ? 'M' : 'L'} ${xPos(i)} ${yPos(d.io)}`).join(' ');
+        svg += `<path d="${area}" fill="#7c3aed" opacity="0.14"/>`;
+        svg += `<path d="${line}" fill="none" stroke="#7c3aed" stroke-width="3"/>`;
+
+        springContextData.forEach((d, i) => {
+          const x = xPos(i), y = yPos(d.io);
+          svg += `<circle cx="${x}" cy="${y}" r="3.6" fill="#7c3aed" style="cursor:pointer"
+            onmousemove="showTip(event, '<b>${d.d.replace('b', ' 下旬')}</b><br>输入/输出 Token 比: <b>${d.io}×</b>')" onmouseleave="hideTip()"/>`;
+          if (i === 0 || i === 7 || i === springContextData.length - 1) {
+            svg += `<text x="${x}" y="${y - 8}" text-anchor="${i === 0 ? 'start' : i === springContextData.length - 1 ? 'end' : 'middle'}" font-size="10.5" font-weight="800" fill="#7c3aed">${d.io}×</text>`;
+          }
+          if (i % 2 === 0 || i === springContextData.length - 1) {
+            svg += `<text x="${x}" y="${H - 8}" text-anchor="middle" font-size="10" fill="${muted}">${d.d.replace('b', '')}</text>`;
+          }
+        });
+        svg += `</svg>`;
+        el.innerHTML = svg;
+      } else {
+        title.textContent = '从“产出不平等”到“系统组装断层”';
+        sub.textContent = '春季测得 p99 产出高出中位数 46×（Gini 0.77），秋季揭示其成因是 Skills/MCP/Subagents 叠加';
+        insight.innerHTML = '<strong>前后呼应：</strong>春季发现 p99 开发者日均代码行是 p50 的 <strong>46×</strong>、合并 PR 是 <strong>15×</strong>；秋季进一步拆解行为，证明这种头部断层来自 <strong>Skills（+56pp）</strong> 与 3+ 高级能力组合（<strong>5.7×</strong>）。';
+
+        el.innerHTML = `<div class="bar-list" style="margin-top:16px;">${springGapBars.map(d => `
+          <div class="bar-row" style="grid-template-columns:138px 1fr 56px;">
+            <div class="bar-label">${d.label}</div>
+            <div class="bar-track"><div class="bar-fill" style="width:${(d.val / d.max) * 100}%;background:${d.color}"></div></div>
+            <div class="bar-val">${d.fmt}</div>
+          </div>
+        `).join('')}</div>`;
+      }
+    }
+
+    document.getElementById('springTabs').addEventListener('click', e => {
+      if (e.target.tagName !== 'BUTTON') return;
+      document.querySelectorAll('#springTabs button').forEach(b => b.classList.remove('active'));
+      e.target.classList.add('active');
+      springTab = e.target.dataset.tab;
+      renderSpringBase();
+    });
+
+    function renderStackedBars(elId, data, colors, labels, yMax = 100, suffix = '%') {
+      const el = document.getElementById(elId);
+      const W = 520, H = 220, pad = { t: 12, r: 10, b: 28, l: 36 };
+      const cw = W - pad.l - pad.r, ch = H - pad.t - pad.b;
+      const border = cssVar('--border');
+      const muted = cssVar('--text-muted');
+      const bw = Math.max(10, cw / data.length - 6);
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}">`;
+      [0, 25, 50, 75, 100].forEach(tick => {
+        const y = pad.t + ch - (tick / yMax) * ch;
+        svg += `<line x1="${pad.l}" y1="${y}" x2="${W - pad.r}" y2="${y}" stroke="${border}" stroke-dasharray="3 3"/>`;
+        svg += `<text x="${pad.l - 6}" y="${y + 4}" text-anchor="end" font-size="10.5" fill="${muted}">${tick}${suffix}</text>`;
+      });
+
+      data.forEach((row, i) => {
+        const x = pad.l + (i + 0.5) * (cw / data.length) - bw / 2;
+        let acc = 0;
+        row.v.forEach((val, si) => {
+          const h = (val / yMax) * ch;
+          const y = pad.t + ch - ((acc + val) / yMax) * ch;
+          acc += val;
+          svg += `<rect x="${x}" y="${y}" width="${bw}" height="${Math.max(0, h)}" fill="${colors[si]}" rx="${si === row.v.length - 1 ? 2 : 0}" opacity="0.92"/>`;
+        });
+        const tipLines = labels.map((l, si) => `${l}: <b>${row.v[si]}%</b>`).join('<br>');
+        svg += `<rect x="${x - 2}" y="${pad.t}" width="${bw + 4}" height="${ch}" fill="transparent" style="cursor:pointer"
+          onmousemove="showTip(event, '<b>${row.d}</b><br>${tipLines}')" onmouseleave="hideTip()"/>`;
+        if (data.length <= 12 || i % 3 === 0 || i === data.length - 1) {
+          svg += `<text x="${x + bw / 2}" y="${H - 8}" text-anchor="middle" font-size="10" fill="${muted}">${row.d.replace(/[bc]$/, '')}</text>`;
+        }
+      });
+      svg += `</svg>`;
+      el.innerHTML = svg;
+    }
+
+    function renderFrictionArea() {
+      const el = document.getElementById('chartFriction');
+      const W = 520, H = 220, pad = { t: 14, r: 14, b: 28, l: 34 };
+      const cw = W - pad.l - pad.r, ch = H - pad.t - pad.b;
+      const border = cssVar('--border');
+      const muted = cssVar('--text-muted');
+      const yMax = 28;
+
+      const xPos = i => pad.l + (i / (frictionData.length - 1)) * cw;
+      const yPos = v => pad.t + ch - (v / yMax) * ch;
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}">`;
+      [0, 7, 14, 21, 28].forEach(t => {
+        const y = yPos(t);
+        svg += `<line x1="${pad.l}" y1="${y}" x2="${W - pad.r}" y2="${y}" stroke="${border}" stroke-dasharray="3 3"/>`;
+        svg += `<text x="${pad.l - 6}" y="${y + 4}" text-anchor="end" font-size="10.5" fill="${muted}">${t}</text>`;
+      });
+
+      const layers = [
+        { key: 's', base: () => 0, top: d => d.s, color: '#8b5cf6' },
+        { key: 'r', base: d => d.s, top: d => d.s + d.r, color: '#f59e0b' },
+        { key: 'c', base: d => d.s + d.r, top: d => d.s + d.r + d.c, color: '#dc4c2e' }
+      ];
+
+      layers.forEach(layer => {
+        let path = `M ${xPos(0)} ${yPos(layer.top(frictionData[0]))}`;
+        for (let i = 1; i < frictionData.length; i++) path += ` L ${xPos(i)} ${yPos(layer.top(frictionData[i]))}`;
+        for (let i = frictionData.length - 1; i >= 0; i--) path += ` L ${xPos(i)} ${yPos(layer.base(frictionData[i]))}`;
+        path += ' Z';
+        svg += `<path d="${path}" fill="${layer.color}" opacity="0.82"/>`;
+      });
+
+      frictionData.forEach((d, i) => {
+        const tot = (d.c + d.r + d.s).toFixed(2);
+        const x = xPos(i);
+        const w = cw / frictionData.length;
+        svg += `<rect x="${x - w / 2}" y="${pad.t}" width="${w}" height="${ch}" fill="transparent" style="cursor:pointer"
+          onmousemove="showTip(event, '<b>${d.d}</b><br>总计: <b>${tot}</b> / 100 提示<br>取消: ${d.c} ｜ 拒绝: ${d.r} ｜ 回滚: ${d.s}')" onmouseleave="hideTip()"/>`;
+        if (i % 4 === 0 || i === frictionData.length - 1) {
+          svg += `<text x="${x}" y="${H - 8}" text-anchor="middle" font-size="10" fill="${muted}">${d.d.slice(0, 5)}</text>`;
+        }
+      });
+
+      svg += `</svg>`;
+      el.innerHTML = svg;
+    }
+
+    function renderSimpleBars(elId, items, valueFmt, maxOverride) {
+      const el = document.getElementById(elId);
+      const maxVal = maxOverride || Math.max(...items.map(d => d.val));
+      el.innerHTML = items.map(d => `
+        <div class="bar-row">
+          <div class="bar-label" title="${d.label}">${d.label}</div>
+          <div class="bar-track">
+            <div class="bar-fill" style="width:${(d.val / maxVal) * 100}%;background:${d.color}"></div>
+          </div>
+          <div class="bar-val">${valueFmt(d.val)}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderGroupedBars(elId, data, k1, k2, c1, c2, suffix = '%', extraKey = null) {
+      const el = document.getElementById(elId);
+      const W = 500, H = 205, pad = { t: 20, r: 12, b: 30, l: 38 };
+      const cw = W - pad.l - pad.r, ch = H - pad.t - pad.b;
+      const border = cssVar('--border');
+      const muted = cssVar('--text-muted');
+      const text = cssVar('--text');
+      const maxVal = Math.max(...data.flatMap(d => [d[k1], d[k2]])) * 1.18;
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}">`;
+      for (let t = 0; t <= 4; t++) {
+        const val = (maxVal / 4) * t;
+        const y = pad.t + ch - (val / maxVal) * ch;
+        svg += `<line x1="${pad.l}" y1="${y}" x2="${W - pad.r}" y2="${y}" stroke="${border}" stroke-dasharray="3 3"/>`;
+        svg += `<text x="${pad.l - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="${muted}">${Math.round(val)}${suffix}</text>`;
+      }
+
+      const gw = cw / data.length;
+      const bw = Math.min(28, gw * 0.28);
+
+      data.forEach((d, i) => {
+        const cx = pad.l + (i + 0.5) * gw;
+        const h1 = (d[k1] / maxVal) * ch;
+        const h2 = (d[k2] / maxVal) * ch;
+        const y1 = pad.t + ch - h1;
+        const y2 = pad.t + ch - h2;
+
+        svg += `<rect x="${cx - bw - 2}" y="${y1}" width="${bw}" height="${h1}" fill="${c1}" rx="3"/>`;
+        svg += `<rect x="${cx + 2}" y="${y2}" width="${bw}" height="${h2}" fill="${c2}" rx="3"/>`;
+        svg += `<text x="${cx - bw / 2 - 2}" y="${y1 - 5}" text-anchor="middle" font-size="10" font-weight="600" fill="${muted}">${d[k1]}${suffix}</text>`;
+        svg += `<text x="${cx + bw / 2 + 2}" y="${y2 - 5}" text-anchor="middle" font-size="10.5" font-weight="700" fill="${text}">${d[k2]}${suffix}</text>`;
+
+        if (extraKey && d[extraKey]) {
+          svg += `<text x="${cx}" y="${Math.min(y1, y2) - 18}" text-anchor="middle" font-size="10.5" font-weight="800" fill="${c2}">${d[extraKey]}</text>`;
+        }
+        svg += `<text x="${cx}" y="${H - 8}" text-anchor="middle" font-size="11" font-weight="600" fill="${text}">${d.label}</text>`;
+      });
+
+      svg += `</svg>`;
+      el.innerHTML = svg;
+    }
+
+    function renderLoopsGrowth() {
+      const el = document.getElementById('chartLoops');
+      const W = 500, H = 205, pad = { t: 18, r: 16, b: 30, l: 38 };
+      const cw = W - pad.l - pad.r, ch = H - pad.t - pad.b;
+      const border = cssVar('--border');
+      const muted = cssVar('--text-muted');
+      const text = cssVar('--text');
+      const yMax = 4.0;
+      const yPos = v => pad.t + ch - (v / yMax) * ch;
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}">`;
+      [0, 1, 2, 3, 4].forEach(t => {
+        const y = yPos(t);
+        svg += `<line x1="${pad.l}" y1="${y}" x2="${W - pad.r}" y2="${y}" stroke="${t === 1 ? '#dc4c2e' : border}" stroke-dasharray="${t === 1 ? '4 2' : '3 3'}" stroke-width="${t === 1 ? 1.5 : 1}"/>`;
+        svg += `<text x="${pad.l - 6}" y="${y + 4}" text-anchor="end" font-size="10.5" fill="${t === 1 ? '#dc4c2e' : muted}">${t}×</text>`;
+      });
+
+      const gw = cw / loopsGrowthData.length;
+      const bw = Math.min(36, gw * 0.52);
+      loopsGrowthData.forEach((d, i) => {
+        const cx = pad.l + (i + 0.5) * gw;
+        const y = yPos(d.mult);
+        const h = pad.t + ch - y;
+        const color = d.mult >= 1.9 ? '#7c3aed' : d.mult >= 1.0 ? '#2563eb' : '#94a3b8';
+        svg += `<rect x="${cx - bw / 2}" y="${y}" width="${bw}" height="${h}" fill="${color}" rx="4" opacity="0.9"/>`;
+        svg += `<text x="${cx}" y="${y - 6}" text-anchor="middle" font-size="11" font-weight="800" fill="${text}">${d.mult}×</text>`;
+        svg += `<text x="${cx}" y="${H - 8}" text-anchor="middle" font-size="10.5" font-weight="600" fill="${muted}">${d.label}</text>`;
+      });
+      svg += `</svg>`;
+      el.innerHTML = svg;
+    }
+
+    function renderLongTail() {
+      const el = document.getElementById('chartLongTail');
+      const W = 360, H = 200, pad = { t: 18, r: 22, b: 28, l: 36 };
+      const cw = W - pad.l - pad.r, ch = H - pad.t - pad.b;
+      const border = cssVar('--border');
+      const muted = cssVar('--text-muted');
+      const yMax = 65;
+
+      const xPos = i => pad.l + (i / (longTailData.length - 1)) * cw;
+      const yPos = v => pad.t + ch - (v / yMax) * ch;
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}">`;
+      [0, 15, 30, 45, 60].forEach(t => {
+        const y = yPos(t);
+        svg += `<line x1="${pad.l}" y1="${y}" x2="${W - pad.r}" y2="${y}" stroke="${border}" stroke-dasharray="3 3"/>`;
+        svg += `<text x="${pad.l - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="${muted}">${t}×</text>`;
+      });
+
+      const linePath = key => longTailData.map((d, i) => `${i === 0 ? 'M' : 'L'} ${xPos(i)} ${yPos(d[key])}`).join(' ');
+      svg += `<path d="${linePath('human')}" fill="none" stroke="#94a3b8" stroke-width="2.5"/>`;
+      svg += `<path d="${linePath('agent')}" fill="none" stroke="#7c3aed" stroke-width="3"/>`;
+
+      longTailData.forEach((d, i) => {
+        const x = xPos(i);
+        svg += `<circle cx="${x}" cy="${yPos(d.human)}" r="4" fill="#94a3b8"/>`;
+        svg += `<circle cx="${x}" cy="${yPos(d.agent)}" r="4.5" fill="#7c3aed"/>`;
+        if (i === longTailData.length - 1) {
+          svg += `<text x="${x - 4}" y="${yPos(d.agent) - 8}" text-anchor="end" font-size="11" font-weight="800" fill="#7c3aed">59×</text>`;
+          svg += `<text x="${x - 4}" y="${yPos(d.human) - 7}" text-anchor="end" font-size="10.5" font-weight="700" fill="${muted}">27.6×</text>`;
+        }
+        svg += `<text x="${x}" y="${H - 8}" text-anchor="middle" font-size="10.5" font-weight="600" fill="${muted}">${d.label}</text>`;
+      });
+      svg += `</svg>`;
+      el.innerHTML = svg;
+    }
+
+    // Matrix Renderer
+    let matrixMode = 'lang';
+    function cellBg(val) {
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      if (val >= 1.25) return isDark ? 'rgba(52, 211, 153, 0.28)' : 'rgba(13, 148, 111, 0.22)';
+      if (val >= 1.05) return isDark ? 'rgba(96, 165, 250, 0.22)' : 'rgba(37, 99, 235, 0.14)';
+      if (val >= 0.90) return isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(148, 163, 184, 0.12)';
+      return isDark ? 'rgba(248, 113, 113, 0.16)' : 'rgba(220, 76, 46, 0.10)';
+    }
+    function renderMatrix() {
+      const rows = matrixMode === 'lang' ? langMatrix : taskMatrix;
+      const models = ['Opus', 'Fable', 'Grok', 'Sol'];
+      let html = `<table class="matrix"><thead><tr><th>${matrixMode === 'lang' ? '编程语言' : '任务类型'}</th>${models.map(m => `<th>${m}</th>`).join('')}</tr></thead><tbody>`;
+      rows.forEach(r => {
+        const best = Math.max(...models.map(m => r[m]));
+        html += `<tr><td>${r.name}</td>`;
+        models.forEach(m => {
+          const v = r[m];
+          const isBest = v === best;
+          html += `<td style="background:${cellBg(v)};${isBest ? 'outline:1.5px solid var(--accent);' : ''}">${v.toFixed(2)}×</td>`;
+        });
+        html += `</tr>`;
+      });
+      html += `</tbody></table>`;
+      document.getElementById('matrixContainer').innerHTML = html;
+
+      document.getElementById('matrixInsight').innerHTML = matrixMode === 'lang'
+        ? '<strong>语言分工亮点：</strong><strong>Sol</strong> 与 <strong>Opus</strong> 在 Go（1.74× / 1.30×）和 Python（1.40× / 1.25×）中显著占优；<strong>Fable</strong> 偏强于 Python/TypeScript；<strong>Grok</strong> 则在 PHP（1.14×）、Dart（1.13×）、Vue（1.11×）和 C#（1.08×）等生态中超额领跑。'
+        : '<strong>任务分工亮点：</strong><strong>Fable</strong> 在脚本编写（1.72×）、DevOps（1.27×）和新功能开发（1.25×）中领先；<strong>Grok</strong> 在代码审查（1.68×）中一骑绝尘；<strong>Opus</strong> 领跑文档撰写（1.25×）；<strong>Sol</strong> 在终端命令（1.17×）和测试（1.12×）上表现突出。';
+    }
+
+    document.getElementById('matrixTabs').addEventListener('click', e => {
+      if (e.target.tagName !== 'BUTTON') return;
+      document.querySelectorAll('#matrixTabs button').forEach(b => b.classList.remove('active'));
+      e.target.classList.add('active');
+      matrixMode = e.target.dataset.mode;
+      renderMatrix();
+    });
+
+    // Cost Simulator
+    const reqRange = document.getElementById('reqRange');
+    function updateSim() {
+      const n = Number(reqRange.value);
+      document.getElementById('reqCountLabel').textContent = n.toLocaleString('en-US');
+      document.getElementById('simLow').textContent = '$' + Math.round(n * 0.25).toLocaleString('en-US');
+      document.getElementById('simMid').textContent = '$' + Math.round(n * 0.64).toLocaleString('en-US');
+      document.getElementById('simHigh').textContent = '$' + Math.round(n * 1.69).toLocaleString('en-US');
+    }
+    reqRange.addEventListener('input', updateSim);
+    updateSim();
+
+    // Render all charts
+    function renderAll() {
+      renderMegaPRTimeline();
+      renderSpringBase();
+      renderStackedBars('chartOneTurn', oneTurnData, ['#2563eb', '#60a5fa', '#93c5fd', '#cbd5e1'], ['1 条消息', '2–4 条', '5–9 条', '10+ 条']);
+      renderFrictionArea();
+      renderSimpleBars('barsConcurrent', concurrentData, v => v + '%', 100);
+      renderGroupedBars('chartTaskShift', taskShiftData, 'feb', 'oct', '#94a3b8', '#2563eb', '%');
+      renderStackedBars('chartPRSize', prSizeData, ['#cbd5e1', '#93c5fd', '#60a5fa', '#2563eb', '#7c3aed'], ['1–10 行', '11–50 行', '51–200 行', '201–1k 行', '1k+ 行']);
+      renderGroupedBars('chartFiles', filesData, 'jun', 'oct', '#94a3b8', '#0d946f', '');
+      renderLoopsGrowth();
+      renderGroupedBars('chartDuration', durationData, 'human', 'agent', '#94a3b8', '#2563eb', '%');
+      renderSimpleBars('barsCloudTools', cloudToolsData, v => v.toFixed(1) + '×', 3.2);
+      renderLongTail();
+      renderMatrix();
+      renderSimpleBars('barsCost', costData, v => '$' + v.toFixed(2), 1.75);
+      renderGroupedBars('chartFeatureGap', featureGapData, 'mid', 'top', '#94a3b8', '#2563eb', '%', 'gap');
+      renderGroupedBars('chartStacking', stackingData, 'mid', 'top', '#cbd5e1', '#7c3aed', '%', 'ratio');
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
