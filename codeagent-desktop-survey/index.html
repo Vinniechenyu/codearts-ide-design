@@ -3,29 +3,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="only light">
 <title>下一代 CodeAgent Desktop 扩展方向调研问卷大纲 · MD</title>
 <style>
-:root{--base:#fff;--strong:#151923;--body:#353b48;--muted:#5a6478;--line:#e4e8ee;--quiet:#f4f6fa;--panel:#f7f9fd;--accent:#3659d2;--pale:#e8efff;--node:#c7d4f9;--button:#191c23;--on-button:#fff;--shadow:#15234114;color-scheme:light}
-@media(prefers-color-scheme:dark){
-  :root{--base:#14161b;--strong:#f3f5fa;--body:#d6dce8;--muted:#adb8ce;--line:#303640;--quiet:#232833;--panel:#1b202b;--accent:#a3bbff;--pale:#283864;--node:#425780;--button:#e9ecf6;--on-button:#191d27;--shadow:#0003;color-scheme:dark}
-}
+:root{--base:#fff;--strong:#151923;--body:#353b48;--muted:#5a6478;--line:#e4e8ee;--quiet:#f4f6fa;--panel:#f7f9fd;--accent:#3659d2;--pale:#e8efff;--node:#c7d4f9;--button:#191c23;--on-button:#fff;--shadow:#15234114;color-scheme:only light}
 *{box-sizing:border-box}
 body{margin:0;font:1rem/1.8 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--base);color:var(--body);-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration:none}
-a:focus-visible,.table-scroll:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:6px}
+a:focus-visible,button:focus-visible,.table-scroll:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:6px}
 header{background:var(--base);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:1}
 nav{margin:auto;max-width:1180px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;height:64px;padding-inline:clamp(16px,4vw,42px);font-size:.9rem;font-weight:540;line-height:1.4}
 nav a{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px}
 svg{width:17px;height:17px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .library{justify-self:start;color:var(--muted)}
-.library:hover,.formats a:hover{color:var(--accent)}
+.library:hover,.formats button:hover,.html-link:hover{color:var(--accent)}
 .formats{display:flex;border-radius:10px;background:var(--quiet);padding:3px;gap:3px}
-.formats>*{padding:6px 16px;min-width:76px;text-align:center;color:var(--muted);border-radius:8px;min-height:32px}
-.formats [aria-current]{background:var(--base);box-shadow:0 1px 4px var(--shadow);color:var(--strong);font-weight:650}
-.download{justify-self:end;padding:8px 14px;background:var(--button);color:var(--on-button);border-radius:9px}
+.formats button{border:0;background:none;font:inherit;cursor:pointer;padding:6px 16px;min-width:76px;color:var(--muted);border-radius:8px;min-height:32px}
+.formats [aria-selected=true]{background:var(--base);box-shadow:0 1px 4px var(--shadow);color:var(--strong);font-weight:650}
+.actions{justify-self:end;display:flex;gap:12px;white-space:nowrap}
+.html-link{border:1px solid var(--line);border-radius:9px;padding:7px 13px;gap:0}
+.download{padding:8px 14px;background:var(--button);color:var(--on-button);border-radius:9px}
 .download:hover{opacity:.85}
 main{max-width:900px;margin:auto;padding:clamp(32px,5vw,64px) 34px 100px;overflow-wrap:anywhere}
+main:has(#source:not([hidden])){max-width:1180px;padding-top:28px}
+#source{margin:0;border:1px solid var(--line);border-radius:12px;padding:16px 0;white-space:pre-wrap;
+  font:14px/1.8 ui-monospace,SFMono-Regular,Consolas,"PingFang SC",monospace;counter-reset:line;tab-size:2}
+#source span{display:block;position:relative;padding:0 18px 0 5.2em;min-height:1lh}
+#source span::before{box-sizing:border-box;counter-increment:line;content:counter(line);position:absolute;left:0;top:0;width:4em;
+  border-right:1px solid var(--line);height:100%;text-align:right;padding-right:1em;color:#758098;user-select:none}
+#source span:hover{background:var(--panel)}
 h1,h2,h3,h4{color:var(--strong);font-weight:650;line-height:1.5;letter-spacing:-.02em;text-wrap:pretty;scroll-margin-top:88px}
 h1{font-size:clamp(1.6rem,3vw,2.125rem);margin:0 0 22px;letter-spacing:-.035em}
 h2{font-size:clamp(1.25rem,2.1vw,1.5rem);margin:32px 0 18px}
@@ -65,7 +71,9 @@ tr>*:nth-child(-n+3){white-space:nowrap}
 @media(max-width:760px){
   nav{height:56px;gap:6px;font-size:.83rem;padding-inline:14px}
   nav a{gap:4px}
-  .formats>*{min-width:52px;padding:6px 8px}
+  .formats button{min-width:52px;padding:6px 8px}
+  .actions{gap:7px}
+  .html-link{padding:6px 10px}
   .download{padding:7px 10px}
   main{padding-inline:20px}
   .flow{padding:10px 16px}
@@ -77,7 +85,20 @@ tr>*:nth-child(-n+3){white-space:nowrap}
   :is(h3,h4)>code{display:table;margin:8px 0 0}
   blockquote{padding:12px 14px}
 }
-@media(max-width:400px){.download span{display:none}.formats>*{min-width:46px}.download{padding:8px}}
+@media(max-width:560px){
+  .actions span{display:none}
+  .download{padding:8px}
+  .html-link{padding:6px 8px}
+  main:has(#source:not([hidden])){padding:16px 10px}
+  #source{font-size:13px}
+  #source span{padding:0 10px 0 3.8em}
+  #source span::before{width:3em;padding-right:.5em}
+}
+@media(max-width:380px){
+  nav{padding-inline:9px;gap:4px}
+  .formats button{min-width:42px;padding:5px 6px}
+  .actions{gap:4px}
+}
 @media print{header{display:none}main{padding:0;max-width:none}.flow,li,tr,blockquote{break-inside:avoid}h1,h2,h3,h4{break-after:avoid}.table-scroll{overflow:visible}table{min-width:0;font-size:.77rem}}
 </style>
 </head>
@@ -85,14 +106,18 @@ tr>*:nth-child(-n+3){white-space:nowrap}
 <header>
   <nav aria-label="文档导航">
     <a class="library" href="../" aria-label="返回材料库"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>材料库</a>
-    <div class="formats" role="group" aria-label="格式">
-      <span aria-current="page">MD</span>
-      <a href="./survey.html" aria-label="打开 HTML 交互问卷">HTML</a>
+    <div class="formats" role="tablist" aria-label="Markdown 视图">
+      <button id="preview-tab" role="tab" aria-controls="preview" aria-selected="true">预览</button>
+      <button id="source-tab" role="tab" aria-controls="source" aria-selected="false" tabindex="-1">代码</button>
     </div>
-    <a class="download" href="./codeagent-desktop-survey-outline.md" download="codeagent-desktop-survey-outline.md" aria-label="下载 MD" title="下载 MD"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><span>下载 MD</span></a>
+    <div class="actions">
+      <a class="html-link" href="./survey.html" aria-label="打开 HTML 交互问卷">HTML<span>&nbsp;问卷</span></a>
+      <a class="download" href="./codeagent-desktop-survey-outline.md" download="codeagent-desktop-survey-outline.md" aria-label="下载 MD" title="下载 MD"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><span>下载 MD</span></a>
+    </div>
   </nav>
 </header>
 <main>
+<article id="preview" role="tabpanel" aria-labelledby="preview-tab" tabindex="0">
 <h1>下一代 CodeAgent Desktop 扩展方向调研问卷大纲</h1>
 <blockquote>
 <p><strong>设计定位</strong>：严格对齐你的脑图主干，采用<strong>“5 道核心主干题 + 2 处精准条件追问”</strong>的精简结构（填写时长 <strong>2–4 分钟</strong>），兼顾高回收率与高信息密度；同时在「个性化 UI 交互」追问中融入 <strong>OpenAI 5 大 UI 槽位</strong> 与 <strong>DeepSeek Harness（DSH）Creator Mode</strong> 的具象场景，帮助受访者直观感知并做出准确选择。</p>
@@ -350,6 +375,58 @@ tr>*:nth-child(-n+3){white-space:nowrap}
 <li><strong>UI 扩展槽位优先级（Q4-1 × Q1）</strong>：识别哪些 UI 扩展点是全员共性刚需（如 <code>@提及</code>、伴随面板、确认卡），哪些是特定角色爆点（如前端实时预览、极客 Creator Mode）。</li>
 </ol>
 
+</article>
+<pre id="source" role="tabpanel" aria-labelledby="source-tab" tabindex="0" hidden></pre>
 </main>
+<script>
+const tabs = [...document.querySelectorAll('[role="tab"]')];
+const source = document.getElementById('source');
+const offsets = [0, 0];
+let active = 0;
+
+async function loadSource(){
+  if (source.childElementCount || source.hasAttribute('aria-busy')) return;
+  source.setAttribute('aria-busy', 'true');
+  source.textContent = '正在加载 Markdown…';
+  try {
+    const response = await fetch(document.querySelector('.download').href);
+    if (!response.ok) throw new Error();
+    const markdown = await response.text();
+    const lines = markdown.match(/[^\n]*\n|[^\n]+$/g) || [];
+    source.replaceChildren(...lines.map(text => {
+      const line = document.createElement('span');
+      line.textContent = text;
+      return line;
+    }));
+  } catch {
+    source.textContent = '无法读取代码。请重新切换到代码视图，或下载 MD 查看。';
+  } finally {
+    source.removeAttribute('aria-busy');
+  }
+}
+
+function selectView(index){
+  if (index === active) return;
+  offsets[active] = window.scrollY;
+  active = index;
+  tabs.forEach((tab, i) => {
+    tab.setAttribute('aria-selected', String(i === active));
+    tab.tabIndex = i === active ? 0 : -1;
+    document.getElementById(tab.getAttribute('aria-controls')).hidden = i !== active;
+  });
+  if (!source.hidden) loadSource();
+  window.scrollTo(0, offsets[active]);
+}
+tabs.forEach((tab, i) => {
+  tab.addEventListener('click', () => selectView(i));
+  tab.addEventListener('keydown', event => {
+    const next = {ArrowLeft: 1-i, ArrowRight: 1-i, Home: 0, End: 1}[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    selectView(next);
+    tabs[next].focus();
+  });
+});
+</script>
 </body>
 </html>
