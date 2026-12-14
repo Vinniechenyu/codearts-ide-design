@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>下一代 CodeAgent Desktop 扩展方向调研问卷大纲 · MD</title>
+<style>
+:root{--base:#fff;--strong:#151923;--body:#353b48;--muted:#5a6478;--line:#e4e8ee;--quiet:#f4f6fa;--panel:#f7f9fd;--accent:#3659d2;--pale:#e8efff;--node:#c7d4f9;--button:#191c23;--on-button:#fff;--shadow:#15234114;color-scheme:light}
+@media(prefers-color-scheme:dark){
+  :root{--base:#14161b;--strong:#f3f5fa;--body:#d6dce8;--muted:#adb8ce;--line:#303640;--quiet:#232833;--panel:#1b202b;--accent:#a3bbff;--pale:#283864;--node:#425780;--button:#e9ecf6;--on-button:#191d27;--shadow:#0003;color-scheme:dark}
+}
+*{box-sizing:border-box}
+body{margin:0;font:1rem/1.8 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--base);color:var(--body);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+a:focus-visible,.table-scroll:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:6px}
+header{background:var(--base);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:1}
+nav{margin:auto;max-width:1180px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;height:64px;padding-inline:clamp(16px,4vw,42px);font-size:.9rem;font-weight:540;line-height:1.4}
+nav a{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px}
+svg{width:17px;height:17px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.library{justify-self:start;color:var(--muted)}
+.library:hover,.formats a:hover{color:var(--accent)}
+.formats{display:flex;border-radius:10px;background:var(--quiet);padding:3px;gap:3px}
+.formats>*{padding:6px 16px;min-width:76px;text-align:center;color:var(--muted);border-radius:8px;min-height:32px}
+.formats [aria-current]{background:var(--base);box-shadow:0 1px 4px var(--shadow);color:var(--strong);font-weight:650}
+.download{justify-self:end;padding:8px 14px;background:var(--button);color:var(--on-button);border-radius:9px}
+.download:hover{opacity:.85}
+main{max-width:900px;margin:auto;padding:clamp(32px,5vw,64px) 34px 100px;overflow-wrap:anywhere}
+h1,h2,h3,h4{color:var(--strong);font-weight:650;line-height:1.5;letter-spacing:-.02em;text-wrap:pretty;scroll-margin-top:88px}
+h1{font-size:clamp(1.6rem,3vw,2.125rem);margin:0 0 22px;letter-spacing:-.035em}
+h2{font-size:clamp(1.25rem,2.1vw,1.5rem);margin:32px 0 18px}
+h3{font-size:1.17rem;margin:30px 0 13px}
+h4{font-size:1.05rem;margin:25px 0 10px}
+hr{border:none;border-top:1px solid var(--line);margin:32px 0}
+p{margin:0 0 14px}
+b,strong{color:var(--strong);font-weight:620}
+em{font-style:normal;color:var(--muted)}
+blockquote{margin:16px 0 20px;border-left:3px solid var(--node);background:var(--panel);padding:14px 18px;color:var(--muted);font-size:.94rem}
+blockquote>:last-child{margin-bottom:0}
+code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.9em;background:var(--quiet);border-radius:5px;padding:2px 5px}
+:is(h3,h4)>code{line-height:1.65;font-family:inherit;font-size:.86rem;font-weight:500;display:inline-block;color:var(--muted);margin-inline-start:.5em;vertical-align:.08em;padding:2px 6px;letter-spacing:0}
+ul,ol{padding-left:1.5rem;margin:12px 0 18px}
+li+li{margin-top:7px}
+li::marker{color:var(--muted)}
+li:has(>input){list-style:none;position:relative}
+li>input{position:absolute;left:-1.48rem;top:.47rem;width:.88rem;height:.88rem;margin:0;appearance:none;background:var(--base);border:1.4px solid var(--muted);border-radius:4px;opacity:.65}
+li>ul{margin:3px 0 12px;padding:0;list-style:none;color:var(--muted);font-size:.94rem}
+.table-scroll{overflow-x:auto;margin-top:18px;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;min-width:700px;width:100%;font-size:.9rem;line-height:1.6}
+th,td{padding:11px 12px;text-align:left}
+th{color:var(--strong);background:var(--quiet);font-weight:600}
+tbody tr{border-top:1px solid var(--line)}
+tr>*:nth-child(-n+3){white-space:nowrap}
+.flow{margin:20px 0 0;padding:12px 24px;background:var(--panel);border:1px solid var(--line);border-radius:14px;list-style:none;position:relative}
+.flow>li{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);align-items:center;gap:18px;padding:12px 0;margin:0;line-height:1.5}
+.flow>li:not(:last-child)::before{content:"";position:absolute;left:21px;top:50%;bottom:-50%;width:1px;background:var(--node)}
+.flow a{display:flex;align-items:center;gap:13px;font-weight:550;color:var(--strong);position:relative}
+.flow a:hover{color:var(--accent);text-decoration:underline;text-underline-offset:4px}
+.flow b{background:var(--pale);color:var(--accent);min-width:43px;padding:5px;text-align:center;font-size:.84rem;border-radius:8px;font-variant-numeric:tabular-nums}
+.flow small{display:block;font-size:.845rem;color:var(--muted);font-weight:400;margin-top:2px}
+.flow aside{position:relative;padding-left:22px;font-size:.91rem;line-height:1.6}
+.flow aside::before{content:"";position:absolute;top:50%;left:-15px;width:24px;border-top:1px dashed var(--node)}
+.flow aside a{display:inline;color:var(--accent);font-weight:570}
+.flow aside small{margin:0}
+@media(max-width:760px){
+  nav{height:56px;gap:6px;font-size:.83rem;padding-inline:14px}
+  nav a{gap:4px}
+  .formats>*{min-width:52px;padding:6px 8px}
+  .download{padding:7px 10px}
+  main{padding-inline:20px}
+  .flow{padding:10px 16px}
+  .flow>li{display:block;padding:10px 0}
+  .flow>li:not(:last-child)::before{top:25px;bottom:-25px}
+  .flow>li>a{align-items:start}
+  .flow aside{margin:7px 0 0 56px;padding:0}
+  .flow aside::before{top:11px;left:-35px;width:26px}
+  :is(h3,h4)>code{display:table;margin:8px 0 0}
+  blockquote{padding:12px 14px}
+}
+@media(max-width:400px){.download span{display:none}.formats>*{min-width:46px}.download{padding:8px}}
+@media print{header{display:none}main{padding:0;max-width:none}.flow,li,tr,blockquote{break-inside:avoid}h1,h2,h3,h4{break-after:avoid}.table-scroll{overflow:visible}table{min-width:0;font-size:.77rem}}
+</style>
+</head>
+<body>
+<header>
+  <nav aria-label="文档导航">
+    <a class="library" href="../" aria-label="返回材料库"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>材料库</a>
+    <div class="formats" role="group" aria-label="格式">
+      <span aria-current="page">MD</span>
+      <a href="./survey.html" aria-label="打开 HTML 交互问卷">HTML</a>
+    </div>
+    <a class="download" href="./codeagent-desktop-survey-outline.md" download="codeagent-desktop-survey-outline.md" aria-label="下载 MD" title="下载 MD"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><span>下载 MD</span></a>
+  </nav>
+</header>
+<main>
+<h1>下一代 CodeAgent Desktop 扩展方向调研问卷大纲</h1>
+<blockquote>
+<p><strong>设计定位</strong>：严格对齐你的脑图主干，采用<strong>“5 道核心主干题 + 2 处精准条件追问”</strong>的精简结构（填写时长 <strong>2–4 分钟</strong>），兼顾高回收率与高信息密度；同时在「个性化 UI 交互」追问中融入 <strong>OpenAI 5 大 UI 槽位</strong> 与 <strong>DeepSeek Harness（DSH）Creator Mode</strong> 的具象场景，帮助受访者直观感知并做出准确选择。</p>
+</blockquote>
+<hr>
+<h2>一、问卷整体逻辑与跳转流程</h2>
+<ol class="flow" aria-label="问卷跳转流程">
+  <li>
+    <a href="#q1"><b>Q1</b><span>你的角色是什么？<small>单选 · 必填</small></span></a>
+  </li>
+  <li>
+    <a href="#q2"><b>Q2</b><span>希望连接哪些内部系统？<small>CodeHub / eDevOps / DTS / Octo / 其他</small></span></a>
+    <aside><a href="#q2-1">Q2-1　最期待的接入方式？</a><small>选中任一系统后可选填，最多选 2 项</small></aside>
+  </li>
+  <li>
+    <a href="#q3"><b>Q3</b><span>是否用过外部扩展？<small>如 DSH 扩展、ChatGPT 等</small></span></a>
+    <aside>选「是」填写 <a href="#q3-1">Q3-1　常用扩展 Top 3</a><small>选「否」直接进入 Q4</small></aside>
+  </li>
+  <li>
+    <a href="#q4"><b>Q4</b><span>希望扩展帮你达到什么目的？<small>增强能力 / 固化流程 / 连接系统 / 个性化 UI</small></span></a>
+    <aside>勾选「个性化 UI 交互」后回答 <a href="#q4-1">Q4-1　UI 扩展形态</a><small>未勾选直接进入 Q5</small></aside>
+  </li>
+  <li>
+    <a href="#q5"><b>Q5</b><span>希望扩展帮你解决什么具体问题？<small>开放填空 · 选填</small></span></a>
+  </li>
+  <li>
+    <a href="#supplement"><b>S</b><span>补充调研题<small>选填</small></span></a>
+    <aside><a href="#s1">S1 获取方式</a> / <a href="#s2">S2 顾虑</a> / <a href="#s3">S3 触发入口</a></aside>
+  </li>
+</ol>
+
+<hr>
+<h2>二、问卷完整大纲与题目设置</h2>
+<h3>开篇引导语（建议放在问卷顶部）</h3>
+<blockquote>
+<p>大家好！我们正在规划下一代内部 <strong>CodeAgent Desktop</strong> 的<strong>扩展能力（插件化 / 内部系统打通 / 个性化 UI）</strong>，希望了解你在日常研发中的真实诉求。问卷仅 5–7 题，预计耗时 <strong>2–4 分钟</strong>，你的反馈将直接决定下一阶段优先落地的扩展能力与内部系统连接器。</p>
+</blockquote>
+<hr>
+<h3 id="q1">Q1. 你的角色是什么？<code>[单选 · 必填]</code></h3>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>后端 / 服务端开发</strong>（业务微服务、中间件、基础架构等）</li>
+<li><input disabled="" type="checkbox"> <strong>前端 / 客户端开发</strong>（Web、H5、小程序、iOS、Android、鸿蒙、桌面端等）</li>
+<li><input disabled="" type="checkbox"> <strong>全栈开发</strong></li>
+<li><input disabled="" type="checkbox"> <strong>测试 / QA / 效能工程</strong>（自动化测试、质量门禁、DevOps 工具链等）</li>
+<li><input disabled="" type="checkbox"> <strong>算法 / 数据研发</strong>（模型训练推理、数据工程与分析等）</li>
+<li><input disabled="" type="checkbox"> <strong>架构师 / Tech Lead / 研发管理</strong></li>
+<li><input disabled="" type="checkbox"> <strong>其他</strong>（请填写：________）</li>
+</ul>
+<blockquote>
+<p><em>设计意图：补全脑图中的角色子主题，后续用于做 <code>角色 × 内部系统</code>、<code>角色 × UI 扩展偏好</code> 的交叉透视（通常前端重预览/UI、后端重日志/DTS/CI、TL 重 CR/事项总览）。</em></p>
+</blockquote>
+<hr>
+<h3 id="q2">Q2. 如果和内部系统打通，你希望连接哪些系统？<code>[多选 · 必填]</code></h3>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>CodeHub</strong>（代码仓检索、MR 创建与预审、CR 评论修复等）</li>
+<li><input disabled="" type="checkbox"> <strong>eDevOps</strong>（流水线构建、测试环境部署、代码扫描、监控排障等）</li>
+<li><input disabled="" type="checkbox"> <strong>DTS</strong>（缺陷单上下文拉取、根因定位、修复进展与状态同步等）</li>
+<li><input disabled="" type="checkbox"> <strong>Octo</strong>（UCD 设计平台：设计稿/组件规范拉取、UI 还原与视觉走查对比等）</li>
+<li><input disabled="" type="checkbox"> <strong>其他</strong>（请填写：________）</li>
+</ul>
+<h4 id="q2-1">↳ 【可选轻追问 Q2-1】对于你选中的内部系统，你最期待以哪种方式接入？<code>[多选 · 最多选 2 项]</code></h4>
+<p><em>(注：若希望问卷极致精简，本题可设为选填或放进 1v1 深访)</em></p>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>对话内 <code>@单号 / @设计稿</code> 快捷拉取上下文</strong>（如 <code>@DTS-1234</code>、<code>@CodeHub-MR</code>、<code>@Octo-设计稿</code>，告别复制粘贴）</li>
+<li><input disabled="" type="checkbox"> <strong>侧边栏统一“事项/资源工作台”</strong>（把我的待修 DTS、待审 MR、失败流水线、关联 Octo 设计稿聚在一个面板，点开直接派给 Agent）</li>
+<li><input disabled="" type="checkbox"> <strong>Agent 预填草稿 + 确认卡写回</strong>（提 MR、回 CR、改 DTS 状态、触发 eDevOps 构建前弹窗让我一键确认）</li>
+<li><input disabled="" type="checkbox"> <strong>外部系统事件反向唤起</strong>（如 MR 收到 CR 评论、流水线红灯或新分派 DTS 时，后台自动触发修复并通知验收）</li>
+</ul>
+<hr>
+<h3 id="q3">Q3. 你是否用过外部扩展？（如：DSH 扩展、ChatGPT 插件/Apps、Claude Code Plugins/MCP、Cursor 扩展等）<code>[单选 · 必填]</code></h3>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>是</strong> → <em>触发跳转追问 Q3-1</em></li>
+<li><input disabled="" type="checkbox"> <strong>否</strong> → <em>跳过 Q3-1，直接进入 Q4</em></li>
+</ul>
+<h4 id="q3-1">↳ 【条件追问 Q3-1】你最常用的 Top 3 外部扩展是什么？（可写插件名或具体功能）<code>[填空 · 选“是”时必填]</code></h4>
+<ul>
+<li><strong>Top 1</strong>：________________</li>
+<li><strong>Top 2</strong>：________________</li>
+<li><strong>Top 3</strong>：________________</li>
+<li><em>填写提示示例：如 DeepSeek Harness 的 Review Gate / Creator Mode / Agent Teams，或 Playwright、GitHub MCP、数据库查询、Figma、文档检索等。</em></li>
+</ul>
+<blockquote>
+<p><em>设计意图：真实摸底内部研发对外部扩展生态的体感基线，发掘高留存的“隐形刚需扩展”。</em></p>
+</blockquote>
+<hr>
+<h3 id="q4">Q4. 你希望扩展能够帮你达到什么目的？<code>[多选 · 必填]</code></h3>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>增强 Agent 能力</strong>（如联网搜索、代码审查、浏览器/模拟器验证、自动化测试、多模型/子 Agent 协同等）</li>
+<li><input disabled="" type="checkbox"> <strong>固化流程经验</strong>（如把团队 SOP、代码规范、Hooks 门禁、Skills 打包复用，拉仓库自动同步）</li>
+<li><input disabled="" type="checkbox"> <strong>增加内部系统连接</strong>（打通 CodeHub、eDevOps、DTS、Octo 等研发作业系统，减少来回切换）</li>
+<li><input disabled="" type="checkbox"> <strong>个性化 UI 交互</strong>（自定义工作台面板、交互式图表/审阅视图、可视化配置编辑、对话造小工具等） → <em>勾选此项触发追问 Q4-1</em></li>
+</ul>
+<h4 id="q4-1">↳ 【条件追问 Q4-1】在「个性化 UI 交互」方面，以下哪些扩展形态对你最有吸引力？<code>[多选 · 勾选“个性化 UI 交互”时展示 · 建议附配图]</code></h4>
+<blockquote>
+<p><em>说明：以下 5 个子方向融合了 <strong>OpenAI Plugin Extensions 5 大标准槽位</strong> 与 <strong>DeepSeek Harness Creator Mode</strong>，投放问卷时建议直接贴上对应界面示意截图（可从 V3 HTML 截图使用）。</em></p>
+</blockquote>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>1. 全局侧边栏全屏工作台（Sidebar Apps）</strong><ul>
+<li><em>场景示意</em>：在桌面端左侧直接打开全屏插件应用，如“我的统一事项工作台（CodeHub MR / DTS / eDevOps 流水线）”或 Octo 设计稿/组件浏览面板。</li>
+</ul>
+</li>
+<li><input disabled="" type="checkbox"> <strong>2. 对话伴随交互面板（Conversation Panels）</strong><ul>
+<li><em>场景示意</em>：对话右侧自动弹出可交互视图，如语义化 Diff 审阅队列、前端实时预览与 Octo 设计稿视觉对比（点选元素改代码）、验收证据抽屉（测试/截图/抓包）或日志/慢 SQL 图表。</li>
+</ul>
+</li>
+<li><input disabled="" type="checkbox"> <strong>3. 可视化文件查看与编辑器（File Viewers &amp; Editors）</strong><ul>
+<li><em>场景示意</em>：直接用图形化界面查看和编辑晦涩的配置文件，如流水线 YAML DAG、Protobuf/OpenAPI 契约、架构图或测试用例表。</li>
+</ul>
+</li>
+<li><input disabled="" type="checkbox"> <strong>4. 输入框 <code>@</code> 提及与结构化确认表单（Composer <code>@Mentions</code> &amp; Rich Forms）</strong><ul>
+<li><em>场景示意</em>：输入框打 <code>@</code> 实时搜索引用 DTS/MR/Octo 设计稿；涉及提 MR、改 DTS 单据、触发构建等写操作时，弹出预填好的结构化确认卡（Review Gate）一键批准。</li>
+</ul>
+</li>
+<li><input disabled="" type="checkbox"> <strong>5. 自然语言现场造个人小插件（Creator Mode / Vibe Extending）</strong><ul>
+<li><em>场景示意</em>：不用学 SDK 写插件代码，直接对 Agent 说“帮我做一个监控我名下失败流水线并一键修复的侧边栏”，现场生成并热加载。</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h3 id="q5">Q5. 你希望下一代 CodeAgent Desktop 用扩展可以帮你解决什么具体问题？<code>[开放填空 · 选填]</code></h3>
+<ul>
+<li><em>输入框提示文案</em>：<blockquote>
+<p>欢迎结合你最近一周最烦躁的一个真实研发场景来写，越具体越好！例如：</p>
+<ul>
+<li>“收到 CodeHub CR 评论或 DTS 缺陷单时，一键在独立分支修完跑过单测，弹窗确认直接提 MR”；</li>
+<li>“eDevOps 构建挂了不要让我翻几千行网页日志，直接定位报错行并给出修复方案”；</li>
+<li>“直接 <code>@Octo</code> 拉取设计稿与组件规范，自动还原前端代码并在右侧实时预览对比视觉差异”……</li>
+</ul>
+</blockquote>
+</li>
+</ul>
+<hr>
+<h2 id="supplement">补充调研题（放在问卷最后，作为选填 / 按需补充题）</h2>
+<blockquote>
+<p><em>说明：以下 3 题放在核心 5 题之后，用于进一步判断“生态供给模式”、“体验底线防踩坑”与“触发入口形态”；投放时可设为选填，避免影响主干题回收率。</em></p>
+</blockquote>
+<h3 id="s1">S1. 关于扩展/插件的获取方式，你更倾向哪一种？<code>[单选 · 选填]</code></h3>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>开箱即用</strong>：只装官方或团队配好的成熟插件套装（如拉取 CodeHub 仓库自动同步）</li>
+<li><input disabled="" type="checkbox"> <strong>自然语言轻量定制</strong>：不想写代码，但愿意用对话让 Agent 现场帮我生成个人小扩展（类似 DSH Creator Mode）</li>
+<li><input disabled="" type="checkbox"> <strong>自行编码开发</strong>：期待开放清晰的 SDK 与扩展点文档，我愿意自己写插件分享给团队</li>
+</ul>
+<h3 id="s2">S2. 在桌面端引入扩展/插件，最容易劝退你的问题是什么？<code>[多选 · 最多 2 项 · 选填]</code></h3>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>客户端变臃肿卡顿、升级后插件失效</strong></li>
+<li><input disabled="" type="checkbox"> <strong>内部系统鉴权与配 Token 太繁琐</strong>（希望内网 SSO 一次打通）</li>
+<li><input disabled="" type="checkbox"> <strong>装太多插件导致上下文膨胀、模型变笨或互相冲突</strong></li>
+<li><input disabled="" type="checkbox"> <strong>安全与越权顾虑</strong>（担心插件误操作代码、泄露密钥或误触构建）</li>
+<li><input disabled="" type="checkbox"> <strong>配置学习成本太高</strong>，折腾时间超过省下的时间</li>
+</ul>
+<h3 id="s3">S3. 你最希望在什么入口触发这些扩展能力？<code>[多选 · 最多 2 项 · 选填]</code></h3>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>在 Desktop 对话框内 <code>@</code> 主动调用</strong></li>
+<li><input disabled="" type="checkbox"> <strong>在 Desktop 侧边栏“统一待办/事项工作台”点击触发</strong></li>
+<li><input disabled="" type="checkbox"> <strong>在 CodeHub / eDevOps / DTS / Octo 网页里点按钮反向唤起 Desktop 处理</strong></li>
+<li><input disabled="" type="checkbox"> <strong>系统级全局快捷键悬浮呼出</strong>（不切回主窗口，用完即走）</li>
+<li><input disabled="" type="checkbox"> <strong>后台事件自动触发</strong>（如流水线红灯、新 CR 评论、新分派 DTS 自动跑完通知验收）</li>
+</ul>
+<hr>
+<h2>三、问卷工具配置与回收分析清单</h2>
+<h3>1. 题目配置速查表（方便直接录入飞书问卷 / 内部调研平台）</h3>
+<div class="table-scroll" role="region" tabindex="0" aria-label="题目配置速查表"><table>
+<thead>
+<tr>
+<th align="left">题号</th>
+<th align="left">题型</th>
+<th align="left">是否必填</th>
+<th align="left">逻辑跳转 / 展示条件</th>
+<th align="left">配图建议</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><strong>Q1</strong></td>
+<td align="left">单选</td>
+<td align="left">必填</td>
+<td align="left">无</td>
+<td align="left">无</td>
+</tr>
+<tr>
+<td align="left"><strong>Q2</strong></td>
+<td align="left">多选</td>
+<td align="left">必填</td>
+<td align="left">无</td>
+<td align="left">无</td>
+</tr>
+<tr>
+<td align="left"><strong>Q2-1</strong> <em>(可选)</em></td>
+<td align="left">多选 (限2)</td>
+<td align="left">选填</td>
+<td align="left">Q2 选中任意系统时展示</td>
+<td align="left">无</td>
+</tr>
+<tr>
+<td align="left"><strong>Q3</strong></td>
+<td align="left">单选</td>
+<td align="left">必填</td>
+<td align="left">选「是」展示 Q3-1；选「否」跳过</td>
+<td align="left">无</td>
+</tr>
+<tr>
+<td align="left"><strong>Q3-1</strong></td>
+<td align="left">填空 (3空)</td>
+<td align="left">条件必填</td>
+<td align="left">仅 Q3 =「是」时展示</td>
+<td align="left">无</td>
+</tr>
+<tr>
+<td align="left"><strong>Q4</strong></td>
+<td align="left">多选</td>
+<td align="left">必填</td>
+<td align="left">勾选「个性化 UI 交互」展示 Q4-1</td>
+<td align="left">无</td>
+</tr>
+<tr>
+<td align="left"><strong>Q4-1</strong></td>
+<td align="left">多选</td>
+<td align="left">条件必填</td>
+<td align="left">仅 Q4 勾选「个性化 UI 交互」时展示</td>
+<td align="left"><strong>强烈建议贴 4–5 张 UI 槽位示意截图</strong></td>
+</tr>
+<tr>
+<td align="left"><strong>Q5</strong></td>
+<td align="left">多行文本</td>
+<td align="left">选填</td>
+<td align="left">无</td>
+<td align="left">无</td>
+</tr>
+<tr>
+<td align="left"><strong>S1</strong> <em>(补充)</em></td>
+<td align="left">单选</td>
+<td align="left">选填</td>
+<td align="left">置于问卷末尾，作为可补充题</td>
+<td align="left">无</td>
+</tr>
+<tr>
+<td align="left"><strong>S2</strong> <em>(补充)</em></td>
+<td align="left">多选 (限2)</td>
+<td align="left">选填</td>
+<td align="left">置于问卷末尾，作为可补充题</td>
+<td align="left">无</td>
+</tr>
+<tr>
+<td align="left"><strong>S3</strong> <em>(补充)</em></td>
+<td align="left">多选 (限2)</td>
+<td align="left">选填</td>
+<td align="left">置于问卷末尾，作为可补充题</td>
+<td align="left">无</td>
+</tr>
+</tbody></table></div>
+<h3>2. 回收后的 4 个核心分析视图</h3>
+<ol>
+<li><strong>内部系统接入优先级榜（Q2 × Q1）</strong>：看 <code>CodeHub</code>、<code>eDevOps</code>、<code>DTS</code>、<code>Octo</code> 在不同研发角色中的重合度，锁定首批必接的 Top 2–3 系统。</li>
+<li><strong>外部扩展高频词云（Q3-1）</strong>：归类用户已在外部深度使用的 Top 3 插件（如 Review Gate、Browser/Playwright、数据库、文档/MCP），直接作为内部首批“原生/官方核心插件”清单。</li>
+<li><strong>扩展诉求重心分布（Q4）</strong>：对比“增强 Agent 能力 vs. 固化流程经验 vs. 增加内部系统连接 vs. 个性化 UI 交互”四项占比，决定下季度研发投入配比。</li>
+<li><strong>UI 扩展槽位优先级（Q4-1 × Q1）</strong>：识别哪些 UI 扩展点是全员共性刚需（如 <code>@提及</code>、伴随面板、确认卡），哪些是特定角色爆点（如前端实时预览、极客 Creator Mode）。</li>
+</ol>
+
+</main>
+</body>
+</html>

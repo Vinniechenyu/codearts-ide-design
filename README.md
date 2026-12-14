@@ -4,7 +4,7 @@ CodeArts IDE / 码道代码智能体的体验设计材料集，汇集业界洞�
 
 **[在线浏览全部材料](https://vinniechenyu.github.io/codearts-ide-design/)**
 
-首页提供按类型 / 按产品形态的双维度目录，支持搜索、深浅模式、卡片置顶与多版本选择。当前收录 **19 份材料**：8 份交互原型、7 份业界洞察与竞品分析、2 份专项分析、1 份方法论、1 份组件规范。
+首页提供按类型 / 按产品形态的双维度目录，支持搜索、深浅模式、卡片置顶与多版本选择。当前收录 **20 份材料**，包括 8 份交互原型、7 份业界洞察与竞品分析、3 份专项分析、1 份方法论、1 份组件规范。
 
 > 本仓库用于设计阅读与交互演示。原型中的任务执行、用量、权限等交互不代表已接入真实后端服务。
 
@@ -54,6 +54,7 @@ CodeArts IDE / 码道代码智能体的体验设计材料集，汇集业界洞�
 
 | 材料 | 产品形态 | 在线预览 |
 |---|---|---|
+| CodeAgent Desktop 扩展方向调研问卷 | Space | [MD 大纲](https://vinniechenyu.github.io/codearts-ide-design/codeagent-desktop-survey/) · [HTML 问卷](https://vinniechenyu.github.io/codearts-ide-design/codeagent-desktop-survey/survey.html) |
 | 码道 Work · 产品定位与功能 PRD | Work | [打开](https://vinniechenyu.github.io/codearts-ide-design/madao-work-prd/) |
 | 码道 · 生成响应体验优化专项 | IDE | [打开](https://vinniechenyu.github.io/codearts-ide-design/madao-response-deck/?v=brief-0713-2) |
 
@@ -89,6 +90,7 @@ python3 -m http.server 8000
 ├── assets/                         # 首页预览图与共享资源
 ├── codeagent-console/              # 研发用量驾驶舱
 ├── codeagent-desktop/              # Desktop 任务起点原型
+├── codeagent-desktop-survey/       # 扩展方向调研大纲、Markdown 原文和独立 HTML 问卷
 ├── madao-space/                    # Space 一站式工作台
 ├── codearts-space/                 # Work 多版本交互原型
 ├── madao-work-prd/                 # Work 产品定位与 PRD
@@ -133,6 +135,8 @@ python3 -m http.server 8000
 6. 同步 README 材料目录与数量，提交并推送到 `main`。
 
 同一材料的并行 HTML 版本建议放在同一目录，共用相对资源路径。更新已有原型时，可同步更新入口链接中的版本参数（如 `?v=0817a`）。
+
+双格式材料在每个版本中设置 `download` 文件路径，`href` 指向对应的阅读或交互页面。问卷卡片默认打开 Markdown 大纲。鼠标悬停或键盘聚焦后可分别打开或下载 MD 和 HTML，触屏设备直接显示这些操作。公开问卷仅在填写者的浏览器中生成 JSON 答卷，不向站点提交数据。
 
 ### 调整置顶
 
