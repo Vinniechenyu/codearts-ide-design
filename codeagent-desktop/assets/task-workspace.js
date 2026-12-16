@@ -48,13 +48,74 @@
     paName: (typeof localStorage !== 'undefined' && localStorage.getItem('codeagent.pa.name')) || '个人助理',
     paTeamName: '团队助理',
     paScope: 'team',         // 'personal' | 'team'
-    paView: 'chat',          // 'chat' | 'tasks' | 'artifacts' | 'flow'
+    paView: 'chat',          // 'chat' | 'tasks' | 'artifacts' | 'flow' | 'channel'
     paActiveAgent: 'team-super',
+    paActiveChannel: 'github-repos',
     paPinnedOpen: true,
     paTeamGroupOpen: true,
+    paChannelsOpen: true,
+    paNewChannelOpen: false,
     paSideOpen: true,
     paSideTab: 'desk',       // 'desk' | 'memory'
     paRenameOpen: false,
+    paChannels: [
+      {
+        id: 'github-repos',
+        name: 'github-repos',
+        icon: 'nav-repo',
+        desc: '自动追踪核心仓库 PR、开源工具精选与依赖变更，沉淀高信噪比动态。',
+        routine: { title: '每周一 / 周四 14:15 仓库与 PR 精选', enabled: true, cap: '每次最多 6 次检索 · 无高价值更新则静默' },
+        members: ['team-super', 'team-dev'],
+        unread: 0,
+        suggestions: [
+          '把 Routine 改成每周二、周五 10:00 推送',
+          '帮我总结最近 24 小时最值得关注的 PR',
+          '把这次结论同步到 #release-ops',
+        ],
+        msgs: [
+          { role: 'system', ts: '昨天 14:15', text: '团队助理 更新了该频道的 Routine：', link: '「每周一 / 周四 14:15 仓库与 PR 精选」' },
+          { role: 'ai', agentId: 'team-super', ts: '', text: '已调整完成。后续会在每周一和周四 14:15 自动推送仓库动态与开源工具精选，避开你的深度开发时段，周末保持静默。' },
+          { role: 'ai', agentId: 'team-super', ts: '', text: '每次运行限制在 6 次检索以内控制 Token 消耗；如果本轮没有发现高价值变更，频道不会发送打扰消息。' },
+          { role: 'system', ts: '昨天 19:02', text: '团队助理 收到来自其他频道的关联消息：', refChannel: 'spec-reviews' },
+          { role: 'ai', agentId: 'team-dev', ts: '昨天 19:21', text: '已同步 #spec-reviews 的最新交互规范，刚提交了 `PR #418` 修复三栏布局在窄屏下的自适应折叠，等待测试工程师回归。' },
+        ],
+      },
+      {
+        id: 'spec-reviews',
+        name: 'spec-reviews',
+        icon: 'doc',
+        desc: '汇总新需求 Spec 草稿、原型评审意见与 Owner 确认门禁。',
+        routine: { title: '新 Spec 提交后 10 分钟内自动初审', enabled: true, cap: '自动校验范围、边界与验收标准' },
+        members: ['team-super', 'team-proto'],
+        unread: 2,
+        suggestions: [
+          '汇总本周待 Owner 确认的 Spec 列表',
+          '请产品原型工程师补充移动端子栏交互说明',
+        ],
+        msgs: [
+          { role: 'system', ts: '今天 09:10', text: '团队助理 更新了该频道的 Routine：', link: '「新 Spec 提交后 10 分钟内自动初审」' },
+          { role: 'ai', agentId: 'team-proto', ts: '', text: '「个人 / 团队助理三栏升级」原型稿已更新 v2，已将 Channels 入口置于团队模式左侧栏，支持按主题订阅与 Routine 定时推送。' },
+          { role: 'ai', agentId: 'team-super', ts: '', text: '已自动通知 #github-repos 同步最新组件结构，并等待你确认是否需要补充频道权限配置。' },
+        ],
+      },
+      {
+        id: 'release-ops',
+        name: 'release-ops',
+        icon: 'workflow',
+        desc: '版本发布检查、灰度比例追踪与回归测试验收播报。',
+        routine: { title: '每日 10:00 发布健康度巡检', enabled: true, cap: '异常阻塞时自动 @开发 与 @测试' },
+        members: ['team-super', 'team-dev', 'team-qa'],
+        unread: 0,
+        suggestions: [
+          '执行一次当前版本的发布前检查',
+          '暂停今天的定时巡检',
+        ],
+        msgs: [
+          { role: 'system', ts: '今天 10:00', text: '团队助理 执行了定时 Routine：', link: '「每日 10:00 发布健康度巡检」' },
+          { role: 'ai', agentId: 'team-qa', ts: '', text: '本次回归共执行 24 条核心用例，全部通过（0 阻塞缺陷）。默认浅/深色与 Obsidian Prism 主题对比度核查完成，具备灰度发布条件。' },
+        ],
+      },
+    ],
     paThreads: {
       'personal-main': [
         { role: 'user', ts: '今天 09:42', text: '你能为我做什么' },
@@ -2287,6 +2348,90 @@
     return paBotAvatar(sz, src);
   }
 
+  function getActivePaChannel() {
+    const list = TW.paChannels || [];
+    return list.find((c) => c.id === TW.paActiveChannel) || list[0] || null;
+  }
+
+  function findPaAgentById(id) {
+    const g = getPaAgents();
+    if (id === g.teamSuper.id) return g.teamSuper;
+    if (id === 'personal-main') return g.personal[0];
+    return g.teamMembers.find((m) => m.id === id) || g.teamSuper;
+  }
+
+  function renderPaChannelCenter(ch) {
+    if (!ch) return '';
+    const memberObjs = (ch.members || []).map(findPaAgentById);
+    return `
+      <header class="pa-ch-bar">
+        <div class="pa-ch-bar-l">
+          <span class="pa-ch-ic">${ic(ch.icon || 'doc', 15)}</span>
+          <b class="pa-ch-name"># ${esc(ch.name)}</b>
+          <span class="pa-ch-routine-pill ${ch.routine?.enabled ? 'on' : ''}" data-act="twPaToggleRoutine" data-v="${esc(ch.id)}" role="button" tabindex="0" title="点击切换 Routine 启停">
+            <i class="pa-ch-dot"></i>${esc(ch.routine?.enabled ? ch.routine.title : 'Routine 已暂停')}
+          </span>
+        </div>
+        <div class="pa-ch-bar-r">
+          <div class="pa-ch-avs" title="参与该频道的 Agent">
+            ${memberObjs.map((a) => `<span title="${esc(a.name)}">${renderPaAvatar(a, 22)}</span>`).join('')}
+          </div>
+          ${!TW.paSideOpen ? `<button type="button" class="tw-icon-btn" data-act="twPaToggleSide" title="展开频道详情">${twIc('sideR', 15)}</button>` : ''}
+        </div>
+      </header>
+
+      <div class="pa-stream scroll" id="paStream">
+        <div class="pa-stream-inner">
+          ${(ch.msgs || []).map((m) => {
+            if (m.role === 'system') {
+              return `
+                ${m.ts ? `<div class="pa-ts">${esc(m.ts)}</div>` : ''}
+                <div class="pa-ch-sys">
+                  <span>${esc(m.text)}</span>
+                  ${m.link ? `<span class="pa-ch-sys-link">${esc(m.link)}</span>` : ''}
+                  ${m.refChannel ? `<button type="button" class="pa-ch-sys-ref" data-act="twPaSelectChannel" data-v="${esc(m.refChannel)}">#${esc(m.refChannel)}</button>` : ''}
+                </div>`;
+            }
+            if (m.role === 'user') {
+              return `
+                ${m.ts ? `<div class="pa-ts">${esc(m.ts)}</div>` : ''}
+                <div class="pa-msg me">
+                  <div class="pa-bubble">${esc(m.text)}</div>
+                </div>`;
+            }
+            const sender = findPaAgentById(m.agentId || 'team-super');
+            return `
+              ${m.ts ? `<div class="pa-ts">${esc(m.ts)}</div>` : ''}
+              <div class="pa-msg ai pa-ch-msg">
+                <button type="button" class="pa-ch-sender-av" data-act="twPaSelectAgent" data-v="${esc(sender.id)}" title="与 ${esc(sender.name)} 对话">
+                  ${renderPaAvatar(sender, 26)}
+                </button>
+                <div class="pa-ch-msg-body">
+                  <div class="pa-ch-sender-name">
+                    <b>${esc(sender.name)}</b>
+                    ${sender.id === 'team-super' ? '<span class="pa-role-badge">Super Agent</span>' : ''}
+                  </div>
+                  <div class="pa-bubble">${esc(m.text)}</div>
+                </div>
+              </div>`;
+          }).join('')}
+
+          ${ch.suggestions && ch.suggestions.length ? `
+            <div class="pa-suggestions">
+              ${ch.suggestions.map((s) => `<button type="button" class="pa-sug-btn" data-act="twPaChannelQuick" data-v="${esc(s)}"><span>${esc(s)}</span><i aria-hidden="true">→</i></button>`).join('')}
+            </div>` : ''}
+        </div>
+      </div>
+
+      <div class="pa-composer-wrap">
+        <form class="pa-composer" id="paChannelForm">
+          <button type="button" class="tw-icon-btn" data-act="toast" data-v="可附加文件或关联其他频道" title="添加附件">${ic('plus', 15)}</button>
+          <input id="paChannelInput" autocomplete="off" placeholder="在 #${esc(ch.name)} 中发消息，或直接调整 Routine 计划…">
+          <button type="submit" class="pa-send-btn" aria-label="发送">${ic('send', 14)}</button>
+        </form>
+      </div>`;
+  }
+
   function renderPaCenterWorkspace(isTeam, recentTasks, recentArts, agents) {
     if (TW.paView === 'tasks') {
       const owners = ['团队助理', '产品原型工程师', '开发工程师', '测试工程师'];
@@ -2294,7 +2439,7 @@
         <div class="pa-view-inner">
           <div class="pa-view-hd">
             <div>
-              <h2>${isTeam ? '团队任务总览' : '个人任务总览'}</h2>
+              <h2>${isTeam ? '团队任务看板' : '个人任务看板'}</h2>
               <p>${isTeam ? '由团队助理（Super Agent）统一追踪并协同 Agent 团队推进' : '由个人助理（Personal Agent）持续跟进的个人任务与待办'}</p>
             </div>
             <button type="button" class="tw-pill-btn on" data-act="twPaSelectAgent" data-v="${isTeam ? 'team-super' : 'personal-main'}">返回对话</button>
@@ -2326,7 +2471,7 @@
         <div class="pa-view-inner">
           <div class="pa-view-hd">
             <div>
-              <h2>${isTeam ? '团队产物空间' : '个人产物空间'}</h2>
+              <h2>${isTeam ? '团队产物' : '个人产物'}</h2>
               <p>${isTeam ? '汇总 Super Agent 与各专家 Agent 产出的方案、原型、代码与验收报告' : '集中查阅个人助理沉淀的文档、方案与交付文件'}</p>
             </div>
             <button type="button" class="tw-pill-btn on" data-act="twPaSelectAgent" data-v="${isTeam ? 'team-super' : 'personal-main'}">返回对话</button>
@@ -2351,7 +2496,7 @@
         <div class="pa-view-inner">
           <div class="pa-view-hd">
             <div>
-              <h2>Agent Flow · 团队协同编排</h2>
+              <h2>Agent工作流 · 团队协同编排</h2>
               <p>Super Agent 接收需求并拆解子任务，按研发链路自动调度 Agent 团队接力执行</p>
             </div>
             <button type="button" class="tw-pill-btn on" data-act="twPaRunFlow">试运行协同流</button>
@@ -2415,9 +2560,9 @@
         </div>
 
         <nav class="pa-sub-nav" aria-label="快捷入口">
-          <button type="button" class="pa-sub-link ${TW.paView === 'tasks' ? 'on' : ''}" data-act="twPaView" data-v="tasks">${ic('nav-tasks', 14)}<span>任务总览</span></button>
-          <button type="button" class="pa-sub-link ${TW.paView === 'artifacts' ? 'on' : ''}" data-act="twPaView" data-v="artifacts">${ic('doc', 14)}<span>产物空间</span></button>
-          ${isTeam ? `<button type="button" class="pa-sub-link ${TW.paView === 'flow' ? 'on' : ''}" data-act="twPaView" data-v="flow">${ic('workflow', 14)}<span>Agent Flow</span></button>` : ''}
+          <button type="button" class="pa-sub-link ${TW.paView === 'tasks' ? 'on' : ''}" data-act="twPaView" data-v="tasks">${ic('nav-tasks', 14)}<span>任务看板</span></button>
+          <button type="button" class="pa-sub-link ${TW.paView === 'artifacts' ? 'on' : ''}" data-act="twPaView" data-v="artifacts">${ic('doc', 14)}<span>产物</span></button>
+          ${isTeam ? `<button type="button" class="pa-sub-link ${TW.paView === 'flow' ? 'on' : ''}" data-act="twPaView" data-v="flow">${ic('workflow', 14)}<span>Agent工作流</span></button>` : ''}
         </nav>
 
         <div class="pa-sub-scroll scroll">
@@ -2465,6 +2610,30 @@
                 }).join('')}
               </div>` : ''}
             </div>
+
+            <div class="pa-sub-sec">
+              <div class="pa-sub-sec-bar">
+                <button type="button" class="pa-sub-sec-hd" data-act="twPaToggleGroup" data-v="channels" aria-expanded="${TW.paChannelsOpen}">
+                  <span>Channels</span>
+                  <span class="pa-sub-chev ${TW.paChannelsOpen ? 'open' : ''}">${ic('chevd', 11)}</span>
+                </button>
+                <button type="button" class="pa-sub-add" data-act="twPaToggleNewChannel" title="新建 Channel" aria-label="新建 Channel">${ic('plus', 12)}</button>
+              </div>
+              ${TW.paNewChannelOpen ? `<form class="pa-ch-new-form" id="paNewChannelForm">
+                <input id="paNewChannelInput" autocomplete="off" maxlength="24" placeholder="如 design-sync">
+                <button type="submit" class="pa-ch-new-ok">创建</button>
+              </form>` : ''}
+              ${TW.paChannelsOpen ? `<div class="pa-ch-list">
+                ${(TW.paChannels || []).map((ch) => {
+                  const isSel = TW.paView === 'channel' && TW.paActiveChannel === ch.id;
+                  return `<button type="button" class="pa-ch-row ${isSel ? 'on' : ''}" data-act="twPaSelectChannel" data-v="${esc(ch.id)}">
+                    <span class="pa-ch-row-ic">${ic(ch.icon || 'doc', 13)}</span>
+                    <span class="pa-ch-row-name">${esc(ch.name)}</span>
+                    ${ch.unread ? `<span class="pa-ch-unread">${ch.unread}</span>` : ''}
+                  </button>`;
+                }).join('')}
+              </div>` : ''}
+            </div>
           ` : `
             <div class="pa-sub-sec">
               <div class="pa-sub-sec-hd is-static"><span>专属能力</span></div>
@@ -2478,7 +2647,7 @@
       </aside>
 
       <section class="pa-chat-col">
-        ${TW.paView !== 'chat' ? renderPaCenterWorkspace(isTeam, recentTasks, recentArts, agents) : `
+        ${TW.paView === 'channel' && isTeam ? renderPaChannelCenter(getActivePaChannel()) : TW.paView !== 'chat' ? renderPaCenterWorkspace(isTeam, recentTasks, recentArts, agents) : `
           <header class="pa-top-bar">
             <div style="flex:1"></div>
             <div class="pa-pill-head">
@@ -2493,7 +2662,7 @@
             </div>
             <div style="flex:1;display:flex;justify-content:flex-end;gap:6px">
               ${activeAgent.id === 'personal-main' || activeAgent.id === 'team-super' ? `<button type="button" class="tw-icon-btn" data-act="twPaToggleRename" title="重命名助手">${twIc('edit', 14)}</button>` : ''}
-              <button type="button" class="tw-icon-btn ${TW.paSideOpen ? 'on' : ''}" data-act="twPaToggleSide" title="${TW.paSideOpen ? '收起工作台' : '展开工作台'}">${twIc('sideR', 15)}</button>
+              ${!TW.paSideOpen ? `<button type="button" class="tw-icon-btn" data-act="twPaToggleSide" title="展开工作台">${twIc('sideR', 15)}</button>` : ''}
             </div>
           </header>
 
@@ -2554,16 +2723,63 @@
         `}
       </section>
 
-      ${TW.paSideOpen ? `<aside class="pa-side-col">
+      ${TW.paSideOpen ? (() => {
+        const isChannelView = isTeam && TW.paView === 'channel';
+        const activeCh = isChannelView ? getActivePaChannel() : null;
+        return `<aside class="pa-side-col">
         <div class="pa-side-head">
-          <button type="button" class="pa-side-tab ${TW.paSideTab === 'desk' ? 'on' : ''}" data-act="twPaSideTab" data-v="desk">${ic('list', 13)}<span>${esc(botName)}的工作台</span></button>
+          <button type="button" class="pa-side-tab ${TW.paSideTab === 'desk' ? 'on' : ''}" data-act="twPaSideTab" data-v="desk">${ic('list', 13)}<span>${isChannelView && activeCh ? `#${esc(activeCh.name)} 详情` : `${esc(botName)}的工作台`}</span></button>
           <button type="button" class="pa-side-tab ${TW.paSideTab === 'memory' ? 'on' : ''}" data-act="twPaSideTab" data-v="memory">${ic('spark', 13)}<span>${isTeam ? '团队记忆' : '记忆'} (${activeMems.length})</span></button>
           <div style="flex:1"></div>
           <button type="button" class="tw-icon-btn" data-act="twPaToggleSide" title="收起右侧面板">${twIc('sideR', 14)}</button>
         </div>
 
         <div class="pa-side-body scroll">
-          ${TW.paSideTab === 'desk' ? `
+          ${TW.paSideTab === 'desk' ? (isChannelView && activeCh ? `
+            <div class="pa-sec" style="padding-top:16px">
+              <div class="pa-ch-info-card">
+                <div class="pa-ch-info-hd">
+                  <span class="pa-ch-ic">${ic(activeCh.icon || 'doc', 16)}</span>
+                  <div>
+                    <b># ${esc(activeCh.name)}</b>
+                    <small>团队协作频道 · ${(activeCh.members || []).length} 位 Agent</small>
+                  </div>
+                </div>
+                <p>${esc(activeCh.desc)}</p>
+              </div>
+            </div>
+
+            <div class="pa-sec">
+              <div class="pa-sec-head">
+                <b>定时 Routine</b>
+                <button type="button" class="pa-ch-toggle-btn ${activeCh.routine?.enabled ? 'on' : ''}" data-act="twPaToggleRoutine" data-v="${esc(activeCh.id)}">${activeCh.routine?.enabled ? '运行中' : '已暂停'}</button>
+              </div>
+              <div class="pa-mem-card">
+                <p style="font-weight:500;color:var(--tw-fg)">${esc(activeCh.routine?.title || '未配置定时任务')}</p>
+                <p style="margin-top:4px;font-size:11.5px;color:var(--tw-fg-3)">${esc(activeCh.routine?.cap || '可在频道对话中直接让团队助理调整触发频率')}</p>
+              </div>
+            </div>
+
+            <div class="pa-sec">
+              <div class="pa-sec-head">
+                <b>参与的 Agent</b>
+                <span class="t-11 ter">${(activeCh.members || []).length} 位</span>
+              </div>
+              <div class="pa-list">
+                ${(activeCh.members || []).map((mid) => {
+                  const ag = findPaAgentById(mid);
+                  return `<button type="button" class="pa-item" data-act="twPaSelectAgent" data-v="${esc(ag.id)}">
+                    ${renderPaAvatar(ag, 28)}
+                    <span class="pa-item-main">
+                      <b>${esc(ag.name)}</b>
+                      <small>${esc(ag.sub)}</small>
+                    </span>
+                    <span class="t-11 ter">对话 ›</span>
+                  </button>`;
+                }).join('')}
+              </div>
+            </div>
+          ` : `
             <div class="pa-badge-wrap">
               <div class="pa-lanyard" aria-hidden="true"></div>
               <div class="pa-id-card">
@@ -2615,7 +2831,7 @@
                   </button>`).join('')}
               </div>
             </div>
-          ` : `
+          `) : `
             <div class="pa-sec pa-memory">
               <div class="pa-sec-head">
                 <b>${isTeam ? '团队共享记忆' : '个人长期记忆'}</b>
@@ -2634,7 +2850,7 @@
             </div>
           `}
         </div>
-      </aside>` : ''}
+      </aside>`; })() : ''}
     </div>`;
   };
 
@@ -2862,7 +3078,77 @@
       case 'twPaToggleGroup':
         if (v === 'pinned') TW.paPinnedOpen = !TW.paPinnedOpen;
         else if (v === 'team') TW.paTeamGroupOpen = !TW.paTeamGroupOpen;
+        else if (v === 'channels') TW.paChannelsOpen = !TW.paChannelsOpen;
         break;
+      case 'twPaSelectChannel': {
+        TW.paScope = 'team';
+        TW.paView = 'channel';
+        TW.paActiveChannel = v;
+        TW.paRenameOpen = false;
+        const ch = (TW.paChannels || []).find((c) => c.id === v);
+        if (ch) ch.unread = 0;
+        break;
+      }
+      case 'twPaToggleNewChannel':
+        TW.paChannelsOpen = true;
+        TW.paNewChannelOpen = !TW.paNewChannelOpen;
+        break;
+      case 'twPaToggleRoutine': {
+        const ch = (TW.paChannels || []).find((c) => c.id === v);
+        if (ch && ch.routine) {
+          ch.routine.enabled = !ch.routine.enabled;
+          ch.msgs.push({
+            role: 'system',
+            ts: '刚刚',
+            text: ch.routine.enabled ? '团队助理 已恢复该频道的 Routine：' : '团队助理 已暂停该频道的 Routine：',
+            link: `「${ch.routine.title}」`,
+          });
+          toast(ch.routine.enabled ? `已启用 #${ch.name} 定时 Routine` : `已暂停 #${ch.name} 定时 Routine`);
+        }
+        break;
+      }
+      case 'twPaChannelQuick':
+      case 'twPaChannelSend': {
+        const ch = getActivePaChannel();
+        if (!ch) return;
+        const inp = document.getElementById('paChannelInput');
+        const q = act === 'twPaChannelQuick' ? String(v || '').trim() : (inp ? inp.value.trim() : '');
+        if (!q) return;
+        ch.msgs.push({ role: 'user', ts: '', text: q });
+        const refMatch = q.match(/#([a-zA-Z0-9_-]+)/);
+        if (/Routine|改成|每周|每天|定时|暂停/.test(q)) {
+          if (/暂停/.test(q)) {
+            ch.routine.enabled = false;
+            ch.msgs.push({ role: 'system', ts: '刚刚', text: '团队助理 已暂停该频道的 Routine：', link: `「${ch.routine.title}」` });
+            ch.msgs.push({ role: 'ai', agentId: 'team-super', ts: '', text: `已为你暂停 #${ch.name} 的定时推送，需要恢复时随时告诉我或点击顶部状态栏重新开启。` });
+          } else {
+            const nextTitle = q.replace(/^.*?改成/, '').replace(/推送$/, '').trim() || '每周二 / 周五 10:00 自动推送';
+            ch.routine.title = nextTitle;
+            ch.routine.enabled = true;
+            ch.msgs.push({ role: 'system', ts: '刚刚', text: '团队助理 更新了该频道的 Routine：', link: `「${nextTitle}」` });
+            ch.msgs.push({ role: 'ai', agentId: 'team-super', ts: '', text: `已生效！#${ch.name} 将按「${nextTitle}」运行，每次保持精简检索，无高价值变化时保持静默。` });
+          }
+        } else if (refMatch) {
+          const targetId = refMatch[1];
+          const targetCh = (TW.paChannels || []).find((c) => c.id === targetId || c.name === targetId);
+          if (targetCh) {
+            targetCh.msgs.push({ role: 'system', ts: '刚刚', text: '团队助理 收到来自其他频道的关联消息：', refChannel: ch.id });
+            targetCh.msgs.push({ role: 'ai', agentId: 'team-super', ts: '', text: `已从 #${ch.name} 同步最新结论：「${q}」，相关 Agent 已收到上下文更新。` });
+            targetCh.unread = (targetCh.unread || 0) + 1;
+            ch.msgs.push({ role: 'system', ts: '刚刚', text: '团队助理 已将消息同步至频道：', refChannel: targetCh.id });
+            ch.msgs.push({ role: 'ai', agentId: 'team-super', ts: '', text: `已同步到 #${targetCh.name}，点击上方频道标签可直接跳转查看。` });
+          } else {
+            ch.msgs.push({ role: 'ai', agentId: 'team-super', ts: '', text: `收到「${q}」，已在 #${ch.name} 内记录并通知参与该频道的 Agent 团队成员。` });
+          }
+        } else {
+          const responder = (ch.members && ch.members[1]) || 'team-super';
+          ch.msgs.push({ role: 'ai', agentId: responder, ts: '', text: `收到「${q}」。我已在 #${ch.name} 频道内结合当前上下文整理完毕，并同步给团队助理沉淀到团队记忆。` });
+        }
+        render();
+        const st = document.getElementById('paStream');
+        if (st) st.scrollTop = st.scrollHeight;
+        return;
+      }
       case 'twPaRunFlow': {
         TW.paScope = 'team';
         TW.paView = 'chat';
@@ -3409,6 +3695,41 @@
       window.taskWorkspaceAction('twPaSend');
       const nextInp = document.getElementById('paChatInput');
       if (nextInp) nextInp.focus();
+    } else if (e.target && e.target.id === 'paChannelForm') {
+      e.preventDefault();
+      window.taskWorkspaceAction('twPaChannelSend');
+      const nextInp = document.getElementById('paChannelInput');
+      if (nextInp) nextInp.focus();
+    } else if (e.target && e.target.id === 'paNewChannelForm') {
+      e.preventDefault();
+      const inp = document.getElementById('paNewChannelInput');
+      const raw = inp ? inp.value.trim().toLowerCase().replace(/^#+/, '').replace(/\s+/g, '-') : '';
+      if (!raw) return;
+      const exists = (TW.paChannels || []).find((c) => c.id === raw);
+      if (exists) {
+        TW.paActiveChannel = exists.id;
+      } else {
+        TW.paChannels.push({
+          id: raw,
+          name: raw,
+          icon: 'doc',
+          desc: `团队自定义协作频道 #${raw}，支持定时 Routine 与多 Agent 协同播报。`,
+          routine: { title: '每日 18:00 自动汇总频道进展', enabled: true, cap: '无更新时自动静默' },
+          members: ['team-super', 'team-proto', 'team-dev'],
+          unread: 0,
+          suggestions: ['把 Routine 改成每周一 10:00 推送', '帮我总结本频道的核心目标'],
+          msgs: [
+            { role: 'system', ts: '刚刚', text: '团队助理 创建了新频道并配置默认 Routine：', link: '「每日 18:00 自动汇总频道进展」' },
+            { role: 'ai', agentId: 'team-super', ts: '', text: `欢迎来到 #${raw}！你可以直接在这里讨论专题、调整定时 Routine，或者让我同步其他频道的结论过来。` },
+          ],
+        });
+        TW.paActiveChannel = raw;
+      }
+      TW.paNewChannelOpen = false;
+      TW.paScope = 'team';
+      TW.paView = 'channel';
+      render();
+      toast(`已创建并进入频道 #${raw}`);
     } else if (e.target && e.target.id === 'paRenameForm') {
       e.preventDefault();
       const inp = document.getElementById('paRenameInput');
