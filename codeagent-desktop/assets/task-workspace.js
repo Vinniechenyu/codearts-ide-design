@@ -62,10 +62,26 @@
         { role: 'ai', ts: '', text: '想直接开工的话，两个方向都行：帮你看一眼手头待确认的 2 条任务，或者直接把某个想法拆成独立会话去执行。你给个方向就行。' },
       ],
       'team-super': [
-        { role: 'user', ts: '今天 09:42', text: '你能为我做什么' },
-        { role: 'ai', ts: '', text: '作为团队的 Super Agent，我负责统筹团队内的所有任务、共享记忆与多 Agent 协同：你可以直接把复杂需求交给我，我会自动拆解并派发给「产品原型工程师」「开发工程师」和「测试工程师」，持续跟进交付卡点与验收进度。' },
-        { role: 'user', ts: '', text: '帮我梳理今天待确认的任务' },
-        { role: 'ai', ts: '', text: '目前共有 3 条任务在等你拍板：1）「SpecX: 从讨论到可确认的研发输入 · SpecX 交付」；2）「AI Agent 产品趋势周报 · 第 37 期」；3）「9 月产品评审会 · 纪要与待办分发」。你可以直接点击右侧「最近任务」跳转确认，或者告诉我你的倾向，我协调对应成员推进。' },
+        { role: 'user', ts: '今天 09:42', text: '产品迭代：持续跟进需求，按版本开发交付' },
+        {
+          role: 'ai',
+          ts: '',
+          replyTo: '产品迭代：持续跟进需求，按版本开发交付',
+          text: '收到，现在我根据你选的「产品迭代」方向，为你派发并组建对应的 Agent 团队协同推进。',
+          dispatches: [
+            { id: 'team-proto', name: '产品原型工程师', desc: '产品原型与需求设计', icon: 'grid' },
+            { id: 'team-dev', name: '开发工程师', desc: '功能开发与代码交付', icon: 'code' },
+            { id: 'team-qa', name: '测试工程师', desc: '质量验证与缺陷跟踪', icon: 'check' },
+          ],
+          summary: {
+            lead: '团队已经就位，围绕「产品迭代」方向配了三个角色：',
+            bullets: [
+              { title: '产品原型工程师', text: '跟进需求，输出原型与交互说明，拆版本范围并定义验收标准。' },
+              { title: '开发工程师', text: '按版本实现功能，提交可审查的变更并给出验证步骤。' },
+              { title: '测试工程师', text: '设计并执行测试用例，输出缺陷报告，把控发布前质量。' },
+            ],
+          },
+        },
         { role: 'user', ts: '', text: '查看 SpecX 交付的当前卡点' },
         { role: 'ai', ts: '', text: '「SpecX: 从讨论到可确认的研发输入 · SpecX 交付」目前完成了 Stage 1 的 1.1 读取讨论和 1.2 生成 Spec 草稿，停在 1.3 等待 Owner 确认范围与灰度比例。确认后我会自动派发给开发工程师与测试工程师进入 Stage 2。' },
       ],
@@ -2164,8 +2180,16 @@
   };
 
   /* ---------------------- Global Page: Assistant Hub (个人 Personal Agent / 团队 Super Agent & Agent Team) ---------------------- */
-  function paBotAvatar(sz = 36) {
-    return `<img src="assets/personal-assistant.png" width="${sz}" height="${sz}" alt="">`;
+  const PA_AVATARS = {
+    'personal-main': 'assets/agent-avatars/agentspace_08_lavender.png',
+    'team-super': 'assets/agent-avatars/agentspace_09_violet.png',
+    'team-proto': 'assets/agent-avatars/agentspace_01_orange.png',
+    'team-dev': 'assets/agent-avatars/agentspace_06_sky_blue.png',
+    'team-qa': 'assets/agent-avatars/agentspace_04_green.png',
+  };
+
+  function paBotAvatar(sz = 36, src = PA_AVATARS['personal-main']) {
+    return `<img src="${src}" width="${sz}" height="${sz}" style="border-radius:${Math.round(sz * 0.26)}px;object-fit:cover;display:block;flex:0 0 auto" alt="">`;
   }
 
   function getPaAgents() {
@@ -2181,7 +2205,7 @@
           sub: '跟进你的所有任务与记忆',
           ts: '09:42',
           preview: '帮你看一眼手头待确认的任务，或者把想法拆成独立会话…',
-          avatarType: 'img',
+          avatar: PA_AVATARS['personal-main'],
           suggestions: [
             '帮我梳理今天待确认的任务',
             '查看 SpecX 交付的当前卡点',
@@ -2197,7 +2221,7 @@
         sub: '跟进团队内的所有任务与记忆',
         ts: '07:31',
         preview: '团队成员加入后可以！- 直接把任务派发给对应专家…',
-        avatarType: 'img',
+        avatar: PA_AVATARS['team-super'],
         suggestions: [
           '帮我梳理今天待确认的任务',
           '把「登录页改版」拆给原型、开发和测试协同推进',
@@ -2213,8 +2237,7 @@
           sub: '负责需求拆解、信息架构与交互原型',
           ts: '07:34',
           preview: '添加完成。团队可以使用我啦，需要时直接派单…',
-          avatarType: 'icon',
-          icon: 'grid',
+          avatar: PA_AVATARS['team-proto'],
           suggestions: [
             '输出新版助理页面的交互信息架构图',
             '把当前原型评审意见整理成改动清单',
@@ -2228,8 +2251,7 @@
           sub: '负责代码实现、PR 评审与仓库变更',
           ts: '07:31',
           preview: '我可以直接在 Excalidraw 仓库里写代码、修 Bug…',
-          avatarType: 'icon',
-          icon: 'code',
+          avatar: PA_AVATARS['team-dev'],
           suggestions: [
             '汇总当前仓库待合入 PR 的风险点',
             '按最新原型实现团队切换与 Agent Flow 页面',
@@ -2243,8 +2265,7 @@
           sub: '负责测试计划、用例编写与回归验收',
           ts: '07:31',
           preview: '我可以按需求和原型先写测试用例，覆盖边界场景…',
-          avatarType: 'icon',
-          icon: 'check',
+          avatar: PA_AVATARS['team-qa'],
           suggestions: [
             '生成本次迭代的冒烟与回归测试用例',
             '核查浅色/深色与 Obsidian 主题的对比度',
@@ -2262,8 +2283,8 @@
   }
 
   function renderPaAvatar(agent, sz = 32) {
-    if (!agent || agent.avatarType === 'img') return paBotAvatar(sz);
-    return `<span class="pa-mem-av" style="width:${sz}px;height:${sz}px">${ic(agent.icon || 'bot', Math.round(sz * 0.48))}</span>`;
+    const src = (agent && (agent.avatar || PA_AVATARS[agent.id])) || PA_AVATARS['personal-main'];
+    return paBotAvatar(sz, src);
   }
 
   function renderPaCenterWorkspace(isTeam, recentTasks, recentArts, agents) {
@@ -2487,9 +2508,35 @@
             <div class="pa-stream-inner">
               ${activeMsgs.map((m) => `
                 ${m.ts ? `<div class="pa-ts">${esc(m.ts)}</div>` : ''}
-                <div class="pa-msg ${m.role === 'user' ? 'me' : 'ai'}">
-                  <div class="pa-bubble">${esc(m.text)}</div>
-                </div>`).join('')}
+                ${m.role === 'user' ? `
+                  <div class="pa-msg me">
+                    <div class="pa-bubble">${esc(m.text)}</div>
+                  </div>` : `
+                  <div class="pa-msg ai ${m.dispatches ? 'is-stack' : ''}">
+                    <div class="pa-bubble">
+                      ${m.replyTo ? `<div class="pa-reply-ref">回复：${esc(m.replyTo)}</div>` : ''}
+                      <div>${esc(m.text)}</div>
+                    </div>
+                    ${m.dispatches && m.dispatches.length ? `
+                      <div class="pa-dispatch-list">
+                        ${m.dispatches.map((d) => `
+                          <button type="button" class="pa-dispatch-card" data-act="twPaSelectAgent" data-v="${esc(d.id)}">
+                            ${renderPaAvatar({ id: d.id }, 34)}
+                            <span class="pa-dispatch-copy">
+                              <b>${esc(d.name)}</b>
+                              <small>${esc(d.desc)}</small>
+                            </span>
+                            <span class="pa-dispatch-go">查看 ›</span>
+                          </button>`).join('')}
+                      </div>` : ''}
+                    ${m.summary ? `
+                      <div class="pa-bubble pa-summary-bubble">
+                        <p class="pa-sum-lead">${esc(m.summary.lead)}</p>
+                        <ul class="pa-sum-ul">
+                          ${m.summary.bullets.map((b) => `<li><b>${esc(b.title)}：</b>${esc(b.text)}</li>`).join('')}
+                        </ul>
+                      </div>` : ''}
+                  </div>`}`).join('')}
 
               <div class="pa-suggestions">
                 ${suggestions.map((s) => `<button type="button" class="pa-sug-btn" data-act="twPaQuick" data-v="${esc(s)}"><span>${esc(s)}</span><i aria-hidden="true">→</i></button>`).join('')}
@@ -2820,9 +2867,28 @@
         TW.paScope = 'team';
         TW.paView = 'chat';
         TW.paActiveAgent = 'team-super';
+        const flowPrompt = '启动 Agent Flow：把「个人/团队助理升级」按原型 → 开发 → 测试协同推进';
         TW.paThreads['team-super'].push(
-          { role: 'user', ts: '刚刚', text: '启动 Agent Flow：把「个人/团队助理升级」按原型 → 开发 → 测试协同推进' },
-          { role: 'ai', ts: '', text: '已启动团队协同流（Super Agent → Agent Team）：\n1) 已派单给「产品原型工程师」输出三栏信息架构与切换交互稿；\n2) 原型就绪后自动流转给「开发工程师」落地组件与主题适配；\n3) 最后由「测试工程师」执行多主题回归验收。点击左侧对应成员可实时查看接力记录。' }
+          { role: 'user', ts: '刚刚', text: flowPrompt },
+          {
+            role: 'ai',
+            ts: '',
+            replyTo: flowPrompt,
+            text: '收到，已启动团队协同流（Super Agent → Agent Team），为你派发给以下成员接力执行：',
+            dispatches: [
+              { id: 'team-proto', name: '产品原型工程师', desc: '输出三栏信息架构与切换交互稿', icon: 'grid' },
+              { id: 'team-dev', name: '开发工程师', desc: '原型就绪后自动落地组件与主题适配', icon: 'code' },
+              { id: 'team-qa', name: '测试工程师', desc: '执行多主题回归验收并输出报告', icon: 'check' },
+            ],
+            summary: {
+              lead: '协同任务已派发完成，各角色职责与接力顺序如下：',
+              bullets: [
+                { title: '产品原型工程师', text: '梳理个人 / 团队双模式信息架构并定义验收标准。' },
+                { title: '开发工程师', text: '按确认原型实现三栏组件与深浅色主题适配。' },
+                { title: '测试工程师', text: '设计回归用例并核查多主题视觉与交互状态。' },
+              ],
+            },
+          }
         );
         TW.paThreads['team-proto'].push({ role: 'ai', ts: '刚刚', text: '【来自团队助理派单】已收到「个人/团队助理升级」原型任务，正在梳理「个人 Personal Agent / 团队 Super Agent & Agent Team」双模式交互稿。' });
         TW.paThreads['team-dev'].push({ role: 'ai', ts: '刚刚', text: '【协同排队中】已订阅产品原型工程师的交付事件，原型确认后即刻接入 `assets/task-workspace.js` 开发。' });
@@ -2914,10 +2980,32 @@
           TW.paSideTab = 'memory';
           reply = `好嘞，已经记入${isTeam ? '团队共享记忆' : '个人长期记忆'}：「${memText}」。后续在所有${isTeam ? '团队协作与 Agent 派单' : '个人工作空间与会话'}中都会自动生效。`;
         } else if (isTeam && activeAgent.id === 'team-super' && /拆|派|协同|原型|开发|测试/.test(q)) {
-          reply = `收到「${q}」。作为 Super Agent，我已拆解为 3 个协同子任务并派发给 Agent 团队：\n1) 产品原型工程师：梳理交互方案与信息架构；\n2) 开发工程师：按方案落地代码与单测；\n3) 测试工程师：准备回归用例并跟进验收。\n你可以随时点击左侧 Agent 成员查看各自进度。`;
           TW.paThreads['team-proto'].push({ role: 'ai', ts: '刚刚', text: `【团队助理派单】已承接「${q}」的原型拆解部分，正在整理核心页面交互稿。` });
           TW.paThreads['team-dev'].push({ role: 'ai', ts: '刚刚', text: `【团队助理派单】已收到「${q}」开发上下文，待原型确认后即刻提交 PR。` });
           TW.paThreads['team-qa'].push({ role: 'ai', ts: '刚刚', text: `【团队助理派单】已同步「${q}」验收标准，正在编写边界测试用例。` });
+          TW.paThreads[activeAgent.id].push({
+            role: 'ai',
+            ts: '',
+            replyTo: q,
+            text: '收到，作为 Super Agent，我已将该需求拆解并派发给 Agent 团队协同推进：',
+            dispatches: [
+              { id: 'team-proto', name: '产品原型工程师', desc: '梳理交互方案与信息架构', icon: 'grid' },
+              { id: 'team-dev', name: '开发工程师', desc: '按方案落地代码与单测', icon: 'code' },
+              { id: 'team-qa', name: '测试工程师', desc: '准备回归用例并跟进验收', icon: 'check' },
+            ],
+            summary: {
+              lead: '已完成任务派发，点击上方任意卡片可直接进入对应 Agent 会话查看进度：',
+              bullets: [
+                { title: '产品原型工程师', text: '输出原型与交互说明，明确范围与验收标准。' },
+                { title: '开发工程师', text: '按确认方案实现代码变更并补齐单测。' },
+                { title: '测试工程师', text: '执行边界用例验证并把控发布质量。' },
+              ],
+            },
+          });
+          render();
+          const st = document.getElementById('paStream');
+          if (st) st.scrollTop = st.scrollHeight;
+          return;
         } else if (activeAgent.id === 'team-proto') {
           reply = `收到「${q}」。我已从信息架构与交互路径两个维度整理出草稿方案，并同步挂载到「产物空间」。确认方向后我可以直接流转给开发工程师。`;
         } else if (activeAgent.id === 'team-dev') {
