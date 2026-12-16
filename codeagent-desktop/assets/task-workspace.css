@@ -3627,11 +3627,11 @@ html[data-mode="dark"] :is(.obs-kpi-card, .obs-chart-card, .obs-table-wrap) {
   line-height: 1.65;
   color: var(--tw-fg);
   background: color-mix(in srgb, var(--tw-card) 92%, var(--tw-fg) 8%);
-  border: 1px solid color-mix(in srgb, var(--tw-bd-2) 78%, transparent);
+  border: 0;
 }
 .pa-msg.me .pa-bubble {
   background: color-mix(in srgb, var(--tw-primary) 20%, var(--tw-card));
-  border-color: color-mix(in srgb, var(--tw-primary) 38%, var(--tw-bd));
+  border: 0;
   border-bottom-right-radius: 4px;
 }
 .pa-msg.ai .pa-bubble {
