@@ -525,12 +525,12 @@ html[data-theme="as2"] .rwrap:hover .rcard { border-color:var(--gc-bd)!important
 }
 
 .global-search-dialog {
-  position:fixed; inset:0 0 auto; margin:clamp(20px,12vh,120px) auto 0; width:min(680px,94vw);
+  position:fixed; inset:0; margin:auto; width:min(680px,94vw);
   max-height:78vh; padding:0; overflow:hidden; color:var(--gc-fg); background:var(--gc-card);
-  border:1px solid var(--gc-bd); border-radius:16px; box-shadow:var(--gc-sh-lg);
+  border:1px solid var(--gc-bd); border-radius:16px; box-shadow:0 24px 64px rgba(0,0,0,.42);
 }
 .global-search-dialog[open] { display:flex; flex-direction:column; }
-.global-search-dialog::backdrop { background:rgba(30,30,38,.2); }
+.global-search-dialog::backdrop { background:rgba(0,0,0,.56); backdrop-filter:blur(4px); }
 .global-search-dialog input { flex:none; width:100%; height:52px; padding:0 18px; border:0; border-bottom:1px solid var(--gc-bd); background:transparent; color:inherit; font:inherit; font-size:16px; outline:none; }
 .global-search-dialog [role=listbox] { padding:6px; overflow:auto; min-height:60px; max-height:48vh; }
 .global-search-dialog [role=option] { display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:8px; cursor:pointer; }
@@ -554,9 +554,9 @@ html[data-theme="as2"] .global-search-dialog input:focus {
 .global-search-dialog footer { flex:none; }
 .global-search-dialog [role=option][aria-selected=true],.global-search-dialog footer [aria-pressed=true] {background:color-mix(in srgb,var(--gc-fg) 9%,var(--gc-card));}
 
-.desktop-settings {width:min(920px,94vw);height:min(620px,86dvh);padding:0;margin:auto;border:1px solid var(--gc-bd);border-radius:16px;background:var(--gc-card);color:var(--gc-fg);box-shadow:var(--gc-sh-lg);}
+.desktop-settings {position:fixed;inset:0;width:min(920px,94vw);height:min(620px,86dvh);padding:0;margin:auto;border:1px solid var(--gc-bd);border-radius:16px;background:var(--gc-card);color:var(--gc-fg);box-shadow:0 24px 64px rgba(0,0,0,.42);}
 .desktop-settings[open] {display:grid;grid-template-columns:clamp(135px,22vw,210px) minmax(0,1fr);}
-.desktop-settings::backdrop {background:#0006;}
+.desktop-settings::backdrop {background:rgba(0,0,0,.56);backdrop-filter:blur(4px);}
 .desktop-settings nav {padding:18px 10px;border-right:1px solid var(--gc-bd);overflow:auto;}
 .desktop-settings nav h2 {font-size:16px;margin:0 10px 24px;}
 .desktop-settings nav small {display:block;color:var(--gc-fg-2);margin:18px 10px 8px;}

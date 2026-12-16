@@ -3365,8 +3365,9 @@ html[data-mode="dark"] :is(.obs-kpi-card, .obs-chart-card, .obs-table-wrap) {
 }
 .pa-ch-avs > span {
   display: inline-flex;
-  margin-left: -4px;
-  border-radius: 7px;
+  margin-left: -5px;
+  border-radius: 999px;
+  overflow: hidden;
   box-shadow: 0 0 0 2px var(--tw-bg, var(--tw-card));
 }
 .pa-ch-avs > span:first-child { margin-left: 0; }

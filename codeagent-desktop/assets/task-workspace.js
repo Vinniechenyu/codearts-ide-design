@@ -61,28 +61,28 @@
     paChannels: [
       {
         id: 'github-repos',
-        name: 'github-repos',
+        name: '仓库与PR动态',
         icon: 'nav-repo',
         desc: '自动追踪核心仓库 PR、开源工具精选与依赖变更，沉淀高信噪比动态。',
         routine: { title: '每周一 / 周四 14:15 仓库与 PR 精选', enabled: true, cap: '每次最多 6 次检索 · 无高价值更新则静默' },
         members: ['team-super', 'team-dev'],
         unread: 0,
         suggestions: [
-          '把 Routine 改成每周二、周五 10:00 推送',
+          '把定时任务改成每周二、周五 10:00 推送',
           '帮我总结最近 24 小时最值得关注的 PR',
-          '把这次结论同步到 #release-ops',
+          '把这次结论同步到 #发布与灰度值守',
         ],
         msgs: [
-          { role: 'system', ts: '昨天 14:15', text: '团队助理 更新了该频道的 Routine：', link: '「每周一 / 周四 14:15 仓库与 PR 精选」' },
+          { role: 'system', ts: '昨天 14:15', text: '团队助理 更新了该频道的定时推送：', link: '「每周一 / 周四 14:15 仓库与 PR 精选」' },
           { role: 'ai', agentId: 'team-super', ts: '', text: '已调整完成。后续会在每周一和周四 14:15 自动推送仓库动态与开源工具精选，避开你的深度开发时段，周末保持静默。' },
           { role: 'ai', agentId: 'team-super', ts: '', text: '每次运行限制在 6 次检索以内控制 Token 消耗；如果本轮没有发现高价值变更，频道不会发送打扰消息。' },
           { role: 'system', ts: '昨天 19:02', text: '团队助理 收到来自其他频道的关联消息：', refChannel: 'spec-reviews' },
-          { role: 'ai', agentId: 'team-dev', ts: '昨天 19:21', text: '已同步 #spec-reviews 的最新交互规范，刚提交了 `PR #418` 修复三栏布局在窄屏下的自适应折叠，等待测试工程师回归。' },
+          { role: 'ai', agentId: 'team-dev', ts: '昨天 19:21', text: '已同步 #需求与原型评审 的最新交互规范，刚提交了 PR #418 修复三栏布局在窄屏下的自适应折叠，等待测试工程师回归。' },
         ],
       },
       {
         id: 'spec-reviews',
-        name: 'spec-reviews',
+        name: '需求与原型评审',
         icon: 'doc',
         desc: '汇总新需求 Spec 草稿、原型评审意见与 Owner 确认门禁。',
         routine: { title: '新 Spec 提交后 10 分钟内自动初审', enabled: true, cap: '自动校验范围、边界与验收标准' },
@@ -93,14 +93,14 @@
           '请产品原型工程师补充移动端子栏交互说明',
         ],
         msgs: [
-          { role: 'system', ts: '今天 09:10', text: '团队助理 更新了该频道的 Routine：', link: '「新 Spec 提交后 10 分钟内自动初审」' },
-          { role: 'ai', agentId: 'team-proto', ts: '', text: '「个人 / 团队助理三栏升级」原型稿已更新 v2，已将 Channels 入口置于团队模式左侧栏，支持按主题订阅与 Routine 定时推送。' },
-          { role: 'ai', agentId: 'team-super', ts: '', text: '已自动通知 #github-repos 同步最新组件结构，并等待你确认是否需要补充频道权限配置。' },
+          { role: 'system', ts: '今天 09:10', text: '团队助理 更新了该频道的定时推送：', link: '「新 Spec 提交后 10 分钟内自动初审」' },
+          { role: 'ai', agentId: 'team-proto', ts: '', text: '「个人 / 团队助理三栏升级」原型稿已更新 v2，已将频道入口置于团队模式左侧栏，支持按主题订阅与定时推送。' },
+          { role: 'ai', agentId: 'team-super', ts: '', text: '已自动通知 #仓库与PR动态 同步最新组件结构，并等待你确认是否需要补充频道权限配置。' },
         ],
       },
       {
         id: 'release-ops',
-        name: 'release-ops',
+        name: '发布与灰度值守',
         icon: 'workflow',
         desc: '版本发布检查、灰度比例追踪与回归测试验收播报。',
         routine: { title: '每日 10:00 发布健康度巡检', enabled: true, cap: '异常阻塞时自动 @开发 与 @测试' },
@@ -111,8 +111,59 @@
           '暂停今天的定时巡检',
         ],
         msgs: [
-          { role: 'system', ts: '今天 10:00', text: '团队助理 执行了定时 Routine：', link: '「每日 10:00 发布健康度巡检」' },
+          { role: 'system', ts: '今天 10:00', text: '团队助理 执行了定时巡检：', link: '「每日 10:00 发布健康度巡检」' },
           { role: 'ai', agentId: 'team-qa', ts: '', text: '本次回归共执行 24 条核心用例，全部通过（0 阻塞缺陷）。默认浅/深色与 Obsidian Prism 主题对比度核查完成，具备灰度发布条件。' },
+        ],
+      },
+      {
+        id: 'incident-watch',
+        name: '线上告警与排障',
+        icon: 'alert',
+        desc: '实时接入 P0/P1 告警，自动拉取最近发布 Diff 与日志做根因定位。',
+        routine: { title: 'P0/P1 告警触发后 60 秒内自动归因', enabled: true, cap: '仅严重异常推送 · 误报自动折叠' },
+        members: ['team-super', 'team-dev', 'team-qa'],
+        unread: 1,
+        suggestions: [
+          '拉取过去 2 小时的异常错误栈汇总',
+          '把当前排障结论同步到 #发布与灰度值守',
+        ],
+        msgs: [
+          { role: 'system', ts: '今天 11:05', text: '团队助理 触发了实时告警响应：', link: '「接口 5xx 抖动自动归因」' },
+          { role: 'ai', agentId: 'team-dev', ts: '', text: '已定位到上游模型网关超时重试未加退避导致的短暂毛刺，影响面 < 0.2%，已起草指数退避补丁并关联至 #仓库与PR动态。' },
+        ],
+      },
+      {
+        id: 'competitor-radar',
+        name: '竞品与行业洞察',
+        icon: 'spark',
+        desc: '持续跟踪头部 AI IDE、Agent 协作平台与交互范式演进，沉淀周度拆解。',
+        routine: { title: '每周一 09:30 竞品动态与交互拆解', enabled: true, cap: '每次精选 3 条核心变化 · 附原型参考' },
+        members: ['team-super', 'team-proto'],
+        unread: 0,
+        suggestions: [
+          '补充本周多 Agent 协同产品的新特性对比',
+          '把定时任务改成每周三 10:00 推送',
+        ],
+        msgs: [
+          { role: 'system', ts: '周一 09:30', text: '团队助理 执行了定时推送：', link: '「每周一 09:30 竞品动态与交互拆解」' },
+          { role: 'ai', agentId: 'team-proto', ts: '', text: '本周重点拆解了 2 个方向：1）团队频道与定时 Routine 结合降低消息噪音；2）Super Agent 派单卡片直达专家会话，已同步沉淀到 #需求与原型评审。' },
+        ],
+      },
+      {
+        id: 'metrics-weekly',
+        name: '效能与质量周报',
+        icon: 'trace',
+        desc: '自动汇总团队任务吞吐、PR 评审周期、回归覆盖率与 Token 成本趋势。',
+        routine: { title: '每周五 17:30 自动生成团队效能周报', enabled: true, cap: '支持一键导出至工作台与站点' },
+        members: ['team-super', 'team-qa'],
+        unread: 0,
+        suggestions: [
+          '提前预览本周团队效能与质量指标',
+          '对比上周 Token 消耗与任务完成率',
+        ],
+        msgs: [
+          { role: 'system', ts: '上周五 17:30', text: '团队助理 执行了定时汇总：', link: '「每周五 17:30 自动生成团队效能周报」' },
+          { role: 'ai', agentId: 'team-super', ts: '', text: '上周团队共完成 19 项研发交付任务，平均 PR 合并耗时缩短 28%，自动化回归覆盖率提升至 91.4%，详细明细已归档至产物空间。' },
         ],
       },
     ],
@@ -2389,7 +2440,7 @@
                 <div class="pa-ch-sys">
                   <span>${esc(m.text)}</span>
                   ${m.link ? `<span class="pa-ch-sys-link">${esc(m.link)}</span>` : ''}
-                  ${m.refChannel ? `<button type="button" class="pa-ch-sys-ref" data-act="twPaSelectChannel" data-v="${esc(m.refChannel)}">#${esc(m.refChannel)}</button>` : ''}
+                  ${m.refChannel ? (() => { const rc = (TW.paChannels || []).find((x) => x.id === m.refChannel); return `<button type="button" class="pa-ch-sys-ref" data-act="twPaSelectChannel" data-v="${esc(m.refChannel)}">#${esc(rc ? rc.name : m.refChannel)}</button>`; })() : ''}
                 </div>`;
             }
             if (m.role === 'user') {
@@ -2614,13 +2665,13 @@
             <div class="pa-sub-sec">
               <div class="pa-sub-sec-bar">
                 <button type="button" class="pa-sub-sec-hd" data-act="twPaToggleGroup" data-v="channels" aria-expanded="${TW.paChannelsOpen}">
-                  <span>Channels</span>
+                  <span>频道</span>
                   <span class="pa-sub-chev ${TW.paChannelsOpen ? 'open' : ''}">${ic('chevd', 11)}</span>
                 </button>
-                <button type="button" class="pa-sub-add" data-act="twPaToggleNewChannel" title="新建 Channel" aria-label="新建 Channel">${ic('plus', 12)}</button>
+                <button type="button" class="pa-sub-add" data-act="twPaToggleNewChannel" title="新建频道" aria-label="新建频道">${ic('plus', 12)}</button>
               </div>
               ${TW.paNewChannelOpen ? `<form class="pa-ch-new-form" id="paNewChannelForm">
-                <input id="paNewChannelInput" autocomplete="off" maxlength="24" placeholder="如 design-sync">
+                <input id="paNewChannelInput" autocomplete="off" maxlength="24" placeholder="如 设计评审">
                 <button type="submit" class="pa-ch-new-ok">创建</button>
               </form>` : ''}
               ${TW.paChannelsOpen ? `<div class="pa-ch-list">
@@ -3115,7 +3166,7 @@
         const q = act === 'twPaChannelQuick' ? String(v || '').trim() : (inp ? inp.value.trim() : '');
         if (!q) return;
         ch.msgs.push({ role: 'user', ts: '', text: q });
-        const refMatch = q.match(/#([a-zA-Z0-9_-]+)/);
+        const refMatch = q.match(/#([^\s，。！？,!?]+)/);
         if (/Routine|改成|每周|每天|定时|暂停/.test(q)) {
           if (/暂停/.test(q)) {
             ch.routine.enabled = false;
