@@ -44,20 +44,56 @@
     sitesQuery: '',
     sitesCreateMenu: false,
     sitesPreviewId: null,
-    // Personal Agent (左侧导航 工作台下方)
+    // Assistant Hub (左侧导航 助理：个人 Personal Agent / 团队 Super Agent & Agent Team)
     paName: (typeof localStorage !== 'undefined' && localStorage.getItem('codeagent.pa.name')) || '个人助理',
+    paTeamName: '团队助理',
+    paScope: 'team',         // 'personal' | 'team'
+    paView: 'chat',          // 'chat' | 'tasks' | 'artifacts' | 'flow'
+    paActiveAgent: 'team-super',
+    paPinnedOpen: true,
+    paTeamGroupOpen: true,
     paSideOpen: true,
     paSideTab: 'desk',       // 'desk' | 'memory'
     paRenameOpen: false,
-    paMsgs: [
-      { role: 'user', ts: '今天 09:42', text: '你能为我做什么' },
-      { role: 'ai', ts: '', text: '我基本能把「查、写、改、出」的事情都包下来：改代码修 bug、审 PR、查资料、做深度研究、写 PRD，也能生成 HTML 报告/站点、PPT 和文档，还能直接接 IM 助手、管理长期记忆以及设置定时任务。你也可以先给我起个名字，之后随时能改。' },
-      { role: 'ai', ts: '', text: '想直接开工的话，两个方向都行：帮你看一眼手头待确认的 2 条任务，或者直接把某个想法拆成独立会话去执行。你给个方向就行。' },
-    ],
+    paThreads: {
+      'personal-main': [
+        { role: 'user', ts: '今天 09:42', text: '你能为我做什么' },
+        { role: 'ai', ts: '', text: '我基本能把「查、写、改、出」的事情都包下来：改代码修 bug、审 PR、查资料、做深度研究、写 PRD，也能生成 HTML 报告/站点、PPT 和文档，还能直接接 IM 助手、管理长期记忆以及设置定时任务。你也可以先给我起个名字，之后随时能改。' },
+        { role: 'ai', ts: '', text: '想直接开工的话，两个方向都行：帮你看一眼手头待确认的 2 条任务，或者直接把某个想法拆成独立会话去执行。你给个方向就行。' },
+      ],
+      'team-super': [
+        { role: 'user', ts: '今天 09:42', text: '你能为我做什么' },
+        { role: 'ai', ts: '', text: '作为团队的 Super Agent，我负责统筹团队内的所有任务、共享记忆与多 Agent 协同：你可以直接把复杂需求交给我，我会自动拆解并派发给「产品原型工程师」「开发工程师」和「测试工程师」，持续跟进交付卡点与验收进度。' },
+        { role: 'user', ts: '', text: '帮我梳理今天待确认的任务' },
+        { role: 'ai', ts: '', text: '目前共有 3 条任务在等你拍板：1）「SpecX: 从讨论到可确认的研发输入 · SpecX 交付」；2）「AI Agent 产品趋势周报 · 第 37 期」；3）「9 月产品评审会 · 纪要与待办分发」。你可以直接点击右侧「最近任务」跳转确认，或者告诉我你的倾向，我协调对应成员推进。' },
+        { role: 'user', ts: '', text: '查看 SpecX 交付的当前卡点' },
+        { role: 'ai', ts: '', text: '「SpecX: 从讨论到可确认的研发输入 · SpecX 交付」目前完成了 Stage 1 的 1.1 读取讨论和 1.2 生成 Spec 草稿，停在 1.3 等待 Owner 确认范围与灰度比例。确认后我会自动派发给开发工程师与测试工程师进入 Stage 2。' },
+      ],
+      'team-proto': [
+        { role: 'ai', ts: '今天 07:34', text: '添加完成。团队可以使用我啦，需要时直接把需求背景发给我，或者由团队助理派单给我。我擅长需求拆解、信息架构梳理和交互原型出图。' },
+        { role: 'user', ts: '', text: '先帮我看下新版个人/团队助理的交互信息层级' },
+        { role: 'ai', ts: '', text: '已整理好三栏信息架构方案：左侧增加「个人 / 团队」切换与成员导航，中间聚焦对话与任务总览/产物空间/Agent Flow 视图，右侧保留工牌工作台与记忆面板。需要我直接同步给开发工程师吗？' },
+      ],
+      'team-dev': [
+        { role: 'ai', ts: '今天 07:31', text: '我可以直接在 Excalidraw 与 CodeAgent Desktop 仓库里写代码、修 Bug、提 PR。收到原型或 Spec 后会自动按仓库规范拆解提交并补齐回归单测。' },
+        { role: 'user', ts: '', text: '当前手头有哪些代码变更在跑？' },
+        { role: 'ai', ts: '', text: '正在推进「任务列表首屏偶发白屏修复」与「工作线依赖图与 rebase 顺序提示」，两项改动均已通过本地构建与类型检查，等待测试工程师完成回归验收。' },
+      ],
+      'team-qa': [
+        { role: 'ai', ts: '今天 07:31', text: '我可以按需求和原型先写测试用例，覆盖边界条件、异常态与多主题视觉回归；开发提交后自动执行验收并输出证据报告。' },
+        { role: 'user', ts: '', text: '帮我准备 SpecX 交付 Stage 2 的验收清单' },
+        { role: 'ai', ts: '', text: '已生成 12 条核心验收用例，涵盖：输入快照一致性、Owner 确认门禁阻断、灰度比例回滚以及旧客户端接口向后兼容检查。' },
+      ],
+    },
     paMemories: [
       { id: 'm1', tag: '偏好', text: '任务详情页优先保持单 Agent 纯净对话流，不需要小队标签' },
       { id: 'm2', tag: '工作流', text: '每周一 09:30 自动汇总 AI Agent 产品趋势周报并发送摘要' },
       { id: 'm3', tag: '工程', text: '代码修改优先保持旧客户端接口向后兼容，附带单测回归证据' },
+    ],
+    paTeamMemories: [
+      { id: 'tm1', tag: '协作规范', text: '新需求统一先由团队助理拆解，再按「产品原型 → 开发 → 测试」顺序流转' },
+      { id: 'tm2', tag: '代码库', text: '前端变更必须同步验证默认浅/深色与 Obsidian Prism 主题对比度' },
+      { id: 'tm3', tag: '发布门禁', text: '高风险发布前需由测试工程师输出回归报告并经 Owner 确认后方可灰度' },
     ],
     // Workspace Detail enhancements
     wsTaskFilter: 'all',     // 'all' | 'wait' | 'run' | 'done' | 'fail'
@@ -2127,77 +2163,354 @@
     </div>`;
   };
 
-  /* ---------------------- Global Page: Personal Agent (小码宝) ---------------------- */
+  /* ---------------------- Global Page: Assistant Hub (个人 Personal Agent / 团队 Super Agent & Agent Team) ---------------------- */
   function paBotAvatar(sz = 36) {
     return `<img src="assets/personal-assistant.png" width="${sz}" height="${sz}" alt="">`;
   }
 
+  function getPaAgents() {
+    const pName = TW.paName || '个人助理';
+    const tName = TW.paTeamName || '团队助理';
+    return {
+      personal: [
+        {
+          id: 'personal-main',
+          name: pName,
+          roleBadge: 'Personal Agent',
+          no: 'NO.001 · Personal Agent',
+          sub: '跟进你的所有任务与记忆',
+          ts: '09:42',
+          preview: '帮你看一眼手头待确认的任务，或者把想法拆成独立会话…',
+          avatarType: 'img',
+          suggestions: [
+            '帮我梳理今天待确认的任务',
+            '查看 SpecX 交付的当前卡点',
+            '帮我记一条偏好：汇报尽量控制在 3 条要点内',
+          ],
+        },
+      ],
+      teamSuper: {
+        id: 'team-super',
+        name: tName,
+        roleBadge: 'Super Agent',
+        no: 'NO.001 · Super Agent',
+        sub: '跟进团队内的所有任务与记忆',
+        ts: '07:31',
+        preview: '团队成员加入后可以！- 直接把任务派发给对应专家…',
+        avatarType: 'img',
+        suggestions: [
+          '帮我梳理今天待确认的任务',
+          '把「登录页改版」拆给原型、开发和测试协同推进',
+          '帮我记一条团队规范：发布前必须附回归测试报告',
+        ],
+      },
+      teamMembers: [
+        {
+          id: 'team-proto',
+          name: '产品原型工程师',
+          roleBadge: 'Agent Team',
+          no: 'NO.002 · 产品原型',
+          sub: '负责需求拆解、信息架构与交互原型',
+          ts: '07:34',
+          preview: '添加完成。团队可以使用我啦，需要时直接派单…',
+          avatarType: 'icon',
+          icon: 'grid',
+          suggestions: [
+            '输出新版助理页面的交互信息架构图',
+            '把当前原型评审意见整理成改动清单',
+          ],
+        },
+        {
+          id: 'team-dev',
+          name: '开发工程师',
+          roleBadge: 'Agent Team',
+          no: 'NO.003 · 全栈开发',
+          sub: '负责代码实现、PR 评审与仓库变更',
+          ts: '07:31',
+          preview: '我可以直接在 Excalidraw 仓库里写代码、修 Bug…',
+          avatarType: 'icon',
+          icon: 'code',
+          suggestions: [
+            '汇总当前仓库待合入 PR 的风险点',
+            '按最新原型实现团队切换与 Agent Flow 页面',
+          ],
+        },
+        {
+          id: 'team-qa',
+          name: '测试工程师',
+          roleBadge: 'Agent Team',
+          no: 'NO.004 · 质量测试',
+          sub: '负责测试计划、用例编写与回归验收',
+          ts: '07:31',
+          preview: '我可以按需求和原型先写测试用例，覆盖边界场景…',
+          avatarType: 'icon',
+          icon: 'check',
+          suggestions: [
+            '生成本次迭代的冒烟与回归测试用例',
+            '核查浅色/深色与 Obsidian 主题的对比度',
+          ],
+        },
+      ],
+    };
+  }
+
+  function getActivePaAgent() {
+    const g = getPaAgents();
+    if (TW.paScope === 'personal') return g.personal[0];
+    if (TW.paActiveAgent === g.teamSuper.id) return g.teamSuper;
+    return g.teamMembers.find((m) => m.id === TW.paActiveAgent) || g.teamSuper;
+  }
+
+  function renderPaAvatar(agent, sz = 32) {
+    if (!agent || agent.avatarType === 'img') return paBotAvatar(sz);
+    return `<span class="pa-mem-av" style="width:${sz}px;height:${sz}px">${ic(agent.icon || 'bot', Math.round(sz * 0.48))}</span>`;
+  }
+
+  function renderPaCenterWorkspace(isTeam, recentTasks, recentArts, agents) {
+    if (TW.paView === 'tasks') {
+      const owners = ['团队助理', '产品原型工程师', '开发工程师', '测试工程师'];
+      return `<div class="pa-view-pane scroll">
+        <div class="pa-view-inner">
+          <div class="pa-view-hd">
+            <div>
+              <h2>${isTeam ? '团队任务总览' : '个人任务总览'}</h2>
+              <p>${isTeam ? '由团队助理（Super Agent）统一追踪并协同 Agent 团队推进' : '由个人助理（Personal Agent）持续跟进的个人任务与待办'}</p>
+            </div>
+            <button type="button" class="tw-pill-btn on" data-act="twPaSelectAgent" data-v="${isTeam ? 'team-super' : 'personal-main'}">返回对话</button>
+          </div>
+          <div class="pa-kpi-row">
+            <div class="pa-kpi-card"><span>进行中</span><b>${recentTasks.filter((t) => t.st === 'run').length}</b></div>
+            <div class="pa-kpi-card"><span>待你确认</span><b>${recentTasks.filter((t) => t.st === 'wait').length}</b></div>
+            <div class="pa-kpi-card"><span>待验收</span><b>${recentTasks.filter((t) => t.st === 'rev').length}</b></div>
+            <div class="pa-kpi-card"><span>${isTeam ? '协作 Agent' : '个人记忆'}</span><b>${isTeam ? 4 : TW.paMemories.length}</b></div>
+          </div>
+          <div class="pa-view-list">
+            ${(DATA.tasks || []).slice(0, 6).map((t, idx) => `
+              <button type="button" class="pa-vrow" data-act="task" data-v="${esc(t.id)}">
+                <div class="pa-vrow-main">
+                  <b>${esc(t.title)}</b>
+                  <small>${esc(P(t.proj).label)} · ${esc(t.ts)}</small>
+                </div>
+                ${isTeam ? `<span class="pa-owner-pill">${esc(owners[idx % owners.length])}</span>` : ''}
+                ${chip(t.st)}
+              </button>`).join('')}
+          </div>
+        </div>
+      </div>`;
+    }
+
+    if (TW.paView === 'artifacts') {
+      const authors = ['团队助理', '产品原型工程师', '开发工程师', '测试工程师'];
+      return `<div class="pa-view-pane scroll">
+        <div class="pa-view-inner">
+          <div class="pa-view-hd">
+            <div>
+              <h2>${isTeam ? '团队产物空间' : '个人产物空间'}</h2>
+              <p>${isTeam ? '汇总 Super Agent 与各专家 Agent 产出的方案、原型、代码与验收报告' : '集中查阅个人助理沉淀的文档、方案与交付文件'}</p>
+            </div>
+            <button type="button" class="tw-pill-btn on" data-act="twPaSelectAgent" data-v="${isTeam ? 'team-super' : 'personal-main'}">返回对话</button>
+          </div>
+          <div class="pa-art-grid">
+            ${recentArts.map(({ a, t }, idx) => `
+              <button type="button" class="pa-art-card" ${artifactTarget(a, 'twPaOpenArt', t.id + '|' + a.n)}>
+                <div class="pa-art-top">
+                  <span class="pa-art-ic">${ic(a.t === 'code' ? 'code' : 'doc', 15)}</span>
+                  ${isTeam ? `<span class="pa-owner-pill">${esc(authors[idx % authors.length])}</span>` : ''}
+                </div>
+                <b>${esc(a.n)}</b>
+                <small>${esc(t.title)}</small>
+              </button>`).join('')}
+          </div>
+        </div>
+      </div>`;
+    }
+
+    if (TW.paView === 'flow') {
+      return `<div class="pa-view-pane scroll">
+        <div class="pa-view-inner">
+          <div class="pa-view-hd">
+            <div>
+              <h2>Agent Flow · 团队协同编排</h2>
+              <p>Super Agent 接收需求并拆解子任务，按研发链路自动调度 Agent 团队接力执行</p>
+            </div>
+            <button type="button" class="tw-pill-btn on" data-act="twPaRunFlow">试运行协同流</button>
+          </div>
+          <div class="pa-flow-board">
+            <div class="pa-flow-hub">
+              <div class="pa-flow-node is-super" data-act="twPaSelectAgent" data-v="team-super" role="button" tabindex="0">
+                <div class="pa-flow-node-hd">
+                  ${renderPaAvatar(agents.teamSuper, 30)}
+                  <div>
+                    <b>${esc(agents.teamSuper.name)}</b>
+                    <span class="pa-role-badge">Super Agent</span>
+                  </div>
+                  <span class="pa-flow-st on">统筹调度</span>
+                </div>
+                <p>理解业务目标 → 拆解阶段任务 → 维护团队共享记忆 → 汇总验收结果</p>
+              </div>
+            </div>
+            <div class="pa-flow-arrow" aria-hidden="true"><span>自动派单与上下文接力</span></div>
+            <div class="pa-flow-lanes">
+              ${agents.teamMembers.map((m, i) => `
+                <div class="pa-flow-node" data-act="twPaSelectAgent" data-v="${esc(m.id)}" role="button" tabindex="0">
+                  <div class="pa-flow-node-hd">
+                    ${renderPaAvatar(m, 28)}
+                    <div>
+                      <b>${esc(m.name)}</b>
+                      <small>Stage ${i + 1}</small>
+                    </div>
+                    <span class="pa-flow-st">待命</span>
+                  </div>
+                  <p>${esc(m.sub)}</p>
+                </div>`).join('')}
+            </div>
+          </div>
+        </div>
+      </div>`;
+    }
+
+    return '';
+  }
+
   window.pPersonalAgent = function pPersonalAgentPage() {
-    const botName = TW.paName || '个人助理';
+    const isTeam = TW.paScope === 'team';
+    const agents = getPaAgents();
+    const activeAgent = getActivePaAgent();
+    const botName = activeAgent.name;
     const imBound = (typeof localStorage !== 'undefined' && localStorage.getItem('codeagent.welink.botName')) || '';
     const recentTasks = (DATA.tasks || []).slice(0, 4);
     const recentArts = (DATA.tasks || [])
       .flatMap((t) => (t.arts || []).filter((a) => !/文件变更/.test(a.n)).map((a) => ({ a, t })))
-      .slice(0, 4);
-    const suggestions = [
-      '帮我梳理今天待确认的任务',
-      '查看 SpecX 交付的当前卡点',
-      '帮我记一条偏好：汇报尽量控制在 3 条要点内',
-    ];
+      .slice(0, 6);
+    const activeMsgs = (TW.paThreads && TW.paThreads[activeAgent.id]) || [];
+    const activeMems = isTeam ? TW.paTeamMemories : TW.paMemories;
+    const suggestions = activeAgent.suggestions || [];
 
     return `<div class="pa-shell">
-      <section class="pa-chat-col">
-        <header class="pa-top-bar">
-          <div style="flex:1"></div>
-          <div class="pa-pill-head">
-            ${paBotAvatar(30)}
-            <div class="pa-pill-meta">
-              <div class="pa-pill-name">
-                <b>${esc(botName)}</b>
+      <aside class="pa-subrail" aria-label="助理导航">
+        <div class="pa-scope-seg" role="tablist" aria-label="助理模式切换">
+          <button type="button" role="tab" aria-selected="${!isTeam}" class="pa-scope-btn ${!isTeam ? 'on' : ''}" data-act="twPaScope" data-v="personal">个人</button>
+          <button type="button" role="tab" aria-selected="${isTeam}" class="pa-scope-btn ${isTeam ? 'on' : ''}" data-act="twPaScope" data-v="team">团队</button>
+        </div>
+
+        <nav class="pa-sub-nav" aria-label="快捷入口">
+          <button type="button" class="pa-sub-link ${TW.paView === 'tasks' ? 'on' : ''}" data-act="twPaView" data-v="tasks">${ic('nav-tasks', 14)}<span>任务总览</span></button>
+          <button type="button" class="pa-sub-link ${TW.paView === 'artifacts' ? 'on' : ''}" data-act="twPaView" data-v="artifacts">${ic('doc', 14)}<span>产物空间</span></button>
+          ${isTeam ? `<button type="button" class="pa-sub-link ${TW.paView === 'flow' ? 'on' : ''}" data-act="twPaView" data-v="flow">${ic('workflow', 14)}<span>Agent Flow</span></button>` : ''}
+        </nav>
+
+        <div class="pa-sub-scroll scroll">
+          <div class="pa-sub-sec">
+            <button type="button" class="pa-sub-sec-hd" data-act="twPaToggleGroup" data-v="pinned" aria-expanded="${TW.paPinnedOpen}">
+              <span>置顶</span>
+              <span class="pa-sub-chev ${TW.paPinnedOpen ? 'open' : ''}">${ic('chevd', 11)}</span>
+            </button>
+            ${TW.paPinnedOpen ? (() => {
+              const pinned = isTeam ? agents.teamSuper : agents.personal[0];
+              const isSel = TW.paView === 'chat' && activeAgent.id === pinned.id;
+              return `<button type="button" class="pa-agent-row ${isSel ? 'on' : ''}" data-act="twPaSelectAgent" data-v="${esc(pinned.id)}">
+                <span class="pa-agent-av">${renderPaAvatar(pinned, 30)}</span>
+                <span class="pa-agent-info">
+                  <span class="pa-agent-top">
+                    <b>${esc(pinned.name)}</b>
+                    <span class="pa-role-badge">${esc(pinned.roleBadge)}</span>
+                    <time>${esc(pinned.ts)}</time>
+                  </span>
+                  <span class="pa-agent-prev">${esc(pinned.preview)}</span>
+                </span>
+              </button>`;
+            })() : ''}
+          </div>
+
+          ${isTeam ? `
+            <div class="pa-sub-sec">
+              <button type="button" class="pa-sub-sec-hd" data-act="twPaToggleGroup" data-v="team" aria-expanded="${TW.paTeamGroupOpen}">
+                <span>Agent 团队</span>
+                <span class="pa-sub-chev ${TW.paTeamGroupOpen ? 'open' : ''}">${ic('chevd', 11)}</span>
+              </button>
+              ${TW.paTeamGroupOpen ? `<div class="pa-agent-list">
+                ${agents.teamMembers.map((m) => {
+                  const isSel = TW.paView === 'chat' && activeAgent.id === m.id;
+                  return `<button type="button" class="pa-agent-row ${isSel ? 'on' : ''}" data-act="twPaSelectAgent" data-v="${esc(m.id)}">
+                    <span class="pa-agent-av">${renderPaAvatar(m, 30)}</span>
+                    <span class="pa-agent-info">
+                      <span class="pa-agent-top">
+                        <b>${esc(m.name)}</b>
+                        <time>${esc(m.ts)}</time>
+                      </span>
+                      <span class="pa-agent-prev">${esc(m.preview)}</span>
+                    </span>
+                  </button>`;
+                }).join('')}
+              </div>` : ''}
+            </div>
+          ` : `
+            <div class="pa-sub-sec">
+              <div class="pa-sub-sec-hd is-static"><span>专属能力</span></div>
+              <div class="pa-personal-hint">
+                <p>个人模式仅面向你本人服务，记忆与待办完全私密隔离。</p>
+                <button type="button" class="pa-switch-hint" data-act="twPaScope" data-v="team">切换到团队协同（Super Agent）→</button>
               </div>
-              <span class="pa-pill-sub">跟进你的所有任务与记忆</span>
+            </div>
+          `}
+        </div>
+      </aside>
+
+      <section class="pa-chat-col">
+        ${TW.paView !== 'chat' ? renderPaCenterWorkspace(isTeam, recentTasks, recentArts, agents) : `
+          <header class="pa-top-bar">
+            <div style="flex:1"></div>
+            <div class="pa-pill-head">
+              ${renderPaAvatar(activeAgent, 30)}
+              <div class="pa-pill-meta">
+                <div class="pa-pill-name">
+                  <b>${esc(botName)}</b>
+                  ${isTeam && activeAgent.id === 'team-super' ? '<span class="pa-pill-tag">Super Agent</span>' : !isTeam ? '<span class="pa-pill-tag">Personal Agent</span>' : ''}
+                </div>
+                <span class="pa-pill-sub">${esc(activeAgent.sub)}</span>
+              </div>
+            </div>
+            <div style="flex:1;display:flex;justify-content:flex-end;gap:6px">
+              ${activeAgent.id === 'personal-main' || activeAgent.id === 'team-super' ? `<button type="button" class="tw-icon-btn" data-act="twPaToggleRename" title="重命名助手">${twIc('edit', 14)}</button>` : ''}
+              <button type="button" class="tw-icon-btn ${TW.paSideOpen ? 'on' : ''}" data-act="twPaToggleSide" title="${TW.paSideOpen ? '收起工作台' : '展开工作台'}">${twIc('sideR', 15)}</button>
+            </div>
+          </header>
+
+          ${TW.paRenameOpen ? `<form class="pa-rename-bar" id="paRenameForm">
+            <span class="t-12 ter">给你的${isTeam ? '团队助理' : '个人助理'}起个名字：</span>
+            <input id="paRenameInput" value="${esc(botName)}" maxlength="20" placeholder="输入新名称…">
+            <button type="submit" class="tw-pill-btn on">保存</button>
+            <button type="button" class="tw-pill-btn" data-act="twPaToggleRename">取消</button>
+          </form>` : ''}
+
+          <div class="pa-stream scroll" id="paStream">
+            <div class="pa-stream-inner">
+              ${activeMsgs.map((m) => `
+                ${m.ts ? `<div class="pa-ts">${esc(m.ts)}</div>` : ''}
+                <div class="pa-msg ${m.role === 'user' ? 'me' : 'ai'}">
+                  <div class="pa-bubble">${esc(m.text)}</div>
+                </div>`).join('')}
+
+              <div class="pa-suggestions">
+                ${suggestions.map((s) => `<button type="button" class="pa-sug-btn" data-act="twPaQuick" data-v="${esc(s)}"><span>${esc(s)}</span><i aria-hidden="true">→</i></button>`).join('')}
+              </div>
             </div>
           </div>
-          <div style="flex:1;display:flex;justify-content:flex-end;gap:6px">
-            <button type="button" class="tw-icon-btn" data-act="twPaToggleRename" title="重命名助手">${twIc('edit', 14)}</button>
-            <button type="button" class="tw-icon-btn ${TW.paSideOpen ? 'on' : ''}" data-act="twPaToggleSide" title="${TW.paSideOpen ? '收起工作台' : '展开工作台'}">${twIc('sideR', 15)}</button>
+
+          <div class="pa-composer-wrap">
+            <form class="pa-composer" id="paChatForm">
+              <button type="button" class="tw-icon-btn" data-act="toast" data-v="可附加文件或直接引用任意任务" title="添加附件">${ic('plus', 15)}</button>
+              <input id="paChatInput" autocomplete="off" placeholder="${isTeam ? (activeAgent.id === 'team-super' ? '给团队助理派发需求，或 @成员 协同推进…' : `直接跟${botName}交代任务…`) : '想做什么事，直接跟我说…'}">
+              <button type="submit" class="pa-send-btn" aria-label="发送">${ic('send', 14)}</button>
+            </form>
           </div>
-        </header>
-
-        ${TW.paRenameOpen ? `<form class="pa-rename-bar" id="paRenameForm">
-          <span class="t-12 ter">给你的 Personal Agent 起个名字：</span>
-          <input id="paRenameInput" value="${esc(botName)}" maxlength="20" placeholder="输入新名称…">
-          <button type="submit" class="tw-pill-btn on">保存</button>
-          <button type="button" class="tw-pill-btn" data-act="twPaToggleRename">取消</button>
-        </form>` : ''}
-
-        <div class="pa-stream scroll" id="paStream">
-          <div class="pa-stream-inner">
-            ${TW.paMsgs.map((m) => `
-              ${m.ts ? `<div class="pa-ts">${esc(m.ts)}</div>` : ''}
-              <div class="pa-msg ${m.role === 'user' ? 'me' : 'ai'}">
-                <div class="pa-bubble">${esc(m.text)}</div>
-              </div>`).join('')}
-
-            <div class="pa-suggestions">
-              ${suggestions.map((s) => `<button type="button" class="pa-sug-btn" data-act="twPaQuick" data-v="${esc(s)}"><span>${esc(s)}</span><i aria-hidden="true">→</i></button>`).join('')}
-            </div>
-          </div>
-        </div>
-
-        <div class="pa-composer-wrap">
-          <form class="pa-composer" id="paChatForm">
-            <button type="button" class="tw-icon-btn" data-act="toast" data-v="可附加文件或直接引用任意任务" title="添加附件">${ic('plus', 15)}</button>
-            <input id="paChatInput" autocomplete="off" placeholder="想做什么事，直接跟我说…">
-            <button type="submit" class="pa-send-btn" aria-label="发送">${ic('send', 14)}</button>
-          </form>
-        </div>
+        `}
       </section>
 
       ${TW.paSideOpen ? `<aside class="pa-side-col">
         <div class="pa-side-head">
           <button type="button" class="pa-side-tab ${TW.paSideTab === 'desk' ? 'on' : ''}" data-act="twPaSideTab" data-v="desk">${ic('list', 13)}<span>${esc(botName)}的工作台</span></button>
-          <button type="button" class="pa-side-tab ${TW.paSideTab === 'memory' ? 'on' : ''}" data-act="twPaSideTab" data-v="memory">${ic('spark', 13)}<span>记忆 (${TW.paMemories.length})</span></button>
+          <button type="button" class="pa-side-tab ${TW.paSideTab === 'memory' ? 'on' : ''}" data-act="twPaSideTab" data-v="memory">${ic('spark', 13)}<span>${isTeam ? '团队记忆' : '记忆'} (${activeMems.length})</span></button>
           <div style="flex:1"></div>
           <button type="button" class="tw-icon-btn" data-act="twPaToggleSide" title="收起右侧面板">${twIc('sideR', 14)}</button>
         </div>
@@ -2208,15 +2521,15 @@
               <div class="pa-lanyard" aria-hidden="true"></div>
               <div class="pa-id-card">
                 <div class="pa-id-top">
-                  <div class="pa-id-avatar-box">${paBotAvatar(46)}</div>
+                  <div class="pa-id-avatar-box">${renderPaAvatar(activeAgent, 46)}</div>
                   <div class="pa-id-info">
                     <span class="pa-id-brand">CODEAGENT</span>
                     <div class="pa-id-name"><b>${esc(botName)}</b><i class="pa-id-ver" title="已激活">✓</i></div>
-                    <span class="pa-id-no">No.001 · Personal Agent</span>
+                    <span class="pa-id-no">${esc(activeAgent.no)}</span>
                   </div>
                 </div>
                 <button type="button" class="pa-id-bind" data-act="page" data-v="im">
-                  <span>${ic('link', 12)} ${imBound ? `已绑定 IM · ${esc(imBound)}` : '绑定 IM，让你更方便地找到我'}</span>
+                  <span>${ic('link', 12)} ${imBound ? `已绑定 IM · ${esc(imBound)}` : (isTeam ? '绑定团队群聊，在群里 @团队助理' : '绑定 IM，让你更方便地找到我')}</span>
                   <span>›</span>
                 </button>
               </div>
@@ -2242,10 +2555,10 @@
             <div class="pa-sec">
               <div class="pa-sec-head">
                 <b>工作产物</b>
-                <span class="t-11 ter">${recentArts.length} 份</span>
+                <span class="t-11 ter">${Math.min(recentArts.length, 4)} 份</span>
               </div>
               <div class="pa-list">
-                ${recentArts.map(({ a, t }) => `
+                ${recentArts.slice(0, 4).map(({ a, t }) => `
                   <button type="button" class="pa-item" ${artifactTarget(a,'twPaOpenArt',t.id+'|'+a.n)}>
                     ${ic(a.t === 'code' ? 'code' : 'doc', 14)}
                     <span class="pa-item-main">
@@ -2258,11 +2571,11 @@
           ` : `
             <div class="pa-sec pa-memory">
               <div class="pa-sec-head">
-                <b>长期记忆</b>
-                <span class="t-11 ter">跨会话自动生效</span>
+                <b>${isTeam ? '团队共享记忆' : '个人长期记忆'}</b>
+                <span class="t-11 ter">${isTeam ? '全员与 Agent 团队共享' : '跨会话自动生效'}</span>
               </div>
               <div class="pa-list">
-                ${TW.paMemories.map((m) => `
+                ${activeMems.map((m) => `
                   <div class="pa-mem-card">
                     <div class="pa-mem-top">
                       <span class="pa-mem-tag">${esc(m.tag)}</span>
@@ -2484,6 +2797,42 @@
         S.taskId = v;
         S.page = 'task';
         break;
+      case 'twPaScope':
+        TW.paScope = v === 'personal' ? 'personal' : 'team';
+        TW.paView = 'chat';
+        TW.paActiveAgent = TW.paScope === 'team' ? 'team-super' : 'personal-main';
+        TW.paRenameOpen = false;
+        break;
+      case 'twPaView':
+        TW.paView = v || 'chat';
+        TW.paRenameOpen = false;
+        break;
+      case 'twPaSelectAgent':
+        TW.paActiveAgent = v || (TW.paScope === 'team' ? 'team-super' : 'personal-main');
+        TW.paView = 'chat';
+        TW.paRenameOpen = false;
+        break;
+      case 'twPaToggleGroup':
+        if (v === 'pinned') TW.paPinnedOpen = !TW.paPinnedOpen;
+        else if (v === 'team') TW.paTeamGroupOpen = !TW.paTeamGroupOpen;
+        break;
+      case 'twPaRunFlow': {
+        TW.paScope = 'team';
+        TW.paView = 'chat';
+        TW.paActiveAgent = 'team-super';
+        TW.paThreads['team-super'].push(
+          { role: 'user', ts: '刚刚', text: '启动 Agent Flow：把「个人/团队助理升级」按原型 → 开发 → 测试协同推进' },
+          { role: 'ai', ts: '', text: '已启动团队协同流（Super Agent → Agent Team）：\n1) 已派单给「产品原型工程师」输出三栏信息架构与切换交互稿；\n2) 原型就绪后自动流转给「开发工程师」落地组件与主题适配；\n3) 最后由「测试工程师」执行多主题回归验收。点击左侧对应成员可实时查看接力记录。' }
+        );
+        TW.paThreads['team-proto'].push({ role: 'ai', ts: '刚刚', text: '【来自团队助理派单】已收到「个人/团队助理升级」原型任务，正在梳理「个人 Personal Agent / 团队 Super Agent & Agent Team」双模式交互稿。' });
+        TW.paThreads['team-dev'].push({ role: 'ai', ts: '刚刚', text: '【协同排队中】已订阅产品原型工程师的交付事件，原型确认后即刻接入 `assets/task-workspace.js` 开发。' });
+        TW.paThreads['team-qa'].push({ role: 'ai', ts: '刚刚', text: '【协同排队中】已预生成 8 条回归用例，覆盖个人/团队切换、Super Agent 派单与浅/深色主题视觉核查。' });
+        render();
+        const st = document.getElementById('paStream');
+        if (st) st.scrollTop = st.scrollHeight;
+        toast('已触发 Agent Flow 协同流转');
+        return;
+      }
       case 'twPaToggleSide':
         TW.paSideOpen = !TW.paSideOpen;
         break;
@@ -2494,7 +2843,8 @@
         TW.paRenameOpen = !TW.paRenameOpen;
         break;
       case 'twPaDelMem':
-        TW.paMemories = TW.paMemories.filter((m) => m.id !== v);
+        if (TW.paScope === 'team') TW.paTeamMemories = TW.paTeamMemories.filter((m) => m.id !== v);
+        else TW.paMemories = TW.paMemories.filter((m) => m.id !== v);
         toast('已移除该条记忆');
         break;
       case 'twWsOpenObs':
@@ -2544,25 +2894,40 @@
         const inp = document.getElementById('paChatInput');
         const q = act === 'twPaQuick' ? String(v || '').trim() : (inp ? inp.value.trim() : '');
         if (!q) return;
-        TW.paMsgs.push({ role: 'user', ts: '', text: q });
+        const activeAgent = getActivePaAgent();
+        const isTeam = TW.paScope === 'team';
+        TW.paThreads[activeAgent.id] ||= [];
+        TW.paThreads[activeAgent.id].push({ role: 'user', ts: '', text: q });
         let reply = '';
         if (/待确认|任务/.test(q)) {
           const waits = (DATA.tasks || []).filter((x) => x.st === 'wait');
           reply = waits.length
-            ? `目前共有 ${waits.length} 条任务在等你拍板：${waits.map((x, i) => `${i + 1}) 「${x.title}」`).join('；')}。你可以直接点击右侧「最近任务」跳转确认，或者告诉我你的倾向，我帮你推进。`
+            ? `目前共有 ${waits.length} 条任务在等你拍板：${waits.map((x, i) => `${i + 1}) 「${x.title}」`).join('；')}。你可以直接点击右侧「最近任务」跳转确认，或者告诉我你的倾向，我${isTeam ? '协调对应 Agent ' : ''}帮你推进。`
             : '当前没有阻塞待确认的任务，所有工作空间运行正常。';
         } else if (/SpecX|卡点/.test(q)) {
           reply = '「SpecX: 从讨论到可确认的研发输入 · SpecX 交付」目前完成了 Stage 1 的 1.1 读取讨论和 1.2 生成 Spec 草稿，停在 1.3 等待 Owner 确认范围与灰度比例。确认后会自动流转到 Stage 2 开发与验证。';
-        } else if (/记住|偏好|记忆/.test(q)) {
-          const memText = q.replace(/^.*?(记住|偏好|记忆)[：:]?\s*/, '').trim() || q;
-          TW.paMemories.unshift({ id: `m-${Date.now()}`, tag: '偏好', text: memText });
+        } else if (/记住|偏好|记忆|团队规范/.test(q)) {
+          const memText = q.replace(/^.*?(记住|偏好|记忆|团队规范)[：:]?\s*/, '').trim() || q;
+          const memList = isTeam ? TW.paTeamMemories : TW.paMemories;
+          memList.unshift({ id: `m-${Date.now()}`, tag: isTeam ? '团队规范' : '偏好', text: memText });
           TW.paSideOpen = true;
           TW.paSideTab = 'memory';
-          reply = `好嘞，已经记入长期记忆：「${memText}」。后续在所有工作空间与会话中都会自动按这条偏好执行。`;
+          reply = `好嘞，已经记入${isTeam ? '团队共享记忆' : '个人长期记忆'}：「${memText}」。后续在所有${isTeam ? '团队协作与 Agent 派单' : '个人工作空间与会话'}中都会自动生效。`;
+        } else if (isTeam && activeAgent.id === 'team-super' && /拆|派|协同|原型|开发|测试/.test(q)) {
+          reply = `收到「${q}」。作为 Super Agent，我已拆解为 3 个协同子任务并派发给 Agent 团队：\n1) 产品原型工程师：梳理交互方案与信息架构；\n2) 开发工程师：按方案落地代码与单测；\n3) 测试工程师：准备回归用例并跟进验收。\n你可以随时点击左侧 Agent 成员查看各自进度。`;
+          TW.paThreads['team-proto'].push({ role: 'ai', ts: '刚刚', text: `【团队助理派单】已承接「${q}」的原型拆解部分，正在整理核心页面交互稿。` });
+          TW.paThreads['team-dev'].push({ role: 'ai', ts: '刚刚', text: `【团队助理派单】已收到「${q}」开发上下文，待原型确认后即刻提交 PR。` });
+          TW.paThreads['team-qa'].push({ role: 'ai', ts: '刚刚', text: `【团队助理派单】已同步「${q}」验收标准，正在编写边界测试用例。` });
+        } else if (activeAgent.id === 'team-proto') {
+          reply = `收到「${q}」。我已从信息架构与交互路径两个维度整理出草稿方案，并同步挂载到「产物空间」。确认方向后我可以直接流转给开发工程师。`;
+        } else if (activeAgent.id === 'team-dev') {
+          reply = `收到「${q}」。我已在对应代码仓库完成影响面扫描，准备按模块拆分提交并附带单测回归，完成后会自动通知测试工程师验收。`;
+        } else if (activeAgent.id === 'team-qa') {
+          reply = `收到「${q}」。我已补充核心功能、异常边界与多主题视觉回归用例，稍后会把验收证据报告同步到团队助理工作台。`;
         } else {
           reply = `收到「${q}」。我已为你整理好执行思路，如果需要我可以立刻在对应工作空间开启独立任务执行，并把进度同步到右侧工作台和 IM 助手。`;
         }
-        TW.paMsgs.push({ role: 'ai', ts: '', text: reply });
+        TW.paThreads[activeAgent.id].push({ role: 'ai', ts: '', text: reply });
         render();
         const st = document.getElementById('paStream');
         if (st) st.scrollTop = st.scrollHeight;
@@ -2960,11 +3325,16 @@
       e.preventDefault();
       const inp = document.getElementById('paRenameInput');
       if (inp && inp.value.trim()) {
-        TW.paName = inp.value.trim();
-        try { localStorage.setItem('codeagent.pa.name', TW.paName); } catch {}
+        if (TW.paScope === 'team') {
+          TW.paTeamName = inp.value.trim();
+          toast(`已将团队助理重命名为「${TW.paTeamName}」`);
+        } else {
+          TW.paName = inp.value.trim();
+          try { localStorage.setItem('codeagent.pa.name', TW.paName); } catch {}
+          toast(`已将个人助理重命名为「${TW.paName}」`);
+        }
         TW.paRenameOpen = false;
         render();
-        toast(`已将 Personal Agent 重命名为「${TW.paName}」`);
       }
     }
   });
