@@ -811,6 +811,42 @@
             <button type="button" data-act="toast" data-v="已重新生成产物汇总" title="重试">${twIc('refresh', 13)}</button>
             <span>2026-10-27 21:10:00</span>
           </div>
+          ${(typeof isPostTaskRecEnabled !== 'function' || isPostTaskRecEnabled()) && (t.st === 'done' || t.st === 'verify' || (Array.isArray(t.nextRecs) && t.nextRecs.length)) ? (() => {
+            const allRecs = (Array.isArray(t.nextRecs) && t.nextRecs.length) ? t.nextRecs : [
+              { kind: 'skill', skill: '编写计划', label: `使用 /编写计划 技能，拆解「${t.title.slice(0, 14)}」后续迭代`, prompt: `使用 /编写计划 技能，基于「${t.title}」的交付结果拆解下一步迭代计划` },
+              { kind: 'expert', expert: '编码规范与静态告警修复专家', label: '@编码规范与静态告警修复专家 复核本次代码变更', prompt: `@编码规范与静态告警修复专家 复核「${t.title}」涉及的全部代码变更与边界条件` },
+              { kind: 'prompt', label: '生成本次任务的变更说明与验收清单', prompt: `请基于「${t.title}」的改动输出一份简洁的发布变更说明与回归验收清单` },
+              { kind: 'skill', skill: '代码库结构分析', label: `使用 /代码库结构分析 技能，检查「${t.title.slice(0, 12)}」上下游依赖`, prompt: `使用 /代码库结构分析 技能，分析「${t.title}」改动对上下游模块的影响面` },
+              { kind: 'expert', expert: '前端性能优化专家', label: '@前端性能优化专家 评估本次改动的渲染与内存开销', prompt: `@前端性能优化专家 评估「${t.title}」本次代码变更的性能表现并提出优化建议` },
+              { kind: 'prompt', label: '把本次交付要点整理成一页周报摘要', prompt: `请将「${t.title}」的核心产出、关键指标与下一步计划整理成 3 条要点周报摘要` },
+            ];
+            const page = (TW.nextRecPage && TW.nextRecPage[t.id]) || 0;
+            const totalPages = Math.max(1, Math.ceil(allRecs.length / 3));
+            const start = (page % totalPages) * 3;
+            const recs = allRecs.slice(start, start + 3);
+            return `<div class="tw-next-recs" role="region" aria-label="下一步智能推荐">
+              ${recs.map((rec, ri) => {
+                const absIdx = start + ri;
+                let htmlLabel = esc(rec.label);
+                if (rec.kind === 'skill' && rec.skill) {
+                  const tok = `<span class="tw-rec-inline-tok">${ic('skill', 12)}<b>${esc(rec.skill)}</b></span>`;
+                  htmlLabel = htmlLabel.includes('/' + esc(rec.skill))
+                    ? htmlLabel.replace('/' + esc(rec.skill), tok)
+                    : `使用 ${tok} 技能，${htmlLabel}`;
+                } else if (rec.kind === 'expert' && rec.expert) {
+                  const avSrc = window.codeagentBridge?.expertAvatar ? window.codeagentBridge.expertAvatar(rec.expert) : '';
+                  const tok = `<span class="tw-rec-inline-tok is-exp">${avSrc ? `<img src="${avSrc}" width="16" height="16" alt="">` : ''}<b>${esc(rec.expert)}</b></span>`;
+                  htmlLabel = htmlLabel.includes('@' + esc(rec.expert))
+                    ? htmlLabel.replace('@' + esc(rec.expert), `请 ${tok}`)
+                    : `请 ${tok} ${htmlLabel}`;
+                }
+                return `<button type="button" class="tw-next-rec-pill" data-act="twLaunchRec" data-v="${esc(t.id + '|' + absIdx)}">
+                  <span class="tw-next-rec-txt">${htmlLabel}</span><i class="tw-next-rec-arr" aria-hidden="true">↗</i>
+                </button>`;
+              }).join('')}
+              ${totalPages > 1 ? `<button type="button" class="tw-next-rec-shuffle" data-act="twNextRecShuffle" data-v="${esc(t.id)}">${twIc('refresh', 12)}<span>换一换</span></button>` : ''}
+            </div>`;
+          })() : ''}
         </div>`;
       })() : ''}`;
   }
@@ -3367,6 +3403,42 @@
         TW.addMenuOpen = false;
         restoreRailIfSaved();
         break;
+      case 'twNextRecShuffle': {
+        const tid = String(v || t?.id || '');
+        TW.nextRecPage ||= {};
+        TW.nextRecPage[tid] = ((TW.nextRecPage[tid] || 0) + 1);
+        break;
+      }
+      case 'twLaunchRec': {
+        const [tid, idxStr] = String(v || '').split('|');
+        const srcTask = T(tid) || t;
+        const idx = Number(idxStr) || 0;
+        const recs = (Array.isArray(srcTask?.nextRecs) && srcTask.nextRecs.length) ? srcTask.nextRecs : [
+          { kind: 'skill', skill: '编写计划', label: `使用 /编写计划 技能，拆解「${(srcTask?.title || '').slice(0, 14)}」后续迭代`, prompt: `使用 /编写计划 技能，基于「${srcTask?.title || ''}」的交付结果拆解下一步迭代计划` },
+          { kind: 'expert', expert: '编码规范与静态告警修复专家', label: '@编码规范与静态告警修复专家 复核本次代码变更', prompt: `@编码规范与静态告警修复专家 复核「${srcTask?.title || ''}」涉及的全部代码变更与边界条件` },
+          { kind: 'prompt', label: '生成本次任务的变更说明与验收清单', prompt: `请基于「${srcTask?.title || ''}」的改动输出一份简洁的发布变更说明与回归验收清单` },
+          { kind: 'skill', skill: '代码库结构分析', label: `使用 /代码库结构分析 技能，检查「${(srcTask?.title || '').slice(0, 12)}」上下游依赖`, prompt: `使用 /代码库结构分析 技能，分析「${srcTask?.title || ''}」改动对上下游模块的影响面` },
+          { kind: 'expert', expert: '前端性能优化专家', label: '@前端性能优化专家 评估本次改动的渲染与内存开销', prompt: `@前端性能优化专家 评估「${srcTask?.title || ''}」本次代码变更的性能表现并提出优化建议` },
+          { kind: 'prompt', label: '把本次交付要点整理成一页周报摘要', prompt: `请将「${srcTask?.title || ''}」的核心产出、关键指标与下一步计划整理成 3 条要点周报摘要` },
+        ];
+        const rec = recs[idx] || recs[0];
+        if (rec && window.codeagentBridge?.action) {
+          const ws = P(srcTask?.proj || 'codeagent-desktop');
+          window.codeagentBridge.action('launchCreate', JSON.stringify({
+            prompt: rec.prompt || rec.label,
+            workspaceId: ws.n,
+            workspace: ws.label,
+            source: 'local',
+            type: 'code',
+            target: '本地',
+            skills: rec.skill ? [rec.skill] : [],
+            expertName: rec.expert || '',
+            stack: 'GLM-5 · Agent',
+          }));
+          toast(`已注入提示词并开启新会话`);
+        }
+        return;
+      }
       case 'twRetryTask':
         t.st = 'run';
         TW.demoAdvanced[t.id] = false;

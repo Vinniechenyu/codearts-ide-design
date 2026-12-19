@@ -2599,7 +2599,7 @@ html:is([data-codearts-theme="light"],[data-prism-mode="light"]) .lc-tab.on{
 <link rel="stylesheet" href="assets/dumate-skin.css?v=1">
 <link rel="stylesheet" href="assets/knowledge-center.css?v=2">
 <link rel="stylesheet" href="assets/obsidian-prism.css?v=38">
-<link rel="stylesheet" href="assets/task-workspace.css?v=87">
+<link rel="stylesheet" href="assets/task-workspace.css?v=103">
 <link rel="stylesheet" href="assets/editorial-art/series.css?v=3">
 <link rel="stylesheet" href="assets/global-components.css?v=24">
 <link rel="stylesheet" href="assets/personal-workbenches.css?v=4">
@@ -2609,7 +2609,7 @@ html:is([data-codearts-theme="light"],[data-prism-mode="light"]) .lc-tab.on{
 <script src="assets/personal-workbenches.js?v=4"></script>
 <script src="assets/build-info.js"></script>
 <script src="assets/remote-devices.js?v=2"></script>
-<script src="assets/desktop-settings.js?v=5"></script>
+<script src="assets/desktop-settings.js?v=6"></script>
 <link rel="stylesheet" href="assets/cover-art.css?v=4">
 <script src="assets/cover-art.js?v=2"></script>
 <script src="assets/workspace-appearance.js?v=3"></script>
@@ -2852,6 +2852,59 @@ const DD = {
 const DATA = {
   project: { name: 'codeagent-desktop', repo: 'gitcode.com/codeagent/desktop' },
   tasks: [
+    {
+      proj: 'codeagent-desktop', id: 'T-2110', creditsUsed: 64, kind: 'code', title: '智能推荐功能交互演示',
+      st: 'done', branch: 'feat/smart-recommend-demo', ts: '刚刚',
+      now: '已完成输入框主动推荐（提示词优化合一入口 + 顶边浮条）与任务完成后下一步智能推荐气泡交互演示。',
+      trigger: '你 · 交互演示', team: [['V','c2'],['码','c1']],
+      stages: [
+        ['done','梳理推荐触发时机','确认输入态自动匹配、魔法棒入口合一与任务完成后推荐气泡'],
+        ['done','落地组件与样式','完成顶边零抖动悬浮胶囊条、Tab 一键填充与新功能卡片'],
+        ['done','验证端到端交互','确认点击任务完成后推荐气泡可注入提示词并自动开启新会话']
+      ],
+      files: [['M','index.html',62,18],['M','assets/task-workspace.css',124,20],['M','assets/task-workspace.js',48,4]],
+      arts: [
+        { t:'doc', n:'smart-recommend-spec.md', m:['交互规范','V1'] },
+        { t:'code', n:'composer-recommend.diff', m:['+234 / -42','3 个文件'] }
+      ],
+      nextRecs: [
+        {
+          kind: 'skill',
+          skill: '编写计划',
+          label: '使用 /编写计划 技能，拆解智能推荐二期埋点与 AB 实验方案',
+          prompt: '使用 /编写计划 技能，为「智能推荐技能与专家」功能拆解二期数据埋点、采纳率指标与 AB 实验方案'
+        },
+        {
+          kind: 'expert',
+          expert: '前端性能优化专家',
+          label: '@前端性能优化专家 评估输入实时匹配与浮层渲染性能开销',
+          prompt: '@前端性能优化专家 评估新建任务页输入框实时匹配技能与专家的渲染性能开销，给出防抖与缓存优化建议'
+        },
+        {
+          kind: 'prompt',
+          label: '把本次智能推荐交互方案生成一页 16:9 评审汇报稿',
+          prompt: '使用 /PPTX处理 技能，把本次 CodeAgent Desktop「智能推荐技能与专家」交互设计方案整理成一页 16:9 评审汇报稿'
+        },
+        {
+          kind: 'skill',
+          skill: '代码库结构分析',
+          label: '使用 /代码库结构分析 技能，梳理扩展中心与输入框的技能数据链路',
+          prompt: '使用 /代码库结构分析 技能，梳理 CodeAgent Desktop 扩展中心技能/专家注册表与输入框推荐匹配的数据流向'
+        },
+        {
+          kind: 'expert',
+          expert: '编码规范与静态告警修复专家',
+          label: '@编码规范与静态告警修复专家 检查本次新增交互的无障碍与键盘焦点规范',
+          prompt: '@编码规范与静态告警修复专家 审查本次智能推荐浮层与气泡的 ARIA 语义、键盘 Tab/方向键导航与焦点回收实现'
+        },
+        {
+          kind: 'prompt',
+          label: '补充一份智能推荐功能的边界测试用例清单',
+          prompt: '为「输入框智能推荐 + 任务完成后推荐气泡」编写一份覆盖空输入、防重复注入、键盘切换与新会话创建的测试用例清单'
+        }
+      ],
+      ev: []
+    },
     {
       proj: 'codeagent-desktop', id: 'T-2109', creditsUsed: 186, kind: 'code', title: 'SpecX: 从讨论到可确认的研发输入 · SpecX 交付',
       st: 'wait', branch: 'feat/specx-delivery', ts: '刚刚',
@@ -3261,7 +3314,19 @@ const DATA = {
 };
 
 // 任务的对话流执行过程：叙述 + 可折叠工具组 + 子 Agent 行
-const FLOW = {"T-2044": {"pre": [["say", "先把 62 分钟录音按议题切开，再抽结论和待办 —— 按时间切会把一个议题劈成两半。"], ["tools", "执行工具 3 次", [["读取文件", "会议录音-0915.m4a"], ["语音转写", "62 分钟 → 11,482 字"], ["已思考", "按议题切分比按时间切分更容易对齐结论"]]], ["say", "转写完成，按议题切成 5 段。接下来逐段抽结论，每条都要能回指到原话位置。"], ["sub", "研究核验搭档", "核验结论出处", "done", "59s", "c2"], ["tools", "执行工具 2 次", [["抽取结论", "7 条 · 均已回指时间点"], ["抽取待办", "9 条"]]], ["say", "7 条结论都能回指到录音时间点。待办 9 条里，7 条在录音中点了名，2 条没有。"], ["think", "这两条只说了「这个我们回头看一下」。我可以猜，但猜错会让待办空转一周 —— 这个判断该问人。"]], "post": [["say", "已按「按发言人归属」落责任人，开始成稿。"], ["tools", "执行工具 2 次", [["写入文件", "评审会纪要 v2.md"], ["写入文件", "待办清单.csv"]]], ["sub", "评审搭档", "通读全文并与录音比对", "done", "34s", "c1"]]}, "T-2038": {"pre": [["say", "先复现一下，确认是不是每次都白屏。"], ["tools", "执行工具 4 次", [["启动开发服务器", "pnpm dev · localhost:5173"], ["内置浏览器", "打开 /board"], ["刷新", "10 次"], ["已思考", "10 次里 4 次白屏，是竞态不是必现"]]], ["say", "复现 4/10 次，说明是首帧竞态。看数据是怎么进来的。"], ["tools", "执行工具 3 次", [["读取文件", "src/board/useTaskFeed.ts"], ["全局搜索", "useTaskFeed"], ["已思考", "首帧 tasks 是 undefined，渲染层没兜住"]]], ["say", "定位到了：首帧 tasks 为 undefined，列表直接 map 就炸了。加首帧空态和骨架占位。"], ["tools", "执行工具 2 次", [["编辑文件", "useTaskFeed.ts · +21 −4"], ["新建文件", "BoardSkeleton.tsx · +13"]]], ["sub", "测试与验证搭档", "构建校验与单元测试", "run", "运行中", "c3"]], "post": []}, "T-2036": {"pre": [["say", "先看仓库里有没有现成的图布局依赖，能不新增就不新增。"], ["tools", "执行工具 3 次", [["读取文件", "package.json"], ["读取文件", "CLAUDE.md"], ["已思考", "d3-hierarchy 已在依赖内，直接用"]]], ["say", "冲突风险不能只看文件是否重叠 —— 两条线都改同一个文件，但一个改 2 行一个改 200 行，风险完全不同。按改动密度加权。"], ["tools", "执行工具 4 次", [["新建文件", "src/board/conflict.ts · +58"], ["新建文件", "src/board/LaneGraph.tsx · +162"], ["编辑文件", "BoardHeader.tsx · +14 −9"], ["编辑文件", "styles/board.css · +8"]]], ["sub", "测试与验证搭档", "单元测试与浏览器取证", "done", "2m 14s", "c3"], ["say", "单测 11 例全过，1440 / 1280 / 768 三档断点截图已归档。GitCode 流水线 #2418 还在排队，回传前不会放开「接受」。"]], "post": []}};
+const FLOW = {
+  'T-2110': {
+    pre: [
+      ['think', '需要完整串联「输入态主动推荐」与「任务完成后下一步推荐」两段体验，确保点击完成后推荐气泡能直接注入提示词并开启新会话。'],
+      ['say', '已为你完成「智能推荐功能交互演示」的端到端交互串联：输入框内支持输入语义自动浮现技能/专家胶囊（并与魔法棒提示词优化入口合一），任务执行完成后会在底部主动给出下一步推荐。'],
+      ['tools', '执行工具 3 次', [
+        ['读取文件', 'index.html · 核对输入框工具栏与任务创建逻辑'],
+        ['编辑文件', 'assets/task-workspace.js · 新增任务完成后智能推荐气泡与自动建新会话动作'],
+        ['编辑文件', 'assets/task-workspace.css · 对齐极简圆角气泡与右上斜箭头视觉'],
+      ]],
+      ['say', '你可以直接点击下方任意一条推荐气泡（涵盖推荐 Skill、推荐专家与下一步指令），系统会自动注入对应提示词与能力配置，并在当前工作空间开启一个新的独立会话。'],
+    ]
+  },"T-2044": {"pre": [["say", "先把 62 分钟录音按议题切开，再抽结论和待办 —— 按时间切会把一个议题劈成两半。"], ["tools", "执行工具 3 次", [["读取文件", "会议录音-0915.m4a"], ["语音转写", "62 分钟 → 11,482 字"], ["已思考", "按议题切分比按时间切分更容易对齐结论"]]], ["say", "转写完成，按议题切成 5 段。接下来逐段抽结论，每条都要能回指到原话位置。"], ["sub", "研究核验搭档", "核验结论出处", "done", "59s", "c2"], ["tools", "执行工具 2 次", [["抽取结论", "7 条 · 均已回指时间点"], ["抽取待办", "9 条"]]], ["say", "7 条结论都能回指到录音时间点。待办 9 条里，7 条在录音中点了名，2 条没有。"], ["think", "这两条只说了「这个我们回头看一下」。我可以猜，但猜错会让待办空转一周 —— 这个判断该问人。"]], "post": [["say", "已按「按发言人归属」落责任人，开始成稿。"], ["tools", "执行工具 2 次", [["写入文件", "评审会纪要 v2.md"], ["写入文件", "待办清单.csv"]]], ["sub", "评审搭档", "通读全文并与录音比对", "done", "34s", "c1"]]}, "T-2038": {"pre": [["say", "先复现一下，确认是不是每次都白屏。"], ["tools", "执行工具 4 次", [["启动开发服务器", "pnpm dev · localhost:5173"], ["内置浏览器", "打开 /board"], ["刷新", "10 次"], ["已思考", "10 次里 4 次白屏，是竞态不是必现"]]], ["say", "复现 4/10 次，说明是首帧竞态。看数据是怎么进来的。"], ["tools", "执行工具 3 次", [["读取文件", "src/board/useTaskFeed.ts"], ["全局搜索", "useTaskFeed"], ["已思考", "首帧 tasks 是 undefined，渲染层没兜住"]]], ["say", "定位到了：首帧 tasks 为 undefined，列表直接 map 就炸了。加首帧空态和骨架占位。"], ["tools", "执行工具 2 次", [["编辑文件", "useTaskFeed.ts · +21 −4"], ["新建文件", "BoardSkeleton.tsx · +13"]]], ["sub", "测试与验证搭档", "构建校验与单元测试", "run", "运行中", "c3"]], "post": []}, "T-2036": {"pre": [["say", "先看仓库里有没有现成的图布局依赖，能不新增就不新增。"], ["tools", "执行工具 3 次", [["读取文件", "package.json"], ["读取文件", "CLAUDE.md"], ["已思考", "d3-hierarchy 已在依赖内，直接用"]]], ["say", "冲突风险不能只看文件是否重叠 —— 两条线都改同一个文件，但一个改 2 行一个改 200 行，风险完全不同。按改动密度加权。"], ["tools", "执行工具 4 次", [["新建文件", "src/board/conflict.ts · +58"], ["新建文件", "src/board/LaneGraph.tsx · +162"], ["编辑文件", "BoardHeader.tsx · +14 −9"], ["编辑文件", "styles/board.css · +8"]]], ["sub", "测试与验证搭档", "单元测试与浏览器取证", "done", "2m 14s", "c3"], ["say", "单测 11 例全过，1440 / 1280 / 768 三档断点截图已归档。GitCode 流水线 #2418 还在排队，回传前不会放开「接受」。"]], "post": []}};
 
 // 活跃日历数据：固定种子生成，工作日高于周末，含两段连续高活跃
 const HEAT = (() => {
@@ -6465,9 +6530,64 @@ function LaunchRuntimeControl({value,onSelect,menu,setMenu,popup,picker}) {
       ]})
   ]});
 }
-function fr({draft:t,placeholder:e,hint:a,project:n,projectStyle,workspaceMenu,tools:l,state:i,onState:u,onDraft:c,onSend:o,expert,onExpert}){
+function matchComposerRecommendations(text, catalog){
+  const q=(text||"").trim().toLowerCase();
+  const skills=Array.isArray(catalog?.skills)?catalog.skills:[];
+  const experts=Array.isArray(catalog?.experts)?catalog.experts:[];
+  const intentRules=[
+    {re:/ppt|幻灯片|演示|汇报|deck|slide/, kw:["ppt","幻灯片","演示","汇报"]},
+    {re:/性能|卡顿|白屏|首屏|渲染|vitals|慢/, kw:["性能","前端","渲染","分析"]},
+    {re:/后端|接口|api|数据库|spring|fastapi|服务|go|java/, kw:["后端","api","服务","编码"]},
+    {re:/规范|告警|静态|lint|安全|漏洞|审查|review|pr/, kw:["规范","静态","安全","审查","代码"]},
+    {re:/纪要|会议|录音|待办|总结/, kw:["纪要","会议","总结","待办"]},
+    {re:/海报|视觉|宣传|配图|banner/, kw:["海报","视觉","画布","设计"]},
+    {re:/工作台|仪表盘|看板|打卡|计划/, kw:["工作台","效率","看板"]},
+    {re:/文档|prd|报告|长文|续写|word|pdf|excel|表格/, kw:["文档","写作","处理","报告"]},
+    {re:/网页|前端|react|vue|组件|ui|原型|页面|html|css/, kw:["网页","前端","组件","原型","html"]},
+    {re:/代码|重构|bug|修复|测试|单测|构建|脚本|python/, kw:["编码","代码","构建","测试","重构"]}
+  ];
+  const boosted=[];
+  for(const r of intentRules){if(r.re.test(q))boosted.push(...r.kw)}
+  const tokens=q.split(/[\s,，。！？、;；:：/]+/).filter(w=>w.length>=2);
+  const scoreItem=(item,kind)=>{
+    const hay=(item.n+" "+(item.en||"")+" "+(item.cat||"")+" "+(item.tags||[]).join(" ")+" "+(item.d||"")).toLowerCase();
+    let score=0;
+    if(q.length>=2){
+      if(item.n.toLowerCase().includes(q))score+=12;
+      for(const tk of tokens){if(hay.includes(tk))score+=5}
+      for(const kw of boosted){if(hay.includes(kw))score+=4}
+    }
+    return {kind,item,score};
+  };
+  const scoredSkills=skills.map(s=>scoreItem(s,"skill")).sort((a,b)=>b.score-a.score);
+  const scoredExperts=experts.map(e=>scoreItem(e,"expert")).sort((a,b)=>b.score-a.score);
+  const matchedSkills=scoredSkills.filter(x=>x.score>0);
+  const matchedExperts=scoredExperts.filter(x=>x.score>0);
+  const out=[];
+  const take=(arr,n)=>{for(const x of arr){if(out.length>=3||n<=0)break;if(!out.some(o=>o.kind===x.kind&&o.item.n===x.item.n)){out.push(x);n--}}};
+  take(matchedExperts,1);
+  take(matchedSkills,2);
+  take(matchedExperts,1);
+  if(!out.length){
+    take(scoredExperts,1);
+    take(scoredSkills,2);
+  }
+  return out.slice(0,3);
+}
+function fr({draft:t,placeholder:e,hint:a,project:n,projectStyle,workspaceMenu,tools:l,state:i,onState:u,onDraft:c,onSend:o,expert,onExpert,isFollowup}){
   const [f,h]=_e.useState(t),[v,m]=_e.useState(null),[p,x]=_e.useState(false);
   const [query,setQuery]=_e.useState("");
+  const [recOpen,setRecOpen]=_e.useState(false);
+  const [recDismissedFor,setRecDismissedFor]=_e.useState("");
+  const [recIdx,setRecIdx]=_e.useState(-1);
+  const [recEnabled,setRecEnabled]=_e.useState(()=>typeof isComposerRecEnabled==="function"?isComposerRecEnabled():true);
+  _e.useEffect(()=>{
+    const sync=()=>setRecEnabled(typeof isComposerRecEnabled==="function"?isComposerRecEnabled():true);
+    window.addEventListener("codeagent:rec-settings",sync);
+    return ()=>window.removeEventListener("codeagent:rec-settings",sync);
+  },[]);
+  const [wandCoach,setWandCoach]=_e.useState(()=>{try{return !localStorage.getItem("codeagent.wandCoach.v3")}catch{return true}});
+  const dismissWandCoach=()=>{setWandCoach(false);try{localStorage.setItem("codeagent.wandCoach.v3","1")}catch{}};
   const d=_e.useRef(null),r=_e.useRef(null),fileInput=_e.useRef(null),imageInput=_e.useRef(null),popup=_e.useRef(null),picker=_e.useRef(null);
   const files=i.files||[],skills=i.skills||[],policy=i.policy||launchPolicies[0][0];
   const catalog=window.codeagentBridge, isPicker=v==="技能"||v==="专家", addOpen=v==="add"||isPicker;
@@ -6568,10 +6688,95 @@ function fr({draft:t,placeholder:e,hint:a,project:n,projectStyle,workspaceMenu,t
     ...skills.map(name=>chip("skill",name,"skill"+name,()=>u({...i,skills:skills.filter(item=>item!==name)})))
   ]}):null;
   const b=y=>{y.style.height="auto";y.style.height=Math.min(240,Math.max(76,y.scrollHeight))+"px"};
-  const S=()=>{if(f.trim()){c(f);o(f);h("");c("");if(r.current)r.current.style.height=""}};
-  return(0,C.jsxs)("form",{ref:d,className:"launch-composer","data-composer":"launch",onSubmit:y=>{y.preventDefault(),S()},onKeyDown:y=>{y.key==="Escape"&&m(null);let z=y.target.closest("[role=menu]");if(z&&["ArrowDown","ArrowUp","Home","End"].includes(y.key)){y.preventDefault();let M=Array.from(z.querySelectorAll("button")),O=M.indexOf(y.target),R=y.key==="Home"?0:y.key==="End"?M.length-1:(O+(y.key==="ArrowDown"?1:-1)+M.length)%M.length;M[R]?.focus()}},children:[(0,C.jsxs)("div",{className:"lc-paper",onClick:y=>{y.target===y.currentTarget&&r.current?.focus()},children:[chips,(0,C.jsx)("textarea",{ref:r,"aria-label":"\u4EFB\u52A1\u6307\u4EE4",placeholder:e,value:f,rows:2,onChange:y=>{h(y.target.value),c(y.target.value),b(y.target)},onKeyDown:y=>{y.key==="Enter"&&!y.shiftKey&&!y.nativeEvent.isComposing&&(y.preventDefault(),S())}}),(0,C.jsxs)("div",{className:"lc-bar",children:[addControl,(0,C.jsx)("div",{className:"lc-switch",role:"tablist","aria-label":"\u8FD0\u884C\u65B9\u5F0F",children:Pp.map(([y,z,M])=>(0,C.jsxs)("button",{type:"button",role:"tab","aria-selected":i.mode===y,title:y+"\uFF1A"+M,"aria-label":y,className:"lc-tab"+(i.mode===y?" on":""),onClick:()=>{m(null);u({...i,mode:y})},children:[(0,C.jsx)(Ft,{name:z,size:16}),i.mode===y?(0,C.jsx)("span",{children:y}):(0,C.jsx)("span",{className:"sr-only",children:y})]},y))}),workflowControl,policyControl,l,(0,C.jsx)("span",{className:"lc-spacer"}),(0,C.jsxs)("div",{className:"lc-control",children:[(0,C.jsxs)("button",{type:"button",className:"lc-model","aria-label":"选择模型："+resolveSelectedModel(i.modelId||i.model).name,title:"选择模型："+resolveSelectedModel(i.modelId||i.model).name,"aria-haspopup":"menu","aria-expanded":v==="model",onClick:()=>m(v==="model"?null:"model"),children:[(()=>{const rm=resolveSelectedModel(i.modelId||i.model);return [icon(rm.icon),C.jsx("span",{children:rm.name})]})(),(0,C.jsx)(Ft,{name:"chevd",size:14})]}),v==="model"&&(0,C.jsx)(ModelSeriesMenu,{selected:i.modelId||i.model,onClose:()=>m(null),menuRef:popup,isPopover:true,className:"launch-pop lc-menu--right",onSelect:picked=>{u({...i,model:picked.name,modelId:picked.id}),m(null)}})]}),(0,C.jsx)("button",{type:"button",className:"lc-icon","aria-label":"\u63D0\u793A\u8BCD\u589E\u5F3A",title:"\u63D0\u793A\u8BCD\u589E\u5F3A",onClick:()=>{let y=f.trim()?f.trim()+`
-
-\u8981\u6C42\uFF1A\u5148\u7ED9\u51FA\u65B9\u6848\u4E0E\u5F71\u54CD\u9762\uFF0C\u518D\u6267\u884C\uFF1B\u5B8C\u6210\u540E\u8F93\u51FA\u53D8\u66F4\u6E05\u5355\u3002`:f;h(y),c(y),requestAnimationFrame(()=>{r.current&&(b(r.current),r.current.focus())})},children:(0,C.jsx)(Ft,{name:"prompt-wand",size:17})}),(0,C.jsx)("button",{type:"button",className:"lc-icon"+(p?" on":""),"aria-pressed":p,"aria-label":"\u8BED\u97F3\u8F93\u5165",title:"\u8BED\u97F3\u8F93\u5165\uFF08\u539F\u578B\u6F14\u793A\uFF09",onClick:()=>x(y=>!y),children:(0,C.jsx)(Ft,{name:"mic",size:17})}),(0,C.jsx)("button",{type:"submit",className:"lc-send","aria-label":"\u53D1\u9001\u4EFB\u52A1\u6307\u4EE4",disabled:!f.trim(),children:(0,C.jsx)(Ft,{name:"up",size:17})})]})]}),(0,C.jsxs)("div",{className:"lc-status",children:[C.jsx(LaunchRuntimeControl,{value:i.runtime,onSelect:runtime=>u({...i,runtime}),menu:v,setMenu:m,popup,picker}),
+  const recItems=recEnabled?matchComposerRecommendations(f,catalog):[];
+  const hasTypedMatch=recEnabled&&f.trim().length>=2&&recItems.some(x=>x.score>0);
+  const showRecBar=recEnabled&&recItems.length>0&&(recOpen||(hasTypedMatch&&recDismissedFor!==f.trim()));
+  const applyRecommendation=entry=>{
+    const name=entry.item.n;
+    const token=entry.kind==="skill"?`使用 /${name} 技能，`:`@${name} `;
+    const cur=f.trim();
+    const alreadyInText=entry.kind==="skill"?cur.includes(`/${name}`):cur.includes(`@${name}`);
+    const nextPrompt=alreadyInText?f:(cur?`${token}${cur}`:token);
+    if(entry.kind==="skill"){
+      if(!skills.includes(name))u({...i,skills:[...skills,name]});
+    }else if(onExpert){
+      onExpert(name);
+    }
+    h(nextPrompt);c(nextPrompt);
+    setRecOpen(false);
+    setRecIdx(-1);
+    setRecDismissedFor(nextPrompt.trim());
+    requestAnimationFrame(()=>{if(r.current){b(r.current);r.current.focus();r.current.setSelectionRange(nextPrompt.length,nextPrompt.length)}});
+  };
+  const enhancePrompt=()=>{
+    if(!f.trim())return;
+    const suffix="\n\n要求：先给出方案与影响面，再执行；完成后输出变更清单。";
+    const next=f.includes("先给出方案与影响面")?f:f.trim()+suffix;
+    h(next);c(next);
+    setRecOpen(false);
+    setRecIdx(-1);
+    setRecDismissedFor(next.trim());
+    requestAnimationFrame(()=>{if(r.current){b(r.current);r.current.focus()}});
+  };
+  const recBar=showRecBar&&C.jsxs("div",{className:"lc-rec-float",role:"region","aria-label":"提示词优化与推荐",children:[
+    C.jsxs("div",{className:"lc-rec-pills",children:[
+      f.trim()&&C.jsxs("button",{
+        type:"button",
+        className:"lc-rec-pill is-enhance",
+        title:"补全方案、影响面与变更清单要求",
+        onClick:enhancePrompt,
+        children:[icon("prompt-wand",13),C.jsx("span",{className:"lc-rec-name",children:"优化提示词"})]
+      },"enhance"),
+      f.trim()&&C.jsx("span",{className:"lc-rec-div","aria-hidden":"true"}),
+      ...recItems.map((entry,idx)=>{
+        const name=entry.item.n;
+        const isApplied=entry.kind==="skill"?(skills.includes(name)||f.includes(`/${name}`)):(expert===name||f.includes(`@${name}`));
+        const isFocused=recIdx===idx;
+        return C.jsxs("button",{
+          type:"button",
+          className:"lc-rec-pill"+(isApplied?" on":"")+(isFocused?" is-kbd":""),
+          title:(entry.kind==="skill"?"推荐技能（点击填充至提示词）：":"推荐专家（点击填充至提示词）：")+entry.item.d,
+          onClick:()=>applyRecommendation(entry),
+          children:[
+            entry.kind==="expert"?C.jsx("img",{src:catalog.expertAvatar(name),width:18,height:18,alt:""}):icon("skill",13),
+            C.jsx("span",{className:"lc-rec-name",children:name}),
+            isApplied?icon("check",12):(isFocused&&C.jsx("kbd",{className:"lc-rec-kbd",children:"Tab"}))
+          ]
+        },entry.kind+":"+name);
+      })
+    ]}),
+    C.jsx("button",{type:"button",className:"lc-rec-close","aria-label":"收起推荐",title:"收起推荐",onClick:()=>{setRecOpen(false);setRecIdx(-1);setRecDismissedFor(f.trim())},children:icon("x",12)})
+  ]});
+  const S=()=>{if(f.trim()){c(f);o(f);h("");c("");setRecOpen(false);setRecIdx(-1);setRecDismissedFor("");if(r.current)r.current.style.height=""}};
+  return(0,C.jsxs)("form",{ref:d,className:"launch-composer","data-composer":"launch",onSubmit:y=>{y.preventDefault(),S()},onKeyDown:y=>{if(y.key==="Escape"){m(null);if(showRecBar){setRecOpen(false);setRecIdx(-1);setRecDismissedFor(f.trim())}}let z=y.target.closest("[role=menu]");if(z&&["ArrowDown","ArrowUp","Home","End"].includes(y.key)){y.preventDefault();let M=Array.from(z.querySelectorAll("button")),O=M.indexOf(y.target),R=y.key==="Home"?0:y.key==="End"?M.length-1:(O+(y.key==="ArrowDown"?1:-1)+M.length)%M.length;M[R]?.focus()}},children:[(0,C.jsxs)("div",{className:"lc-paper",onClick:y=>{y.target===y.currentTarget&&r.current?.focus()},children:[recBar,chips,(0,C.jsx)("textarea",{ref:r,"aria-label":"\u4EFB\u52A1\u6307\u4EE4",placeholder:e,value:f,rows:2,onChange:y=>{h(y.target.value),c(y.target.value),setRecIdx(-1),b(y.target)},onKeyDown:y=>{if(showRecBar&&recItems.length){if((y.key==="ArrowRight"||y.key==="ArrowLeft")&&(recIdx>=0||y.target.selectionStart===y.target.value.length)){y.preventDefault();const len=recItems.length;setRecIdx(cur=>cur<0?(y.key==="ArrowRight"?0:len-1):(cur+(y.key==="ArrowRight"?1:-1)+len)%len);return}if(y.key==="Tab"&&!y.shiftKey){y.preventDefault();if(recIdx>=0&&recItems[recIdx]){applyRecommendation(recItems[recIdx])}else{setRecIdx(0)}return}if(y.key==="Enter"&&!y.shiftKey&&!y.nativeEvent.isComposing&&recIdx>=0&&recItems[recIdx]){y.preventDefault();applyRecommendation(recItems[recIdx]);return}}y.key==="Enter"&&!y.shiftKey&&!y.nativeEvent.isComposing&&(y.preventDefault(),S())}}),(0,C.jsxs)("div",{className:"lc-bar",children:[addControl,(0,C.jsx)("div",{className:"lc-switch",role:"tablist","aria-label":"\u8FD0\u884C\u65B9\u5F0F",children:Pp.map(([y,z,M])=>(0,C.jsxs)("button",{type:"button",role:"tab","aria-selected":i.mode===y,title:y+"\uFF1A"+M,"aria-label":y,className:"lc-tab"+(i.mode===y?" on":""),onClick:()=>{m(null);u({...i,mode:y})},children:[(0,C.jsx)(Ft,{name:z,size:16}),i.mode===y?(0,C.jsx)("span",{children:y}):(0,C.jsx)("span",{className:"sr-only",children:y})]},y))}),workflowControl,policyControl,l,(0,C.jsx)("span",{className:"lc-spacer"}),(0,C.jsxs)("div",{className:"lc-control",children:[(0,C.jsxs)("button",{type:"button",className:"lc-model","aria-label":"选择模型："+resolveSelectedModel(i.modelId||i.model).name,title:"选择模型："+resolveSelectedModel(i.modelId||i.model).name,"aria-haspopup":"menu","aria-expanded":v==="model",onClick:()=>m(v==="model"?null:"model"),children:[(()=>{const rm=resolveSelectedModel(i.modelId||i.model);return [icon(rm.icon),C.jsx("span",{children:rm.name})]})(),(0,C.jsx)(Ft,{name:"chevd",size:14})]}),v==="model"&&(0,C.jsx)(ModelSeriesMenu,{selected:i.modelId||i.model,onClose:()=>m(null),menuRef:popup,isPopover:true,className:"launch-pop lc-menu--right",onSelect:picked=>{u({...i,model:picked.name,modelId:picked.id}),m(null)}})]}),C.jsxs("div",{className:"lc-wand-wrap",children:[
+  C.jsx("button",{type:"button",className:"lc-icon lc-rec-trigger"+(showRecBar?" on":""),disabled:!f.trim(),"aria-pressed":showRecBar,"aria-label":recEnabled?"提示词优化与推荐":"提示词优化",onClick:()=>{if(!f.trim())return;if(wandCoach)dismissWandCoach();if(!recEnabled){enhancePrompt();return}if(showRecBar){setRecOpen(false);setRecIdx(-1);setRecDismissedFor(f.trim())}else{setRecOpen(true);setRecDismissedFor("")}},children:(0,C.jsx)(Ft,{name:"prompt-wand",size:17})}),
+  !wandCoach&&!showRecBar&&C.jsxs("div",{className:"lc-wand-tip",role:"tooltip",children:[
+    C.jsx("b",{children:recEnabled?"提示词优化与推荐":"提示词优化"}),
+    C.jsx("span",{children:!f.trim()?(recEnabled?"输入任务内容后，可一键润色并推荐技能与专家":"输入任务内容后，可一键润色提示词"):(recEnabled?"一键润色提示词，并智能推荐技能与专家":"点击一键润色当前提示词")})
+  ]}),
+  recEnabled&&wandCoach&&!showRecBar&&C.jsxs("div",{className:"lc-wand-coach"+(isFollowup?" is-up":""),role:"dialog","aria-label":"新功能介绍：智能推荐技能与专家",children:[
+    C.jsxs("div",{className:"lc-wc-banner",children:[
+      C.jsxs("div",{className:"lc-wc-bcopy",children:[
+        C.jsx("span",{className:"lc-wc-kicker",children:"SMART"}),
+        C.jsx("b",{className:"lc-wc-btitle",children:"PROMPT"})
+      ]}),
+      C.jsx("div",{className:"lc-wc-experts",children:(()=>{const seen=new Set(),picks=[];for(const ex of (catalog?.experts||[])){const src=catalog.expertAvatar(ex.n);if(src&&!seen.has(src)){seen.add(src);picks.push({n:ex.n,src});if(picks.length===3)break}}return picks})().map(ex=>C.jsx("img",{src:ex.src,width:34,height:34,alt:ex.n,title:ex.n},ex.n))}),
+      C.jsx("button",{type:"button",className:"lc-wc-x","aria-label":"关闭提示",onClick:dismissWandCoach,children:icon("x",12)})
+    ]}),
+    C.jsxs("div",{className:"lc-wc-body",children:[
+      C.jsx("b",{className:"lc-wc-title",children:"智能推荐技能与专家"}),
+      C.jsx("p",{className:"lc-wc-desc",children:"输入任务时自动匹配更合适的技能与专家，更快、更准，一键填充至提示词或润色需求。"}),
+      C.jsxs("div",{className:"lc-wc-kv",children:[
+        C.jsx("span",{children:"触发方式"}),C.jsx("b",{children:"输入匹配 · 点击唤起"}),
+        C.jsx("span",{children:"快捷采纳"}),C.jsx("b",{children:"← → 切换 · Tab 填充"})
+      ]}),
+      C.jsxs("div",{className:"lc-wc-foot",children:[
+        C.jsx("button",{type:"button",className:"lc-wc-ok",onClick:dismissWandCoach,children:"我知道了"}),
+        C.jsx("button",{type:"button",className:"lc-wc-try",onClick:()=>{dismissWandCoach();if(!f.trim()){const demo="帮我把这份季度总结做成 PPT 演示文稿";h(demo);c(demo);setRecOpen(true);setRecDismissedFor("");requestAnimationFrame(()=>{if(r.current){b(r.current);r.current.focus()}})}else{setRecOpen(true);setRecDismissedFor("")}},children:"立即体验"})
+      ]})
+    ]})
+  ]})
+]}),(0,C.jsx)("button",{type:"button",className:"lc-icon"+(p?" on":""),"aria-pressed":p,"aria-label":"\u8BED\u97F3\u8F93\u5165",title:"\u8BED\u97F3\u8F93\u5165\uFF08\u539F\u578B\u6F14\u793A\uFF09",onClick:()=>x(y=>!y),children:(0,C.jsx)(Ft,{name:"mic",size:17})}),(0,C.jsx)("button",{type:"submit",className:"lc-send","aria-label":"\u53D1\u9001\u4EFB\u52A1\u6307\u4EE4",disabled:!f.trim(),children:(0,C.jsx)(Ft,{name:"up",size:17})})]})]}),(0,C.jsxs)("div",{className:"lc-status",children:[C.jsx(LaunchRuntimeControl,{value:i.runtime,onSelect:runtime=>u({...i,runtime}),menu:v,setMenu:m,popup,picker}),
 i.runtime===rr[1][0] ? C.jsxs("span",{className:"lc-cloud-space",children:[
   C.jsxs("span",{tabIndex:0,"aria-describedby":"lc-cloud-space-tip",children:[icon("nav-workspace",14),personalCloudSpace.label]}),
   C.jsxs("span",{id:"lc-cloud-space-tip",className:"lc-cloud-space-popup",children:[
@@ -6651,7 +6856,7 @@ let M=v==="unlinked"?{label:"无项目关联",n:"unlinked"}:e.find(A=>A.n===v)||
   ]});
 };
 const directoryInput=(0,g.jsx)("input",{type:"file","aria-label":"\u9009\u62E9\u672C\u5730\u5DE5\u7A0B",hidden:!0,multiple:!0,ref:A=>{y.current=A,A?.setAttribute("webkitdirectory",""),A?.setAttribute("directory","")},onChange:A=>{let zt=Array.from(A.target.files||[]);if(zt.length){let jt=zt[0].webkitRelativePath.split("/")[0]||zt[0].name;U({name:jt,count:zt.length})}A.target.value=""}});
-const composer=(0,g.jsx)(fr,{draft:d,placeholder:task?"补充要求，或继续追问…":Ct,project:O,projectStyle:sshMode||selectedLocalProject?null:M,workspaceMenu,state:p,onState:x,expert:L?.name,onExpert:o,tools:L?(0,g.jsxs)("span",{className:"lc-expert",title:L.name,children:[L.face?(0,g.jsx)(mh,{face:L.face,tone:L.tone,name:L.name,size:"sm"}):g.jsx("img",{src:window.codeagentBridge.expertAvatar(L.name),width:22,height:22,alt:""}),(0,g.jsx)("span",{className:"lc-expert-name",children:L.name}),(0,g.jsx)("button",{type:"button","aria-label":"\u53D6\u6D88\u9009\u62E9 "+L.name,onClick:()=>o(""),children:(0,g.jsx)(Ka,{name:"x",size:13})})]}):null,onDraft:A=>{r(A),a(A),b(!1)},onSend:qe});
+const composer=(0,g.jsx)(fr,{draft:d,isFollowup:Boolean(task),placeholder:task?"补充要求，或继续追问…":Ct,project:O,projectStyle:sshMode||selectedLocalProject?null:M,workspaceMenu,state:p,onState:x,expert:L?.name,onExpert:o,tools:L?(0,g.jsxs)("span",{className:"lc-expert",title:L.name,children:[L.face?(0,g.jsx)(mh,{face:L.face,tone:L.tone,name:L.name,size:"sm"}):g.jsx("img",{src:window.codeagentBridge.expertAvatar(L.name),width:22,height:22,alt:""}),(0,g.jsx)("span",{className:"lc-expert-name",children:L.name}),(0,g.jsx)("button",{type:"button","aria-label":"\u53D6\u6D88\u9009\u62E9 "+L.name,onClick:()=>o(""),children:(0,g.jsx)(Ka,{name:"x",size:13})})]}):null,onDraft:A=>{r(A),a(A),b(!1)},onSend:qe});
 if(task)return g.jsxs("div",{className:"launch-stack tw-task-launch",children:[directoryInput,composer]});
 const showProjectInHeading = p.runtime === rr[0][0] && (taskSpace.n !== noProject.n || Boolean(selectedLocalProject));
 return(0,g.jsx)("div",{className:"task-launch-page",children:(0,g.jsx)("div",{className:"task-launch-scroll scroll",children:(0,g.jsxs)("div",{className:"task-launch-inner",children:[(0,g.jsxs)("header",{className:"launch-hero",children:[g.jsxs("h1",{className:"launch-ask",children:showProjectInHeading?[
@@ -7981,7 +8186,7 @@ let a=document.querySelector(".cbox")||document.querySelector(".wb-shell");if(!a
 </script>
 <script src="assets/knowledge-center.js?v=2"></script>
 <script src="assets/vendor/prism/prism.min.js" data-manual></script>
-<script src="assets/task-workspace.js?v=81"></script></script>
+<script src="assets/task-workspace.js?v=85"></script></script>
 <script src="assets/obsidian-prism.js?v=18"></script>
 <script src="assets/global-search.js"></script>
 </body>

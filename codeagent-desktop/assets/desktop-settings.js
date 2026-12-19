@@ -11,6 +11,12 @@ function settingsAvatarColor() {
   const color=localStorage.getItem('codeagent.avatarColor');
   return avatarColors.includes(color)?color:avatarColors[0];
 }
+function isComposerRecEnabled() {
+  return localStorage.getItem('codeagent.rec.composer') !== 'off';
+}
+function isPostTaskRecEnabled() {
+  return localStorage.getItem('codeagent.rec.postTask') !== 'off';
+}
 function openDesktopSettings(initial, {addSsh=false,fromModelMenu=false}={}) {
   const tabs=[['profile','个人资料','user'],['usage','订阅与用量','board'],['prefs','偏好设置','settings'],['keys','快捷键','term'],['general','通用设置','settings'],['models','模型管理','settings'],['remote','远程设备','remote-machine'],['archive','已归档','folder'],['about','关于','info']];
   const dialog=document.createElement('dialog');
@@ -32,7 +38,12 @@ function openDesktopSettings(initial, {addSsh=false,fromModelMenu=false}={}) {
       body='<h3>本月任务额度</h3><div class="settings-block"><b>3.4k / 5.0k</b><progress value="3400" max="5000"></progress><p>编程任务 2.1k · 通用任务 1.3k</p></div>';
     } else if(current==='prefs') {
       const themes=window.obsidianPrism.palettes;
-      body=`<div class="settings-block"><label class="settings-pair">外观<select data-palette>${themes.map(p=>`<option value="${p.id}" ${window.obsidianPrism.getState().palette===p.id?'selected':''}>${p.name}</option>`).join('')}</select></label><label class="settings-pair">背景字符波纹<input type="checkbox" role="switch" data-glyph ${localStorage.getItem('codeagent.glyphs')!=='off'?'checked':''}></label></div>`;
+      body=`<div class="settings-block"><label class="settings-pair">外观<select data-palette>${themes.map(p=>`<option value="${p.id}" ${window.obsidianPrism.getState().palette===p.id?'selected':''}>${p.name}</option>`).join('')}</select></label><label class="settings-pair">背景字符波纹<input type="checkbox" role="switch" data-glyph ${localStorage.getItem('codeagent.glyphs')!=='off'?'checked':''}></label></div>
+        <h3>智能推荐</h3>
+        <div class="settings-block">
+          <label class="settings-pair settings-pair-copy"><span><b>输入框智能推荐</b><small>输入提示词时自动匹配技能与专家，支持 ← → 切换与 Tab 填充</small></span><input type="checkbox" role="switch" data-rec-composer ${isComposerRecEnabled()?'checked':''}></label>
+          <label class="settings-pair settings-pair-copy"><span><b>任务完成后下一步推荐</b><small>任务交付后推荐相关技能、专家或后续指令，点击自动开启新会话</small></span><input type="checkbox" role="switch" data-rec-posttask ${isPostTaskRecEnabled()?'checked':''}></label>
+        </div>`;
     } else if(current==='general') {
       body=`<h3>高级设置</h3><div class="settings-block"><label class="settings-pair">最小日志等级（log level）<select data-log-level>${logLevels.map(level=>`<option${level===clientLogLevel()?' selected':''}>${level}</option>`).join('')}</select></label></div>`;
     } else if(current==='models') {
@@ -97,6 +108,15 @@ function openDesktopSettings(initial, {addSsh=false,fromModelMenu=false}={}) {
     if(target.matches('[data-glyph]')){
       localStorage.setItem('codeagent.glyphs',target.checked?'on':'off');
       document.documentElement.toggleAttribute('data-glyphs-off',!target.checked);
+    }
+    if(target.matches('[data-rec-composer]')){
+      localStorage.setItem('codeagent.rec.composer',target.checked?'on':'off');
+      window.dispatchEvent(new CustomEvent('codeagent:rec-settings'));
+    }
+    if(target.matches('[data-rec-posttask]')){
+      localStorage.setItem('codeagent.rec.postTask',target.checked?'on':'off');
+      window.dispatchEvent(new CustomEvent('codeagent:rec-settings'));
+      render();
     }
     if(target.name==='avatar'){
       localStorage.setItem('codeagent.avatarIcon',target.value);
