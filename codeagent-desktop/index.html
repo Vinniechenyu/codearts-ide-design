@@ -2599,7 +2599,7 @@ html:is([data-codearts-theme="light"],[data-prism-mode="light"]) .lc-tab.on{
 <link rel="stylesheet" href="assets/dumate-skin.css?v=1">
 <link rel="stylesheet" href="assets/knowledge-center.css?v=2">
 <link rel="stylesheet" href="assets/obsidian-prism.css?v=38">
-<link rel="stylesheet" href="assets/task-workspace.css?v=103">
+<link rel="stylesheet" href="assets/task-workspace.css?v=107">
 <link rel="stylesheet" href="assets/editorial-art/series.css?v=3">
 <link rel="stylesheet" href="assets/global-components.css?v=24">
 <link rel="stylesheet" href="assets/personal-workbenches.css?v=4">
@@ -3317,14 +3317,26 @@ const DATA = {
 const FLOW = {
   'T-2110': {
     pre: [
-      ['think', '需要完整串联「输入态主动推荐」与「任务完成后下一步推荐」两段体验，确保点击完成后推荐气泡能直接注入提示词并开启新会话。'],
-      ['say', '已为你完成「智能推荐功能交互演示」的端到端交互串联：输入框内支持输入语义自动浮现技能/专家胶囊（并与魔法棒提示词优化入口合一），任务执行完成后会在底部主动给出下一步推荐。'],
-      ['tools', '执行工具 3 次', [
-        ['读取文件', 'index.html · 核对输入框工具栏与任务创建逻辑'],
-        ['编辑文件', 'assets/task-workspace.js · 新增任务完成后智能推荐气泡与自动建新会话动作'],
-        ['编辑文件', 'assets/task-workspace.css · 对齐极简圆角气泡与右上斜箭头视觉'],
+      ['think', '我将并行拆解输入态主动推荐与任务完成后推荐气泡两段交互，先梳理触发规则并核对现有组件结构。'],
+      ['tools', '调用工具', [
+        ['调用工具', 'scan composer toolbar & launchCreate pipeline'],
       ]],
-      ['say', '你可以直接点击下方任意一条推荐气泡（涵盖推荐 Skill、推荐专家与下一步指令），系统会自动注入对应提示词与能力配置，并在当前工作空间开启一个新的独立会话。'],
+      ['sub', '交互设计专家', '梳理输入态顶边浮条与快捷键采纳规范', 'done', '38s', 'c2'],
+      ['sub', '前端实现专家', '实现智能推荐组件与任务完成气泡联动', 'done', '1m12s', 'c1'],
+      ['say', '我来为你完成**智能推荐功能交互演示**的端到端串联：并行由**交互设计专家**梳理触发时机与快捷键规范，**前端实现专家**落地顶边悬浮条与任务完成气泡。'],
+      ['think', '先读取输入框主文件与样式表，确认零抖动定位与偏好设置联动点。'],
+      ['tools', '读取文件', [
+        ['读取文件', 'index.html'],
+        ['读取文件', 'assets/task-workspace.css'],
+      ]],
+      ['say', '已完成核心文件检查与方案对齐。接下来分别在输入框工具栏、任务详情交付底部与设置偏好中落地改动。'],
+      ['think', '为避免空输入误触，在无文本时禁用魔法棒按钮；推荐气泡内将技能图标与专家头像自然融入文案。'],
+      ['tools', '修改文件', [
+        ['编辑文件', 'index.html · +62 -18'],
+        ['编辑文件', 'assets/task-workspace.js · +48 -4'],
+        ['编辑文件', 'assets/task-workspace.css · +124 -20'],
+      ]],
+      ['say', '已为你完成**智能推荐功能交互演示**的完整交付：输入框支持按语义自动推荐技能与专家（`← →` 切换、`Tab` 一键填充），任务完成后底部会主动给出下一步推荐气泡，点击即可注入提示词并开启新会话。'],
     ]
   },"T-2044": {"pre": [["say", "先把 62 分钟录音按议题切开，再抽结论和待办 —— 按时间切会把一个议题劈成两半。"], ["tools", "执行工具 3 次", [["读取文件", "会议录音-0915.m4a"], ["语音转写", "62 分钟 → 11,482 字"], ["已思考", "按议题切分比按时间切分更容易对齐结论"]]], ["say", "转写完成，按议题切成 5 段。接下来逐段抽结论，每条都要能回指到原话位置。"], ["sub", "研究核验搭档", "核验结论出处", "done", "59s", "c2"], ["tools", "执行工具 2 次", [["抽取结论", "7 条 · 均已回指时间点"], ["抽取待办", "9 条"]]], ["say", "7 条结论都能回指到录音时间点。待办 9 条里，7 条在录音中点了名，2 条没有。"], ["think", "这两条只说了「这个我们回头看一下」。我可以猜，但猜错会让待办空转一周 —— 这个判断该问人。"]], "post": [["say", "已按「按发言人归属」落责任人，开始成稿。"], ["tools", "执行工具 2 次", [["写入文件", "评审会纪要 v2.md"], ["写入文件", "待办清单.csv"]]], ["sub", "评审搭档", "通读全文并与录音比对", "done", "34s", "c1"]]}, "T-2038": {"pre": [["say", "先复现一下，确认是不是每次都白屏。"], ["tools", "执行工具 4 次", [["启动开发服务器", "pnpm dev · localhost:5173"], ["内置浏览器", "打开 /board"], ["刷新", "10 次"], ["已思考", "10 次里 4 次白屏，是竞态不是必现"]]], ["say", "复现 4/10 次，说明是首帧竞态。看数据是怎么进来的。"], ["tools", "执行工具 3 次", [["读取文件", "src/board/useTaskFeed.ts"], ["全局搜索", "useTaskFeed"], ["已思考", "首帧 tasks 是 undefined，渲染层没兜住"]]], ["say", "定位到了：首帧 tasks 为 undefined，列表直接 map 就炸了。加首帧空态和骨架占位。"], ["tools", "执行工具 2 次", [["编辑文件", "useTaskFeed.ts · +21 −4"], ["新建文件", "BoardSkeleton.tsx · +13"]]], ["sub", "测试与验证搭档", "构建校验与单元测试", "run", "运行中", "c3"]], "post": []}, "T-2036": {"pre": [["say", "先看仓库里有没有现成的图布局依赖，能不新增就不新增。"], ["tools", "执行工具 3 次", [["读取文件", "package.json"], ["读取文件", "CLAUDE.md"], ["已思考", "d3-hierarchy 已在依赖内，直接用"]]], ["say", "冲突风险不能只看文件是否重叠 —— 两条线都改同一个文件，但一个改 2 行一个改 200 行，风险完全不同。按改动密度加权。"], ["tools", "执行工具 4 次", [["新建文件", "src/board/conflict.ts · +58"], ["新建文件", "src/board/LaneGraph.tsx · +162"], ["编辑文件", "BoardHeader.tsx · +14 −9"], ["编辑文件", "styles/board.css · +8"]]], ["sub", "测试与验证搭档", "单元测试与浏览器取证", "done", "2m 14s", "c3"], ["say", "单测 11 例全过，1440 / 1280 / 768 三档断点截图已归档。GitCode 流水线 #2418 还在排队，回传前不会放开「接受」。"]], "post": []}};
 
@@ -8186,7 +8198,7 @@ let a=document.querySelector(".cbox")||document.querySelector(".wb-shell");if(!a
 </script>
 <script src="assets/knowledge-center.js?v=2"></script>
 <script src="assets/vendor/prism/prism.min.js" data-manual></script>
-<script src="assets/task-workspace.js?v=85"></script></script>
+<script src="assets/task-workspace.js?v=87"></script></script>
 <script src="assets/obsidian-prism.js?v=18"></script>
 <script src="assets/global-search.js"></script>
 </body>

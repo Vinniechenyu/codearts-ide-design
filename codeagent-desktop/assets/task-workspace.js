@@ -615,43 +615,126 @@
     const showDelivery = !isPendingDecision && (arts.length > 0 || isRunning || t.st === 'done' || t.st === 'verify');
 
     const flowPre = (FLOW[t.id] && Array.isArray(FLOW[t.id].pre)) ? FLOW[t.id].pre : [];
-    const renderFlowItems = (items) =>
-      items.map((blk, bi) => {
-        if (!Array.isArray(blk)) return '';
+    const twStepIc = (kind) => {
+      switch (kind) {
+        case 'think':
+          return '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 5.5a2 2 0 1 1 2.5-1.94A2 2 0 1 1 10.5 5.5a2 2 0 1 1 0 5 2 2 0 1 1-2.5 1.94A2 2 0 1 1 5.5 10.5a2 2 0 1 1 0-5Z"/><circle cx="8" cy="8" r="1.1"/></svg>';
+        case 'eye':
+          return '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.75 8s2.25-4 6.25-4 6.25 4 6.25 4-2.25 4-6.25 4-6.25-4-6.25-4Z"/><circle cx="8" cy="8" r="1.75"/></svg>';
+        case 'file':
+          return '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2H4.75A1.25 1.25 0 0 0 3.5 3.25v9.5A1.25 1.25 0 0 0 4.75 14h6.5a1.25 1.25 0 0 0 1.25-1.25V5L9.5 2Z"/><path d="M9.5 2v3h3"/></svg>';
+        case 'sub':
+          return '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="5.2" r="2.4"/><path d="M3.2 13.4c.55-2.3 2.35-3.6 4.8-3.6s4.25 1.3 4.8 3.6"/></svg>';
+        case 'wrench':
+        default:
+          return '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.4 2.6a3.1 3.1 0 0 0-3.7 4.2L2.8 10.7a1.35 1.35 0 1 0 1.9 1.9l3.9-3.9a3.1 3.1 0 0 0 4.2-3.7l-1.8 1.8-1.8-.4-.4-1.8 1.6-2Z"/></svg>';
+      }
+    };
+    const renderRichProse = (text) => esc(text || '')
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/`([^`]+)`/g, '<code class="tw-inline-code">$1</code>');
+    const findFileDiff = (fileName, detailStr) => {
+      const mAdd = String(detailStr || '').match(/\+(\d+)/);
+      const mDel = String(detailStr || '').match(/[−-](\d+)/);
+      if (mAdd || mDel) return { add: mAdd ? Number(mAdd[1]) : 0, del: mDel ? Number(mDel[1]) : 0 };
+      if (!fileName || !Array.isArray(t.files)) return null;
+      const hit = t.files.find((f) => Array.isArray(f) && (f[1] === fileName || f[1].endsWith('/' + fileName) || fileName.endsWith('/' + f[1])));
+      if (!hit) return null;
+      return { add: Number(hit[2] || 0), del: Number(hit[3] || 0) };
+    };
+    const normalizeToolStep = (act, detail) => {
+      const a = String(act || '');
+      const d = String(detail || '');
+      if (/已思考|思考/.test(a)) {
+        return { icon: 'think', kindLabel: '思考', catLabel: '思考', detail: d };
+      }
+      if (/读取文件/.test(a)) {
+        const fn = d.split('·')[0].trim();
+        return { icon: 'eye', kindLabel: '已读取文件', catLabel: '已读取文件', detail: fn || d, fileName: fn };
+      }
+      if (/编辑文件|修改文件|写入文件|新建文件/.test(a)) {
+        const fn = d.split('·')[0].trim();
+        return { icon: 'file', kindLabel: '已修改文件', catLabel: '已修改文件', detail: fn || d, fileName: fn, diff: findFileDiff(fn, d) };
+      }
+      const cleanDetail = d ? `${a} · ${d}` : a;
+      return { icon: 'wrench', kindLabel: '已调用工具', catLabel: '调用工具', detail: /调用工具/.test(a) ? d : cleanDetail };
+    };
+    const renderFlowItems = (items) => {
+      const blocks = [];
+      let curGroup = null;
+      const pushStep = (step) => {
+        if (!curGroup) {
+          curGroup = { type: 'group', steps: [] };
+          blocks.push(curGroup);
+        }
+        curGroup.steps.push(step);
+      };
+      items.forEach((blk) => {
+        if (!Array.isArray(blk)) return;
         const kind = blk[0];
         if (kind === 'say') {
-          return `<p class="tw-prose">${esc(blk[1])}</p>`;
+          curGroup = null;
+          blocks.push({ type: 'say', text: blk[1] });
+          return;
         }
         if (kind === 'think') {
-          return `<div class="tw-tool-step"><span class="tw-tool-step-ico">${ic('check', 12)}</span><div><b>已思考</b> <span class="ter">· ${esc(blk[1])}</span></div></div>`;
+          pushStep({ icon: 'think', kindLabel: '思考', catLabel: '思考', detail: blk[1] });
+          return;
         }
         if (kind === 'sub') {
           const isSubRun = blk[3] === 'run';
-          return `<div class="tw-tool-step"><span class="tw-tool-step-ico ${isSubRun ? 'run' : ''}">${ic(isSubRun ? 'clock' : 'check', 12)}</span><div><b>${esc(blk[1])}</b> <span class="ter">· ${esc(blk[2])}${blk[4] ? ' · ' + esc(blk[4]) : ''}</span></div></div>`;
+          pushStep({
+            icon: 'sub',
+            kindLabel: '已协调子智能体',
+            catLabel: '协调子智能体',
+            detail: blk[2] ? `${blk[1]} · ${blk[2]}` : blk[1],
+            isSub: true,
+            isRunning: isSubRun,
+          });
+          return;
         }
         if (kind === 'tools' && Array.isArray(blk[2])) {
-          const isOpen = bi >= items.length - 2 || isRunning;
-          return `<details class="tw-tool-group" ${isOpen ? 'open' : ''}>
-            <summary>${ic('chevd', 11)}<span>${esc(blk[1] || `执行工具 ${blk[2].length} 次`)}</span></summary>
-            <div class="tw-tool-steps">
-              ${blk[2].map(([act, detail]) => {
-                const isFileAct = /读取文件|写入文件|编辑文件|新建文件/.test(String(act));
-                const fileName = isFileAct && detail ? String(detail).split('·')[0].trim() : '';
-                return `<div class="tw-tool-step">
-                  <span class="tw-tool-step-ico">${ic('check', 12)}</span>
-                  <div>
-                    <b>${esc(act)}</b>
-                    ${fileName
-                      ? ` <button type="button" class="tw-tool-chip" data-act="twOpenFile" data-v="${esc(fileName)}">${esc(detail)}</button>`
-                      : detail ? ` <span class="ter">· ${esc(detail)}</span>` : ''}
-                  </div>
-                </div>`;
-              }).join('')}
-            </div>
-          </details>`;
+          blk[2].forEach(([act, detail]) => pushStep(normalizeToolStep(act, detail)));
         }
-        return '';
+      });
+
+      return blocks.map((b) => {
+        if (b.type === 'say') {
+          return `<p class="tw-prose">${renderRichProse(b.text)}</p>`;
+        }
+        const cats = [];
+        b.steps.forEach((st) => {
+          if (st.catLabel && !cats.includes(st.catLabel)) cats.push(st.catLabel);
+        });
+        const summaryTitle = `${b.steps.length} 步 · ${cats.slice(0, 3).join('、')}`;
+        return `<details class="tw-tool-group" open>
+          <summary>${ic('chevd', 11)}<span>${esc(summaryTitle)}</span></summary>
+          <div class="tw-tool-steps">
+            ${b.steps.map((st) => {
+              const trail = st.isSub
+                ? `<span class="tw-step-trail tw-step-arrow" aria-hidden="true">↗</span>`
+                : (st.diff && (st.diff.add || st.diff.del))
+                  ? `<span class="tw-step-trail tw-step-diff">${st.diff.add ? `<em class="add">+${st.diff.add}</em>` : ''}${st.diff.del ? `<em class="del">-${st.diff.del}</em>` : ''}</span>`
+                  : '';
+              const inner = `
+                <span class="tw-tool-step-ico ${st.isRunning ? 'run' : ''}">${twStepIc(st.icon)}</span>
+                <span class="tw-step-text" title="${esc(st.kindLabel + (st.detail ? ' · ' + st.detail : ''))}">
+                  <span class="tw-step-kind">${esc(st.kindLabel)}</span>${st.detail ? `<span class="tw-step-sep">·</span><span class="tw-step-detail">${esc(st.detail)}</span>` : ''}
+                </span>
+                ${trail}
+              `;
+              if (st.fileName) {
+                return `<button type="button" class="tw-tool-step is-clickable" data-act="twOpenFile" data-v="${esc(st.fileName)}">${inner}</button>`;
+              }
+              if (st.isSub) {
+                return `<button type="button" class="tw-tool-step is-clickable" data-act="twOpenTool" data-v="trace">${inner}</button>`;
+              }
+              return `<div class="tw-tool-step">${inner}</div>`;
+            }).join('')}
+          </div>
+        </details>`;
       }).join('');
+    };
 
     const fallbackFlow = [
       ['think', '需要读取授权资料，先确认输入范围与依赖。'],
@@ -680,8 +763,8 @@
     const traceLabel = workbench ? '工作台搭建专家' : activeWf
       ? `${activeWf.label} · 用时 ${activeWf.dur || '4.2s'}`
       : isRunning
-      ? '处理中 · 已用时 4m 18s'
-      : `已处理 ${t.kind === 'code' ? '6m 42s' : '3m 15s'}`;
+      ? '执行中 · 已耗时 4m18s'
+      : `已完成 ${t.execDur || (t.kind === 'code' ? '6m42s' : '3m15s')}`;
 
     const wfFlow = activeWf ? [
       ['think', `当前执行 Workflow 步骤「${activeWf.label}」，先核对输入上下文与依赖。`],
@@ -694,18 +777,29 @@
       ['say', activeWf.summary || t.now],
     ] : null;
 
+    const rawFlow = wfFlow || (flowPre.length ? flowPre : fallbackFlow);
+    const execShouldOpen = isRunning || isPendingDecision;
+    let execItems = rawFlow;
+    let finalSummaryText = '';
+    if (!execShouldOpen && rawFlow.length > 1 && Array.isArray(rawFlow[rawFlow.length - 1]) && rawFlow[rawFlow.length - 1][0] === 'say') {
+      finalSummaryText = rawFlow[rawFlow.length - 1][1];
+      execItems = rawFlow.slice(0, -1);
+    }
+
     return `
       <div class="tw-user-bubble">${esc(activeWf ? (activeWf.prompt || t.title) : workbench ? t.launchConfig.prompt : t.title)}</div>
 
-      <details class="tw-exec-root" open>
+      <details class="tw-exec-root" ${execShouldOpen ? 'open' : ''}>
         <summary>
           <span>${traceLabel}</span>
           ${ic('chevd', 12)}
         </summary>
         <div class="tw-exec-body">
-          ${renderFlowItems(wfFlow || (flowPre.length ? flowPre : fallbackFlow))}
+          ${renderFlowItems(execItems)}
         </div>
       </details>
+
+      ${finalSummaryText ? `<p class="tw-prose tw-final-prose">${renderRichProse(finalSummaryText)}</p>` : ''}
 
       ${isPendingDecision ? `
         <div class="tw-decision">
@@ -805,11 +899,14 @@
           </button>
 
           <div class="tw-deliv-foot">
-            <button type="button" data-act="toast" data-v="已收到正面反馈" title="赞">${twIc('up', 13)}</button>
-            <button type="button" data-act="toast" data-v="已收到反馈，将持续优化" title="踩">${twIc('downVote', 13)}</button>
-            <button type="button" data-act="toast" data-v="已复制产物汇总" title="复制">${twIc('copy', 13)}</button>
-            <button type="button" data-act="toast" data-v="已重新生成产物汇总" title="重试">${twIc('refresh', 13)}</button>
-            <span>2026-10-27 21:10:00</span>
+            <div class="tw-deliv-acts">
+              <button type="button" data-act="toast" data-v="已收到正面反馈" title="赞">${twIc('up', 13)}</button>
+              <button type="button" data-act="toast" data-v="已收到反馈，将持续优化" title="踩">${twIc('downVote', 13)}</button>
+              <button type="button" data-act="toast" data-v="已复制产物汇总" title="复制">${twIc('copy', 13)}</button>
+              <button type="button" data-act="toast" data-v="已重新生成产物汇总" title="重试">${twIc('refresh', 13)}</button>
+            </div>
+            <span class="tw-deliv-time">2026-10-27 21:10:00</span>
+            <span class="tw-deliv-ai-note">内容由 AI 生成，仅供参考</span>
           </div>
           ${(typeof isPostTaskRecEnabled !== 'function' || isPostTaskRecEnabled()) && (t.st === 'done' || t.st === 'verify' || (Array.isArray(t.nextRecs) && t.nextRecs.length)) ? (() => {
             const allRecs = (Array.isArray(t.nextRecs) && t.nextRecs.length) ? t.nextRecs : [
@@ -3022,9 +3119,15 @@
 
         ${t.workflow ? renderWorkflowHeader(t) : ''}
 
-        <div class="stream scroll tw-stream">${renderUnifiedStream(t)}</div>
-
-        <div class="tw-composer-wrap" data-task-composer></div>
+        <div class="tw-stream-stage">
+          <div class="stream scroll tw-stream">${renderUnifiedStream(t)}</div>
+          <div class="tw-composer-dock">
+            <button type="button" class="tw-scroll-bottom" data-tw-scroll-bottom aria-label="回到底部" title="回到底部">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3.2v9.4"/><path d="M4.2 8.8 8 12.6l3.8-3.8"/></svg>
+            </button>
+            <div class="tw-composer-wrap" data-task-composer></div>
+          </div>
+        </div>
       </div>
 
       ${renderRightArea(t)}
@@ -3918,4 +4021,44 @@
       hideTaskPreview();
     }
   });
+
+  function syncTwScrollBottom(streamEl) {
+    if (!streamEl) return;
+    const stage = streamEl.closest('.tw-stream-stage');
+    const btn = stage && stage.querySelector('[data-tw-scroll-bottom]');
+    if (!btn) return;
+    const dist = streamEl.scrollHeight - streamEl.scrollTop - streamEl.clientHeight;
+    btn.classList.toggle('is-visible', dist > 48);
+  }
+  function syncAllTwScrollBottom() {
+    document.querySelectorAll('.tw-stream').forEach(syncTwScrollBottom);
+  }
+  document.addEventListener('scroll', (e) => {
+    const t = e.target;
+    if (t && t.classList && t.classList.contains('tw-stream')) {
+      syncTwScrollBottom(t);
+    }
+  }, true);
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-tw-scroll-bottom]');
+    if (!btn) return;
+    const stage = btn.closest('.tw-stream-stage');
+    const stream = stage && stage.querySelector('.tw-stream');
+    if (stream) {
+      stream.scrollTo({ top: stream.scrollHeight, behavior: 'smooth' });
+    }
+  });
+  window.addEventListener('resize', syncAllTwScrollBottom);
+  if (typeof MutationObserver !== 'undefined') {
+    let rafId = 0;
+    const obs = new MutationObserver(() => {
+      if (rafId) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        syncAllTwScrollBottom();
+      });
+    });
+    if (document.body) obs.observe(document.body, { childList: true, subtree: true });
+  }
+  requestAnimationFrame(syncAllTwScrollBottom);
 })();
