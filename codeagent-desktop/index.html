@@ -813,7 +813,7 @@ tr:hover .nextbtn{opacity:1}
   border:1px solid var(--border-subtle);border-radius:var(--r-lg);overflow:hidden}
 .dom-r.hidden{display:none}
 /* 任务页只剩控制域 + 产物域两列 */
-.three.two .dom-c{min-width:400px}
+.three.two .dom-c{--conversation-min:360px;min-width:var(--conversation-min)}
 /* 左域收起：整列与其分隔条一起退场 */
 .three.lhide .dom-l,.three.lhide>.rz[data-rz="domLW"]{display:none}
 /* 右域全屏：中间与左侧让位，产物面板接管整块工作区 */
@@ -2603,7 +2603,7 @@ html:is([data-codearts-theme="light"],[data-prism-mode="light"]) .lc-tab.on{
 <link rel="stylesheet" href="assets/dumate-skin.css?v=1">
 <link rel="stylesheet" href="assets/knowledge-center.css?v=2">
 <link rel="stylesheet" href="assets/obsidian-prism.css?v=39">
-<link rel="stylesheet" href="assets/task-workspace.css?v=117">
+<link rel="stylesheet" href="assets/task-workspace.css?v=119">
 <link rel="stylesheet" href="assets/editorial-art/series.css?v=3">
 <link rel="stylesheet" href="assets/global-components.css?v=25">
 <link rel="stylesheet" href="assets/personal-workbenches.css?v=4">
@@ -4584,7 +4584,7 @@ function pTask() {
     </div>
 
     <!-- 右 · 工作对象域 -->
-    ${S.rOpen ? `<div class="rz" data-rz="domRW" data-target=".dom-r" data-min="360" data-max="860" data-inv="1"></div>` + domR(t) : ''}
+    ${S.rOpen ? `<div class="rz" data-rz="domRW" data-target=".dom-r" data-min="360" data-inv="1"></div>` + domR(t) : ''}
   </div>`;
 }
 
@@ -6163,9 +6163,14 @@ document.addEventListener('pointerdown', e => {
   const off = +(rz.dataset.off || 0);
   const inv = rz.dataset.inv === '1';      // 右侧面板：往左拖是变宽
   const min = +rz.dataset.min;
-  const parentW = rz.parentElement ? rz.parentElement.getBoundingClientRect().width : window.innerWidth;
-  const max = inv ? Math.min(+rz.dataset.max, Math.max(min, parentW - 480)) : +rz.dataset.max;
+  // 右侧工具面板最多占用对话流和分割线之外的空间。
+  const max = inv
+    ? Math.max(min, rz.parentElement.clientWidth - rz.offsetWidth - parseFloat(getComputedStyle(rz.previousElementSibling).minWidth))
+    : +rz.dataset.max;
   const x0 = e.clientX, w0 = el.getBoundingClientRect().width;
+  const activeStep = inv && rz.parentElement.querySelector('.tw-chain-node.on');
+  const flow = activeStep && activeStep.closest('.tw-chain-scroll');
+  const keepStepVisible = flow && activeStep.getBoundingClientRect().right <= flow.getBoundingClientRect().right;
   rz.classList.add('dragging');
   document.body.classList.add('rzing');
   try { rz.setPointerCapture(e.pointerId); } catch {}
@@ -6192,6 +6197,9 @@ document.addEventListener('pointerdown', e => {
     document.body.classList.remove('rzing');
     if (typeof rz.blur === 'function') rz.blur();
     S[key] = Math.round(w - off);          // 写回状态，下次渲染沿用
+    if (keepStepVisible && activeStep.getBoundingClientRect().right > flow.getBoundingClientRect().right) {
+      activeStep.scrollIntoView({block:'nearest', inline:'center'});
+    }
   };
   rz.addEventListener('pointermove', move);
   rz.addEventListener('pointerup', up);
@@ -8413,7 +8421,7 @@ let a=document.querySelector(".cbox")||document.querySelector(".wb-shell");if(!a
 </script>
 <script src="assets/knowledge-center.js?v=2"></script>
 <script src="assets/vendor/prism/prism.min.js" data-manual></script>
-<script src="assets/task-workspace.js?v=96"></script></script>
+<script src="assets/task-workspace.js?v=97"></script></script>
 <script src="assets/obsidian-prism.js?v=18"></script>
 <script src="assets/global-search.js"></script>
 </body>

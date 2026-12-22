@@ -3470,7 +3470,7 @@
       </aside>`;
     }
 
-    const splitter = `<div class="rz" data-rz="domRW" data-target=".dom-r" data-min="380" data-max="920" data-inv="1"></div>`;
+    const splitter = `<div class="rz" data-rz="domRW" data-target=".dom-r" data-min="380" data-inv="1"></div>`;
     const isEdgePane = TW.activeTool === 'browser' || TW.activeTool === 'files' || TW.activeTool === 'terminal' || TW.activeTool === 'chat' || TW.activeTool === 'diff' || TW.activeTool === 'trace';
     const body =
       TW.activeTool === 'summary' ? renderToolSummary(t)

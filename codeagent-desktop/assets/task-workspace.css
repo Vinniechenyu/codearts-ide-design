@@ -50,11 +50,12 @@
   box-shadow: none !important;
 }
 .three.two.tw-unified .dom-c {
-  min-width: 480px !important;
-  flex: 1 1 480px !important;
+  min-width: var(--conversation-min) !important;
+  flex: 1 1 var(--conversation-min) !important;
 }
 .three.two.tw-unified:not(.rfull) .dom-r {
-  max-width: calc(100% - 481px) !important;
+  /* 由 flex 收缩右侧面板，保留对话流的最小宽度。 */
+  max-width: none !important;
 }
 .three.two.tw-unified.rfull > .dom-r {max-width:none;min-width:0}
 .tw-unified .session-header .task-back { padding-inline-end:0; }
