@@ -129,15 +129,19 @@ body.rzing *{cursor:col-resize!important}
 /* 自绘标题栏 44px */
 .titlebar{height:44px;flex:0 0 44px;display:flex;align-items:center;gap:12px;padding:0 12px;
   background:transparent;position:relative;z-index:10;user-select:none}
-.tb-space{display:flex;align-items:center;gap:8px;height:28px;padding:0 10px;border-radius:var(--r-sm);
+.tb-space{display:flex;align-items:center;gap:8px;height:28px;padding:0 10px;border-radius:var(--r-sm);white-space:nowrap;
   transition:background var(--mo-state) var(--ease)}
-.tb-logo{width:20px;height:20px;border-radius:var(--r-sm);flex:0 0 20px;display:block;object-fit:contain}
+/* Frame the 56 × 56 mark at (60, 47) in the supplied 436 × 124 image. */
+.desktop-logo{display:block;width:32px;height:32px;flex:none;
+  background:url("assets/codeagent-desktop-brand.png") no-repeat 15.7895% 69.1176% / 778.5714% auto;
+  filter:url(#desktop-logo-alpha)}
 /* 搜索框相对整个标题栏居中：脱离 flex 流，不受左右两组元素宽度差影响 */
 .tb-search{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
-  width:min(520px,max(140px,calc(100% - 440px)));flex:none;margin:0;
+  width:min(520px,max(140px,calc(100% - 480px)));flex:none;margin:0;
   height:34px;display:flex;align-items:center;gap:8px;
   padding:0 10px;border-radius:var(--r-sm);background:var(--a-100);color:var(--text-3);
   border:1px solid transparent;transition:all var(--mo-state) var(--ease)}
+@media(min-width:801px){.tb-space:not(:first-child) + .tb-search{max-width:calc(100% - 560px)}}
 .tb-search:hover{border-color:var(--border-strong)}
 .tb-right{display:flex;align-items:center;gap:4px;margin-left:auto}
 .ide-btn{height:28px;display:inline-flex;align-items:center;gap:4px;padding:0 8px 0 10px;
@@ -2601,7 +2605,7 @@ html:is([data-codearts-theme="light"],[data-prism-mode="light"]) .lc-tab.on{
 <link rel="stylesheet" href="assets/obsidian-prism.css?v=38">
 <link rel="stylesheet" href="assets/task-workspace.css?v=107">
 <link rel="stylesheet" href="assets/editorial-art/series.css?v=3">
-<link rel="stylesheet" href="assets/global-components.css?v=24">
+<link rel="stylesheet" href="assets/global-components.css?v=25">
 <link rel="stylesheet" href="assets/personal-workbenches.css?v=4">
 <script src="assets/workbench-canvas.js?v=1"></script>
 <script src="assets/model-catalog.js?v=3"></script>
@@ -2619,6 +2623,11 @@ html:is([data-codearts-theme="light"],[data-prism-mode="light"]) .lc-tab.on{
 <body>
 
 <svg style="display:none" aria-hidden="true"><defs>
+  <filter id="desktop-logo-alpha" color-interpolation-filters="sRGB">
+    <!-- Subtract the white matte from both color and opacity at the mark's edges. -->
+    <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  1 1 1 0 -2" result="matte"/>
+    <feComposite in="SourceGraphic" in2="matte" operator="arithmetic" k2="1" k3="-1"/>
+  </filter>
 <!-- Lucide v0.511.0, ISC license: see LUCIDE-LICENSE.txt -->
 <g id="i-nav-new"><path d="M12 4H6a3 3 0 0 0-3 3v11a3 3 0 0 0 3 3h11a3 3 0 0 0 3-3v-6"/><path d="m10 14 1-4L18.5 2.5a2.12 2.12 0 0 1 3 3L14 13Z"/></g>
 <g id="i-nav-home"><rect x="3" y="3" width="7" height="7" rx="1.8"/><rect x="14" y="3" width="7" height="7" rx="1.8"/><rect x="3" y="14" width="7" height="7" rx="1.8"/><rect x="14" y="14" width="7" height="7" rx="1.8"/></g>
@@ -2787,7 +2796,7 @@ const av = (c, k, size) => c === '我' && localStorage.getItem('codeagent.avatar
   `<span class="av settings-avatar" style="background:${settingsAvatarColor()};width:${size||24}px;height:${size||24}px">${localStorage.getItem('codeagent.avatarIcon')==='emoji'?'🙂':'V'}</span>` :
   `<img class="av img ${c === '我' ? 'me' : ''} ${k || ''}" src="${c === '我' ? USER_AVATAR : AVA[avKey(c)]}" alt="${c === '我' ? '我' : c}"${size ? ` style="width:${size}px;height:${size}px"` : ''}>`;
 
-const LOGO = 'assets/logo-blue-purple.svg?v=blue2';
+const LOGO = '<span class="desktop-logo" aria-hidden="true"></span>';
 
 const ic = (n, s = 16, cls = '', color = '') =>
   `<svg class="ico i-${n} ${cls}"${color?' style="color:'+color+'!important;stroke:currentColor"':''} width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-${n}"/></svg>`;
@@ -3905,7 +3914,7 @@ function handleClientWindow(action) {
   const dialog=document.createElement('dialog');
   dialog.className='client-paused';
   dialog.setAttribute('aria-label',minimized?'客户端已最小化':'客户端已关闭');
-  dialog.innerHTML=`<img width="32" height="32" src="${LOGO}" alt=""><strong>CodeAgent</strong><button>${minimized?'还原窗口':'重新打开客户端'}</button>`;
+  dialog.innerHTML=`${LOGO}<strong>CodeAgent Desktop</strong><button>${minimized?'还原窗口':'重新打开客户端'}</button>`;
   dialog.querySelector('button').onclick=()=>dialog.close();
   dialog.onclose=()=>dialog.remove();
   document.body.append(dialog);
@@ -3928,9 +3937,9 @@ function shell() {
   <div class="titlebar">
     ${S.page === 'review' ? `<button class="iconbtn tip ${S.lOpen ? '' : 'off'}" data-act="toggleL"
       data-tip="${S.lOpen ? '收起左侧列表' : '展开左侧列表'}">${ic('sideL')}</button>` : ''}
-    <div class="tb-space">
-      <img class="tb-logo" src="${LOGO}" alt="CodeAgent">
-      <span class="t-13" style="font-weight:600">CodeAgent</span>
+    <div class="tb-space" role="img" aria-label="CodeAgent Desktop">
+      ${LOGO}
+      <span class="t-13" style="font-weight:600">CodeAgent Desktop</span>
     </div>
 
     <button class="tb-search" data-act="globalSearch" aria-haspopup="dialog" aria-label="全局搜索">
