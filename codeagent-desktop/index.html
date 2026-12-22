@@ -2602,8 +2602,8 @@ html:is([data-codearts-theme="light"],[data-prism-mode="light"]) .lc-tab.on{
 <link rel="stylesheet" href="assets/affect-refinement.css?v=3">
 <link rel="stylesheet" href="assets/dumate-skin.css?v=1">
 <link rel="stylesheet" href="assets/knowledge-center.css?v=2">
-<link rel="stylesheet" href="assets/obsidian-prism.css?v=38">
-<link rel="stylesheet" href="assets/task-workspace.css?v=107">
+<link rel="stylesheet" href="assets/obsidian-prism.css?v=39">
+<link rel="stylesheet" href="assets/task-workspace.css?v=117">
 <link rel="stylesheet" href="assets/editorial-art/series.css?v=3">
 <link rel="stylesheet" href="assets/global-components.css?v=25">
 <link rel="stylesheet" href="assets/personal-workbenches.css?v=4">
@@ -2617,7 +2617,7 @@ html:is([data-codearts-theme="light"],[data-prism-mode="light"]) .lc-tab.on{
 <link rel="stylesheet" href="assets/cover-art.css?v=4">
 <script src="assets/cover-art.js?v=2"></script>
 <script src="assets/workspace-appearance.js?v=3"></script>
-<script src="assets/task-actions.js?v=6"></script>
+<script src="assets/task-actions.js?v=7"></script>
 <script src="assets/task-sections.js?v=1"></script>
 </head>
 <body>
@@ -2674,6 +2674,7 @@ html:is([data-codearts-theme="light"],[data-prism-mode="light"]) .lc-tab.on{
 <g id="i-shield" data-lucide="shield-check"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></g>
 <g id="i-trash"><path d="M3 6h18M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 6l1 14a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7"/></g>
 <g id="i-event-trigger"><path d="m13 2-9 12h7l-1 8 10-13h-7l1-7Z"/></g>
+<g id="i-running"><circle cx="12" cy="12" r="9" opacity=".26"/><path d="M12 3a9 9 0 0 1 6.36 15.36" stroke-width="3"/></g>
 <g id="i-play" data-lucide="play"><polygon points="6 3 20 12 6 21 6 3"/></g>
 <g id="i-pause" data-lucide="pause"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></g>
 <g id="i-camera" data-lucide="camera"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></g>
@@ -2920,6 +2921,7 @@ const DATA = {
       now: '已完成话题读取与 Spec 草稿整理，当前停在 1.3 等待 Owner 确认',
       trigger: 'Workflow · SpecX 需求到交付', team: [['V','c2'],['码','c1']],
       workflow: {
+        name: 'SpecX 需求到交付',
         stages: [
           {
             id: 'stg-1',
@@ -3569,12 +3571,43 @@ const launchWorkflows = [
     desc:'读取 MR 变更差异，按逻辑、安全与性能多维输出评审意见',
     stages:[
       {id:'cr-1', label:'1. 变更读取', steps:[
-        {id:'1.1', label:'1.1 读取 MR 变更与上下文', required:true}
+        {id:'1.1', label:'1.1 读取 MR 变更与上下文', required:true,agent:'代码评审',desc:'关联变更文件与需求说明。'}
       ]},
       {id:'cr-2', label:'2. 多维评审', steps:[
-        {id:'2.1', label:'2.1 逻辑与边界风险审查', required:true},
-        {id:'2.2', label:'2.2 性能与安全扫描', required:false},
-        {id:'2.3', label:'2.3 整理结构化评审意见', required:true}
+        {id:'2.1', label:'2.1 逻辑与边界风险审查', required:true,agent:'代码评审',desc:'检查异常分支和边界条件。'},
+        {id:'2.2', label:'2.2 性能与安全扫描', required:false,agent:'安全审计',desc:'排查性能瓶颈和安全风险。'},
+        {id:'2.3', label:'2.3 整理结构化评审意见', required:true,agent:'代码评审',desc:'按风险等级汇总修改建议。'}
+      ]}
+    ]
+  },
+  {
+    id:'parallel-design',name:'交互原型评审与交付',
+    desc:'搭建交互原型，验证并行流程与主子任务导航，汇总评审意见',
+    stages:[
+      {id:'requirements',label:'1. 需求梳理',steps:[
+        {id:'1.1',label:'1.1 梳理交互需求',required:true,agent:'需求分析',prompt:'明确步骤的执行顺序、并行关系和子任务入口。',desc:'梳理步骤依赖和并行条件。'},
+        {id:'1.2',label:'1.2 明确使用场景',agent:'需求分析',desc:'区分串行、并行与嵌套。'},
+        {id:'1.3',label:'1.3 制定验收标准',agent:'交互测试',desc:'定义状态和跳转规则。'}
+      ]},
+      {id:'design',label:'2. 交互方案',steps:[
+        {id:'2.1',label:'2.1 编排任务流程',agent:'原型设计',desc:'标注分支位置与汇合条件。'},
+        {id:'2.2',label:'2.2 设计节点状态',agent:'原型设计',desc:'区分执行状态与选中状态。'},
+        {id:'2.3',label:'2.3 搭建交互原型',required:true,agent:'原型设计',prompt:'完成流程图、侧栏任务树和子任务详情的交互原型。',desc:'绘制流程图与侧栏任务树。'}
+      ]},
+      {id:'validation',label:'3. 原型验证',steps:[
+        {id:'3.1',label:'3.1 验证分支连线',required:true,agent:'交互测试',prompt:'检查并行步骤两侧的分叉与汇合，验证窄屏下的连线位置。',desc:'检查分支连线与汇合位置。'},
+        {id:'3.2',label:'3.2 检查任务树跳转',agent:'导航测试',prompt:'验证任务树展开、收起、打开子任务和返回主任务。',desc:'验证主子任务间的跳转。'},
+        {id:'3.3',label:'3.3 评审原型代码',agent:'代码评审',prompt:'检查节点状态与子任务进度是否同步。',desc:'核对节点与子任务的状态。'}
+      ]},
+      {id:'review',label:'4. 评审与修订',steps:[
+        {id:'4.1',label:'4.1 汇总评审意见',required:true,agent:'需求分析',desc:'合并三个分支的验证结果。'},
+        {id:'4.2',label:'4.2 修订交互原型',agent:'原型设计',desc:'调整连线、状态与导航。'},
+        {id:'4.3',label:'4.3 回归验证',agent:'交互测试',desc:'复测修改后的关键路径。'}
+      ]},
+      {id:'delivery',label:'5. 设计交付',steps:[
+        {id:'5.1',label:'5.1 补充交互标注',agent:'原型设计',desc:'标注切换规则和异常提示。'},
+        {id:'5.2',label:'5.2 核对交付清单',agent:'设计交付',desc:'核对标注与测试记录。'},
+        {id:'5.3',label:'5.3 交付最终设计稿',required:true,agent:'设计交付',desc:'提交设计稿和交互说明。'}
       ]}
     ]
   }
@@ -3583,22 +3616,122 @@ function getLaunchWorkflowStages(flow) {
   if(!flow)return [];
   return flow.stages || [{id:'stg-1',label:flow.name,steps:(flow.steps||[]).map((label,i)=>({id:'1.'+(i+1),label,required:i===0}))}];
 }
-function newWorkflowRun(id, prompt, selectedStepIds) {
+// The preview and launch use the same step references, including skipped steps' original numbers.
+function parallelWorkflowSteps(flow, prompt) {
+  const result=new Map();
+  const steps=getLaunchWorkflowStages(flow).flatMap(stage=>stage.steps);
+  const normalized=prompt.normalize('NFKC').toLowerCase();
+  const parallel=/并行|并发|同时执行|\bparallel(?:ize)?\b/;
+  const clauses=[];
+  for(const sentence of normalized.split(/[。；;！!\n]/)){
+    let clause='';
+    for(const part of sentence.split(/,(?=\s*(?:第|step|步骤|\d+\.\d+|并行))/)){
+      if(parallel.test(clause)||/串行|顺序执行/.test(clause)){clauses.push(clause);clause='';}
+      clause+=part+' ';
+    }
+    clauses.push(clause);
+  }
+  for(const clause of clauses){
+    if(!parallel.test(clause))continue;
+    const negative=/(?:不要|不用|无需|取消|禁止|不允许|不需要|不)\s*(?:再|开启)?\s*(?:并行|并发|同时执行)|\b(?:not|never) (?:in )?parallel/.test(clause);
+    const compact=clause.replace(/\s/g,'');
+    const namedFlow=launchWorkflows.find(item=>item!==flow &&
+      (compact.includes(item.name.toLowerCase().replace(/\s/g,'')) || compact.includes(item.id)));
+    const nested=namedFlow || (/(?:新建|另起|新的?|子|独立|作为|使用|调用|启动|运行|new|sub)(?:一个)?(?:workflow|工作流)/.test(compact)?flow:null);
+    const ids=new Set(clause.match(/\d+\.\d+/g));
+    for(const match of clause.matchAll(/(?:step\s*#?|步骤\s*|第\s*)(\d+|[一二三四五六七八九])(?![\d.])\s*步?/g)){
+      const index=Number(match[1]) || '零一二三四五六七八九'.indexOf(match[1]);
+      if(steps[index-1])ids.add(steps[index-1].id);
+    }
+    for(const step of steps){
+      const label=step.label.slice(step.id.length).replace(/\s/g,'').toLowerCase();
+      if(!ids.has(step.id)&&!compact.includes(label))continue;
+      if(negative)result.delete(step.id);
+      else result.set(step.id,{workflow:nested});
+    }
+  }
+  return result;
+}
+// Keep adjacent parallel steps together. A single branch runs alongside a neighboring step.
+function workflowColumns(steps) {
+  const columns=[];
+  for(let i=0;i<steps.length;){
+    const start=i++;
+    if(!steps[start].parallel){columns.push([steps[start]]);continue;}
+    while(steps[i]?.parallel)i++;
+    const group=steps.slice(start,i);
+    if(group.length===1){
+      const prev=columns.at(-1);
+      const sameStage=prev?.[0].stageId===group[0].stageId;
+      if(prev && (sameStage || !steps[i]))group.unshift(...columns.pop());
+      else if(steps[i])group.push(steps[i++]);
+    }
+    columns.push(group);
+  }
+  return columns;
+}
+function newWorkflowRun(id, prompt, selectedStepIds, parallel=new Map(), pending=false, cards=false) {
   const flow=launchWorkflows.find(f=>f.id===id);
   if(!flow)return null;
   const pickSet=Array.isArray(selectedStepIds)&&selectedStepIds.length?new Set(selectedStepIds):null;
-  let firstAssigned=false;
   const stages=getLaunchWorkflowStages(flow).map(stage=>{
     const steps=stage.steps
       .filter(step=>!pickSet || step.required || pickSet.has(step.id))
       .map(step=>{
-        const st=!firstAssigned?(firstAssigned=true,'run'):'pend';
-        return {id:step.id,label:step.label,prompt:step.prompt||prompt,st,dur:st==='run'?'进行中':'—',tok:0};
+        const branch=parallel.get(step.id);
+        return {id:step.id,stageId:stage.id,label:step.label,prompt:step.prompt||step.desc||prompt,tok:0,
+          ...(cards?{card:{role:step.agent,desc:step.desc,icon:step.icon}}:{}),
+          ...(branch?{parallel:true,childWorkflowId:branch.workflow?.id}:{})};
       });
     return {id:stage.id,label:stage.label,steps};
   }).filter(stg=>stg.steps.length>0);
-  return {name:flow.name,stages};
+  // The prototype opens on the first parallel group, with its predecessors completed.
+  const columns=workflowColumns(stages.flatMap(stage=>stage.steps));
+  const current=Math.max(0,columns.findIndex(group=>group.some(step=>step.parallel)));
+  columns.forEach((group,i)=>group.forEach(step=>{
+    step.st=pending || i>current?'pend':i===current?'run':'done';
+    step.dur=step.st==='run'?'进行中':'—';
+  }));
+  return {name:flow.name,stages,cards};
 }
+function launchParallelTasks(parent) {
+  const steps=parent.workflow.stages.flatMap(stage=>stage.steps);
+  const branches=steps.filter(step=>step.parallel);
+  if(!branches.length)return;
+  for(const step of branches){
+    const id=nextTaskId();
+    const title=step.label.slice(step.id.length).trim();
+    const {workflowId,workflowStepIds,...base}=parent.launchConfig;
+    const pending=step.st==='pend';
+    const workflow=step.childWorkflowId?newWorkflowRun(step.childWorkflowId,title,null,new Map(),pending,parent.workflow.cards):null;
+    const mode=workflow?'Workflow':'Agent';
+    const config={...base,parentTaskId:parent.id,parallelStepId:step.id,prompt:step.prompt===base.prompt?title:step.prompt,
+      stack:base.stack?.replace(/Workflow$/,mode)||mode,...(workflow?{workflowId:step.childWorkflowId}:{})};
+    const childSteps=workflow?.stages.flatMap(stage=>stage.steps);
+    DATA.tasks.push({id,proj:parent.proj,kind:parent.kind,team:parent.team,branch:parent.branch,
+      title:workflow?workflow.name:title,trigger:'并行步骤 · '+step.label,ts:'刚刚',updatedAt:parent.updatedAt,
+      createdAt:parent.createdAt,st:pending?'pending':'run',now:pending?'等待前置步骤完成':childSteps?.[0].label||title,launchConfig:config,workflow,
+      stages:(childSteps||[step]).map(s=>[s.st,s.label,s.prompt]),arts:[],ev:[]});
+    step.childTaskId=id;
+    step.summary=(pending?'待执行':'并行执行')+' · '+(workflow?.name||title);
+  }
+  parent.now=steps.filter(step=>step.st==='run').map(step=>step.label).join('、')+' 正在并行执行';
+  parent.stages=steps.map(step=>[step.st,step.label,step.summary||step.prompt]);
+}
+function seedParallelDesign(cards=false) {
+  const flow=launchWorkflows.find(item=>item.id==='parallel-design');
+  const prompt='设计 Workflow 的并行交互。搭建原型后，步骤 3.1 和 3.2 并行执行，步骤 3.3 并行运行「代码评审」Workflow。全部完成后汇总评审意见并交付设计稿。';
+  const parent={
+    id:nextTaskId(),proj:'codeagent-desktop',kind:'code',title:cards?'方案 2 · Workflow 卡片式':'Workflow 并行交互设计',globalPin:true,
+    branch:'feat/workflow-parallel',ts:'刚刚',st:'run',trigger:'你 · 手动发起',team:[['V','c2'],['码','c1']],
+    launchConfig:{prompt,workflowId:flow.id,workspaceId:'codeagent-desktop',target:'本地',stack:'GLM-5 · Workflow'},
+    workflow:newWorkflowRun(flow.id,prompt,null,parallelWorkflowSteps(flow,prompt),false,cards),arts:[],ev:[]
+  };
+  DATA.tasks.push(parent);
+  launchParallelTasks(parent);
+}
+seedParallelDesign();
+seedParallelDesign(true);
 // 编程任务用分支表达位置；通用任务用产物表达，不把 git 概念顶到通用用户面前
 const where = (t, full) => t.kind === 'code'
   ? `<span class="branch">${ic('branch', 11)}${full ? t.branch : t.branch.split('/')[1]}</span>`
@@ -3756,8 +3889,16 @@ function railTriggerMark(item) {
   const type=trigger.startsWith('定时')?['clock','定时任务']:trigger.startsWith('事件')?['event-trigger','事件触发任务']:null;
   return type?`<i class="rail-trigger-mark" role="img" aria-label="${type[1]}">${ic(type[0],13)}</i>`:'';
 }
+function railOwner(task) {
+  if(!task.launchConfig?.parallelStepId || task.globalPin || assignedSection(task.id))return task;
+  const parent=T(task.launchConfig.parentTaskId);
+  return parent && !parent.deleted && !parent.railArchived ? parent : task;
+}
 function railEntriesFor(group) {
-  const tasks=railTasks().filter(t=>{const custom=assignedSection(t.id);return (!t.globalPin||custom) && (custom?.id||railWorkspaceId(t))===group});
+  const tasks=railTasks().filter(t=>{
+    const owner=railOwner(t),custom=assignedSection(owner.id);
+    return (!owner.globalPin||custom) && (custom?.id||railWorkspaceId(owner))===group;
+  });
   const rules=DATA.autos.filter(rule=>{
     const space=ruleWorkspaceId(rule);
     return (assignedSection(rule.id)?.id||space)===group && (S.railScope==='all'||S.railScope===space) &&
@@ -3785,6 +3926,29 @@ function railEntryRow(entry,compact=false) {
   if(!entry.trig)return compact?compactTaskRow(entry):railTaskRow(entry);
   return `<button class="${compact?'popover-item':'personal-row'} rail-rule-row" data-act="autoEntry" data-preview-rule="${entry.id}" data-v="${entry.id}">${railEntryTitle(entry)}${entry.env==='cloud'?`<span class="rail-rule-cloud" role="img" aria-label="云端">${ic('cloud',14)}</span>`:''}${railTriggerMark(entry)}</button>`;
 }
+const collapsedWorkflows=new Set();
+function railTaskTree(entries,compact=false) {
+  const children=new Map();
+  const ids=new Set(entries.map(entry=>entry.id));
+  const roots=entries.filter(entry=>{
+    const config=entry.launchConfig;
+    if(!config?.parallelStepId||!ids.has(config.parentTaskId))return true;
+    if(!children.has(config.parentTaskId))children.set(config.parentTaskId,[]);
+    children.get(config.parentTaskId).push(entry);
+    return false;
+  });
+  function row(entry) {
+    const item=railEntryRow(entry,compact);
+    const branches=children.get(entry.id);
+    if(!branches)return item;
+    const open=!collapsedWorkflows.has(entry.id);
+    return `<div class="wf-tree">
+      <div class="wf-tree-head">${item}<button class="wf-tree-toggle" data-act="toggleWorkflowTree" data-v="${entry.id}" aria-label="${open?'收起':'展开'} ${branches.length} 个子任务" aria-expanded="${open}">${ic(open?'chevd':'chev',13)}</button></div>
+      <div class="wf-tree-children" role="group" aria-label="并行子任务" ${open?'':'hidden'}>${branches.map(child=>`<div class="wf-tree-branch">${row(child)}</div>`).join('')}</div>
+    </div>`;
+  }
+  return roots.map(row).join('');
+}
 function extraRailGroups(compact=false) {
   return [...railSections,{id:noProject.n,name:'最近'}].map(group=>{
     const entries=railEntriesFor(group.id);
@@ -3792,7 +3956,7 @@ function extraRailGroups(compact=false) {
     const open=!closedRailSections.has(group.id),controls='rail-entries-'+group.id;
     return `<section class="${compact?'':'nav-group personal'}" data-rail-section="${group.id}">
       <div class="personal-head"><button class="space-label" data-act="railSectionToggle" data-v="${group.id}" aria-expanded="${open}" aria-controls="${controls}">${esc(group.name)}${ic('chev',12)}</button></div>
-      <div id="${controls}" ${open?'':'hidden'}>${entries.map(item=>railEntryRow(item,compact)).join('')||'<div class="rail-empty">暂无任务</div>'}</div></section>`;
+      <div id="${controls}" ${open?'':'hidden'}>${railTaskTree(entries,compact)||'<div class="rail-empty">暂无任务</div>'}</div></section>`;
   }).join('');
 }
 function taskListState(st) { return st === 'verify' ? 'wait' : st; }
@@ -3808,13 +3972,13 @@ function compactTasks() {
 }
 function compactPinnedTasks() {
   const spaces=railProjects(DATA.projects).filter(p=>p.pin);
-  const tasks=activeTasks().filter(t=>t.globalPin);
-  return spaces.length||tasks.length?`<section aria-label="置顶"><div class="popover-heading">置顶</div>${spaces.map(compactProjectTasks).join('')}${tasks.map(compactTaskRow).join('')}</section>`:'';
+  const tasks=activeTasks().filter(t=>railOwner(t).globalPin);
+  return spaces.length||tasks.length?`<section aria-label="置顶"><div class="popover-heading">置顶</div>${spaces.map(compactProjectTasks).join('')}${railTaskTree(tasks,true)}</section>`:'';
 }
 function compactProjectTasks(project) {
   return `<section>
         <div class="popover-project">${railWorkspaceGlyph(project,14)}<span>${esc(project.label)}</span></div>
-        ${railEntriesFor(project.n).map(entry=>railEntryRow(entry,true)).join('')}
+        ${railTaskTree(railEntriesFor(project.n),true)}
       </section>`;
 }
 function compactTaskRow(task) {
@@ -3834,6 +3998,12 @@ function railTasks() {
   if(S.railScope.startsWith('ssh-')&&!remoteRailWorkspaces().some(p=>p.n===S.railScope))S.railScope='all';
   const tasks=activeTasks().filter(t=>(S.railScope==='all'||railWorkspaceId(t)===S.railScope) &&
     (S.railStatus==='all'||taskListState(t.st)===S.railStatus) && taskMatches(t,S.railQuery,'all'));
+  if(S.railQuery || S.railStatus!=='all'){
+    for(const task of tasks){
+      const owner=railOwner(task);
+      if(!tasks.includes(owner))tasks.push(owner);
+    }
+  }
   const priority=['wait','fail','verify','run','done'];
   function age(t) {
     const digits=(t.ts.match(/\d+/g)||[]).map(Number);
@@ -3858,7 +4028,7 @@ function railTaskRow(t) {
 }
 function railTaskRows(tasks) {
   if(!tasks.length)return '<div class="rail-empty">没有匹配的任务</div>';
-  return tasks.map(entry=>railEntryRow(entry)).join('');
+  return railTaskTree(tasks);
 }
 function railMenuBody() {
   const labels={railSort:'排序方式',railStatus:'执行状态',railScope:'任务范围'};
@@ -3886,11 +4056,11 @@ function workspaceRows(pinned = false) {
   }).join('');
 }
 function pinnedRail() {
-  const tasks = railTasks().filter(t=>t.globalPin);
+  const tasks = railTasks().filter(t=>railOwner(t).globalPin);
   const spaces = workspaceRows(true);
   if (!spaces && !tasks.length) return '';
   return `<section class="nav-group personal" aria-label="置顶"><div class="personal-head"><button class="space-label" data-act="togglePinnedGroup" aria-controls="railPinnedRows" aria-expanded="${S.pinnedGroupOpen}">置顶${ic('chev',12)}</button></div>
-    <div id="railPinnedRows" ${S.pinnedGroupOpen?'':'hidden'}>${spaces}${tasks.map(railTaskRow).join('')}</div></section>`;
+    <div id="railPinnedRows" ${S.pinnedGroupOpen?'':'hidden'}>${spaces}${railTaskTree(tasks)}</div></section>`;
 }
 function workspaceRail() {
   return `<div id="railPinned">${pinnedRail()}</div><section class="nav-group personal"><div class="personal-head"><button class="space-label" data-act="toggleWorkspaceGroup" aria-expanded="${S.workspaceGroupOpen}" aria-controls="railProjectRows">工作空间${ic('chev',12)}</button>
@@ -5517,6 +5687,35 @@ function render() {
     }
   };
   window.affectUI?.mount();
+  if(S.page==='task'){
+    if(S.railOpen)document.querySelector('.rail-nav .wf-tree .personal-row.on')?.closest('.wf-tree')?.scrollIntoView({block:'nearest'});
+    const node=document.querySelector('.tw-chain-node.on');
+    if(node){
+      const current=node.closest('.tw-chain-group') || node;
+      const viewport=node.closest('.tw-chain-scroll');
+      // Keep the stage heading in view until the last column of its stage scrolls past.
+      const ranges=[];
+      for(const column of viewport.querySelectorAll('.tw-chain-column')){
+        const head=column.querySelector('.tw-stage-head:not(:empty)');
+        if(head)ranges.push({head,start:column,end:column});
+        else if(ranges.length)ranges.at(-1).end=column;
+      }
+      function pinStageHeadings(){
+        const left=viewport.getBoundingClientRect().left+4;
+        for(const {head,start,end} of ranges){
+          if(start===end)continue;
+          const x=start.getBoundingClientRect().left;
+          const limit=end.getBoundingClientRect().right-x-head.offsetWidth;
+          head.style.transform='translateX('+Math.max(0,Math.min(left-x,limit))+'px)';
+        }
+      }
+      viewport.addEventListener('scroll',pinStageHeadings,{passive:true});
+      if(current.getBoundingClientRect().right>viewport.getBoundingClientRect().right-4)
+        current.scrollIntoView({block:'nearest',inline:'center'});
+      node.scrollIntoView({block:'nearest',inline:'nearest'});
+      pinStageHeadings();
+    }
+  }
   S.launchWorkspace=null;
   const ta = document.getElementById('cmtIn'); if (ta) ta.focus();
 }
@@ -5631,21 +5830,21 @@ function taskPeekMode(t) {
   const workflow=t.workflow || t.launchConfig?.mode==='Workflow' || t.launchConfig?.workflowId;
   return `<span class="quick-kind">${ic(workflow?'workflow':'bot',13)}${workflow?'Workflow':'Agent'}</span>`;
 }
-function taskPeekContent(t) {
-  const project=P(t.proj), automatic=t.trigger.startsWith('自动化');
-  const rule=automatic && DATA.autos.find(a=>a.last[2]===t.id);
-  const trigger=rule ? (rule.trig.startsWith('定时')?'定时':'事件') : automatic?'自动':'临时';
-  const members=t.team.slice(0,2);
-  return `<header><span>${trigger}任务</span><b>${esc(t.title)}</b></header>
-    <div class="peek-facts">
-      <span>${taskRuntimeIndicator(t,13)}</span>
-      <span>${ic('list',13)}${kindName(t.kind)}任务</span>
-      ${taskPeekMode(t)}
-      <span>${ic('doc',13)}${trigger}触发</span>
-    </div>
-    <div class="peek-people">${avs(members)}${t.team.length>2?`<i>+${t.team.length-2}</i>`:''}<time>${esc(t.ts)}</time></div>
-    <div class="peek-owner">所属 · ${t.proj==='team-workspace'?'团队':'个人'}（${esc(project.label)}）</div>
-    <div class="peek-owner">负责人 · ${esc(t.owner||'未指定')}　执行者 · ${esc(t.launchConfig?.expertName || (t.kind==='code'?'代码实现搭档':'研究核验搭档'))}</div>`;
+function taskPeekContent(task,rule) {
+  const project=P(rule?ruleWorkspaceId(rule):task.proj) || noProject;
+  const cloud=rule?.env==='cloud';
+  const environment=rule?ic(cloud?'cloud':'monitor',13)+(cloud?'云端':'本地'):taskRuntimeIndicator(task,13);
+  const mode=rule
+    ? `<span class="quick-kind">${ic(rule.trig.startsWith('定时')?'clock':'event-trigger',13)}<span>${esc(rule.trig)}</span></span><span>${rule.on?'已启用':'已暂停'}</span>`
+    : taskPeekMode(task);
+  const time=rule?rule.last?.[1]?.split(' · ')[0]:task.ts;
+  return `<div class="quick-head"><strong class="quick-title">${esc(rule?rule.n:task.title)}</strong>
+      <span class="quick-environment">${environment}</span></div>
+    <div class="quick-meta">${mode}</div>
+    <div class="quick-meta">
+      <span class="quick-space">${workspaceGlyph(project,14,'folder')}<span>${esc(project.label)}</span></span>
+      <time class="quick-runtime">${esc(time||'')}</time>
+    </div>`;
 }
 function hideTaskPreview(){document.getElementById('taskPeek')?.remove();}
 function showTaskPreview(e) {
@@ -5656,22 +5855,7 @@ function showTaskPreview(e) {
   hideTaskPreview();
   const peek=document.createElement('aside');
   peek.id='taskPeek';peek.setAttribute('popover','manual');
-  if(rule) {
-    const cloud=rule.env==='cloud';
-    peek.innerHTML=`<strong>${esc(rule.n)}</strong><p>${esc(rule.d)}</p><small>${esc(rule.trig)} · ${rule.on?'已启用':'已暂停'}</small>
-      <footer><span>运行环境</span><span class="quick-environment">${ic(cloud?'cloud':'monitor',13)}${cloud?'云端':'本地'}</span></footer>
-      ${rule.last?.[1]?`<footer><span>最近运行</span><time>${esc(rule.last[1])}</time></footer>`:''}`;
-  } else if(row.classList.contains('personal-line')) {
-    const project=P(task.proj);
-    peek.innerHTML=`<div class="quick-head"><strong class="quick-title">${esc(task.title)}</strong>
-      <span class="quick-environment">${taskRuntimeIndicator(task,13)}</span></div>
-      <div class="quick-meta">
-        <div class="quick-context">${taskPeekMode(task)}<span class="quick-space">${workspaceGlyph(project,14,'folder')}<span>${esc(project.label)}</span></span></div>
-        <span class="quick-runtime">${esc(task.ts)}</span>
-      </div>`;
-  } else {
-    peek.innerHTML=taskPeekContent(task);
-  }
+  peek.innerHTML=taskPeekContent(task,rule);
   document.body.append(peek);peek.showPopover();
   const r=row.getBoundingClientRect();
   peek.style.left=Math.max(8,r.right+12+peek.offsetWidth<=innerWidth?r.right+12:r.left-peek.offsetWidth-12)+'px';
@@ -5807,10 +5991,24 @@ document.addEventListener('click', e => {
       el.setAttribute('aria-expanded',String(S.workspaceGroupOpen));
       document.getElementById('railProjectRows').hidden=!S.workspaceGroupOpen;
       return;
+    case 'toggleWorkflowTree': {
+      const open=collapsedWorkflows.has(v);
+      if(open)collapsedWorkflows.delete(v);else collapsedWorkflows.add(v);
+      const list=el.closest('.wf-tree-head').nextElementSibling;
+      list.hidden=!open;
+      el.setAttribute('aria-expanded',String(open));
+      el.setAttribute('aria-label',(open?'收起':'展开')+' '+list.childElementCount+' 个子任务');
+      el.innerHTML=ic(open?'chevd':'chev',13);
+      return;
+    }
     case 'railSpace': S.projOpen.has(v)?S.projOpen.delete(v):S.projOpen.add(v); refreshRailRows(); return;
     case 'railSearch': S.railSearch=!S.railSearch;  S.railQuery=''; render(); document.getElementById('railQuery')?.focus(); return;
     case 'railReset': Object.assign(S,{railScope:'all',railStatus:'all',railSort:'priority',railQuery:'',railSearch:false}); break;
-    case 'task': S.taskView='summary'; if (!T(v) || T(v).deleted) return; if(T(v).unread)changeTask(T(v),{unread:false}); S.page = 'task'; S.taskId = v; S.rTab = 'progress'; S.cmtLine = null; S.trStep = null; S.mode = T(v).kind; S.projOpen.add(railWorkspaceId(T(v))); break;
+    case 'task':
+      if (!T(v) || T(v).deleted) return;
+      if(T(v).launchConfig?.parallelStepId)collapsedWorkflows.delete(T(v).launchConfig.parentTaskId);
+      if(T(v).unread)changeTask(T(v),{unread:false});
+      S.taskView='summary'; S.page = 'task'; S.taskId = v; S.rTab = 'progress'; S.cmtLine = null; S.trStep = null; S.mode = T(v).kind; S.projOpen.add(railWorkspaceId(T(v))); break;
     case 'bview': S.boardView = v; break;
     case 'rtab': S.artIdx = null; S.rTab = v; S.cmtLine = null; break;
     case 'trstep': S.trStep = S.trStep === +v ? null : +v; break;
@@ -5896,8 +6094,14 @@ document.addEventListener('click', e => {
       const workbench=buildWorkbench ? personalWorkbenches.buildFromTask(config,id) : null;
       if (buildWorkbench && !workbench) return;
       clientLog('info','已创建任务');
-      const workflow=config.workflowId?newWorkflowRun(config.workflowId,config.prompt,config.workflowStepIds):null;
+      const flow=launchWorkflows.find(item=>item.id===config.workflowId);
+      const workflow=flow?newWorkflowRun(flow.id,config.prompt,config.workflowStepIds,parallelWorkflowSteps(flow,config.prompt)):null;
       if (!workbench) DATA.tasks.unshift({id,...(workflow?{workflow}:{}),updatedAt:Date.now(),createdAt:new Date().toLocaleString('zh-CN',{hour12:false}),proj:config.workspaceId,kind:config.type==='general'&&config.source!=='local'?'gen':'code',title:config.prompt.slice(0,100),st:'run',branch:'feat/'+id.toLowerCase(),ts:'刚刚',trigger:'你 · 刚刚发起',now:'已保存构建配置，等待环境准备',team:[['码','c1']],stages:[['pend','准备项目环境','等待运行时执行']],arts:[],ev:[],launchConfig:config});
+      if(workflow){
+        launchParallelTasks(T(id));
+        closedRailSections.delete(railWorkspaceId(T(id)));
+        S.workspaceGroupOpen=true;
+      }
       S.page='task';S.taskId=id;S.mode=config.type==='general'&&config.source!=='local'?'gen':'code';S.goal='';S.rTab='progress';S.projOpen.add(railWorkspaceId(T(id)));
       toast(workbench?'工作台已创建':config.parentTaskId?'侧边任务已创建':'构建任务已创建，项目类型、技术栈与专家配置已保存');return;
     }
@@ -6877,7 +7081,7 @@ let M=v==="unlinked"?{label:"无项目关联",n:"unlinked"}:e.find(A=>A.n===v)||
   ]});
 };
 const directoryInput=(0,g.jsx)("input",{type:"file","aria-label":"\u9009\u62E9\u672C\u5730\u5DE5\u7A0B",hidden:!0,multiple:!0,ref:A=>{y.current=A,A?.setAttribute("webkitdirectory",""),A?.setAttribute("directory","")},onChange:A=>{let zt=Array.from(A.target.files||[]);if(zt.length){let jt=zt[0].webkitRelativePath.split("/")[0]||zt[0].name;U({name:jt,count:zt.length})}A.target.value=""}});
-const composer=(0,g.jsx)(fr,{draft:d,isFollowup:Boolean(task),placeholder:task?"补充要求，或继续追问…":Ct,project:O,projectStyle:sshMode||selectedLocalProject?null:M,workspaceMenu,state:p,onState:x,expert:L?.name,onExpert:o,tools:L?(0,g.jsxs)("span",{className:"lc-expert",title:L.name,children:[L.face?(0,g.jsx)(mh,{face:L.face,tone:L.tone,name:L.name,size:"sm"}):g.jsx("img",{src:window.codeagentBridge.expertAvatar(L.name),width:22,height:22,alt:""}),(0,g.jsx)("span",{className:"lc-expert-name",children:L.name}),(0,g.jsx)("button",{type:"button","aria-label":"\u53D6\u6D88\u9009\u62E9 "+L.name,onClick:()=>o(""),children:(0,g.jsx)(Ka,{name:"x",size:13})})]}):null,onDraft:A=>{r(A),a(A),b(!1)},onSend:qe});
+const composer=(0,g.jsx)(fr,{draft:d,isFollowup:Boolean(task),placeholder:task?"补充要求，或继续追问…":p.mode==="Workflow"?"描述任务，可指定「步骤 2.2 并行执行」或「步骤 2.2 并行运行代码评审 Workflow」":Ct,project:O,projectStyle:sshMode||selectedLocalProject?null:M,workspaceMenu,state:p,onState:x,expert:L?.name,onExpert:o,tools:L?(0,g.jsxs)("span",{className:"lc-expert",title:L.name,children:[L.face?(0,g.jsx)(mh,{face:L.face,tone:L.tone,name:L.name,size:"sm"}):g.jsx("img",{src:window.codeagentBridge.expertAvatar(L.name),width:22,height:22,alt:""}),(0,g.jsx)("span",{className:"lc-expert-name",children:L.name}),(0,g.jsx)("button",{type:"button","aria-label":"\u53D6\u6D88\u9009\u62E9 "+L.name,onClick:()=>o(""),children:(0,g.jsx)(Ka,{name:"x",size:13})})]}):null,onDraft:A=>{r(A),a(A),b(!1)},onSend:qe});
 if(task)return g.jsxs("div",{className:"launch-stack tw-task-launch",children:[directoryInput,composer]});
 const showProjectInHeading = p.runtime === rr[0][0] && (taskSpace.n !== noProject.n || Boolean(selectedLocalProject));
 return(0,g.jsx)("div",{className:"task-launch-page",children:(0,g.jsx)("div",{className:"task-launch-scroll scroll",children:(0,g.jsxs)("div",{className:"task-launch-inner",children:[(0,g.jsxs)("header",{className:"launch-hero",children:[g.jsxs("h1",{className:"launch-ask",children:showProjectInHeading?[
@@ -6886,7 +7090,9 @@ return(0,g.jsx)("div",{className:"task-launch-page",children:(0,g.jsx)("div",{cl
       g.jsx(Ka,{name:(!w&&M.icon)||"folder",size:20,color:w?undefined:M.color}),O,g.jsx(Ka,{name:"chevd",size:18})]}),
     titleMenu && workspaceMenu(()=>setTitleMenu(false))
   ]}),"中有什么需要我处理的？"
-]:"有什么需要我处理的？"}),directoryInput]}),(0,g.jsxs)("div",{className:"launch-stack",children:[p.mode!=="Workflow"&&(0,g.jsx)("div",{className:"launch-deck"+(i?" has-on":""),role:"group","aria-label":"\u80FD\u529B\u5165\u53E3",children:lc.map(A=>(0,g.jsxs)("button",{type:"button",className:"launch-card tone-"+A.tone+(A.id===i?" on":""),style:{"--rot":A.rot+"deg","--dy":A.dy,"--vis":A.vis},"aria-pressed":A.id===i,title:A.blurb,onClick:()=>J(A.id),children:[(0,g.jsx)("i",{className:"lc-tab","aria-hidden":"true"}),(0,g.jsx)("i",{className:"lc-body","aria-hidden":"true"}),(0,g.jsx)("i",{className:"lc-sheet lc-sheet-b","aria-hidden":"true"}),(0,g.jsx)("span",{className:"lc-sheet lc-sheet-a","aria-hidden":"true",children:(0,g.jsx)("svg",{className:"launch-card-art",viewBox:"0 0 40 42",fill:"none",stroke:"currentColor",strokeWidth:"2.2",strokeLinecap:"round",strokeLinejoin:"round",children:fh[A.id]})}),(0,g.jsxs)("span",{className:"lc-face",children:[(0,g.jsx)("span",{className:"launch-card-code",children:A.code}),(0,g.jsx)("span",{className:"launch-card-name",children:A.name})]})]},A.id))}),(0,g.jsx)("div",{className:"launch-composer-slot",children:composer})]}),(p.mode==="Workflow"?(()=>{const wfFlow=launchWorkflows.find(fl=>fl.id===(p.workflowId||launchWorkflows[0].id))||launchWorkflows[0];const wfStages=getLaunchWorkflowStages(wfFlow);const skippedMap=p.wfSkipped||{};const skipped=new Set(skippedMap[wfFlow.id]||[]);const allSteps=wfStages.flatMap(st=>st.steps);const reqCount=allSteps.filter(st=>st.required).length;const selCount=allSteps.filter(st=>st.required||!skipped.has(st.id)).length;const updateSkipped=nextSet=>x({...p,wfSkipped:{...skippedMap,[wfFlow.id]:Array.from(nextSet)}});const toggleStep=step=>{if(step.required)return;const next=new Set(skipped);if(next.has(step.id))next.delete(step.id);else next.add(step.id);updateSkipped(next)};const toggleStage=stg=>{const optSteps=stg.steps.filter(st=>!st.required);if(!optSteps.length)return;const allChecked=optSteps.every(st=>!skipped.has(st.id));const next=new Set(skipped);optSteps.forEach(st=>{if(allChecked)next.add(st.id);else next.delete(st.id)});updateSkipped(next)};const isFull=!!p.wfFullscreen;return g.jsxs("section",{className:"launch-sec launch-wf-preview"+(isFull?" is-full":""),"aria-label":"Workflow 预览与步骤勾选",onKeyDown:ev=>{if(ev.key==="Escape"&&isFull)x({...p,wfFullscreen:false})},children:[g.jsxs("div",{className:"lwf-head",children:[g.jsxs("div",{className:"lwf-head-l",children:[g.jsx(Ka,{name:"workflow",size:15}),g.jsx("b",{children:wfFlow.name}),wfFlow.desc&&g.jsx("span",{className:"lwf-desc",children:wfFlow.desc})]}),g.jsxs("div",{className:"lwf-head-r",children:[g.jsx("span",{className:"lwf-stat",children:`已选 ${selCount} / ${allSteps.length} 步 · 含 ${reqCount} 个必选`}),skipped.size>0&&g.jsx("button",{type:"button",className:"lwf-reset",onClick:()=>updateSkipped(new Set()),children:"恢复全选"}),g.jsx("button",{type:"button",className:"lwf-full-btn",title:isFull?"退出全屏":"全屏配置步骤","aria-label":isFull?"退出全屏":"全屏配置步骤",onClick:()=>x({...p,wfFullscreen:!isFull}),children:g.jsx(Ka,{name:isFull?"x":"expand",size:14})})]})]}),g.jsx("div",{className:"lwf-stages",children:wfStages.map((stg,si)=>{const optSteps=stg.steps.filter(st=>!st.required);const allReq=optSteps.length===0;const stgCheckedCount=stg.steps.filter(st=>st.required||!skipped.has(st.id)).length;const stgAllOn=stgCheckedCount===stg.steps.length;const stgPartial=stgCheckedCount>0&&stgCheckedCount<stg.steps.length;return g.jsxs("div",{className:"lwf-stage"+(stgCheckedCount===0?" is-off":""),children:[g.jsxs("button",{type:"button",className:"lwf-stage-head"+(allReq?" is-locked":""),disabled:allReq,onClick:()=>toggleStage(stg),title:allReq?"该阶段全部为必选步骤":"点击勾选或取消该阶段的可选步骤",children:[g.jsx("span",{className:"lwf-chk"+(stgAllOn?" on":stgPartial?" partial":"")+(allReq?" locked":""),children:stgAllOn?"✓":stgPartial?"−":""}),g.jsx("span",{className:"lwf-stage-lbl",children:stg.label}),allReq&&g.jsx("span",{className:"lwf-req-tag",children:"必选阶段"})]}),g.jsx("div",{className:"lwf-steps",children:stg.steps.map(step=>{const checked=step.required||!skipped.has(step.id);return g.jsxs("button",{type:"button",className:"lwf-step"+(checked?" on":" off")+(step.required?" locked":""),disabled:step.required,"aria-pressed":checked,onClick:()=>toggleStep(step),title:step.required?"必选步骤，不可取消勾选":"点击切换是否执行该步骤",children:[g.jsx("span",{className:"lwf-chk"+(checked?" on":"")+(step.required?" locked":""),children:checked?"✓":""}),g.jsxs("span",{className:"lwf-step-copy",children:[g.jsx("span",{className:"lwf-step-lbl",children:step.label}),isFull&&step.prompt&&g.jsx("small",{className:"lwf-step-sub",children:step.prompt})]}),step.required&&g.jsx("span",{className:"lwf-req-tag",children:"必选"})]},step.id)})})]},stg.id)})}),isFull&&g.jsxs("div",{className:"lwf-full-foot",children:[g.jsx("span",{className:"lwf-stat",children:"点击阶段或步骤即可勾选执行范围，带「必选」标记的步骤不可取消"}),g.jsx("button",{type:"button",className:"sites-create-btn",onClick:()=>x({...p,wfFullscreen:false}),children:"完成配置"})]})]})})():(0,g.jsxs)("section",{className:"launch-sec","aria-label":"\u7075\u611F",children:[(0,g.jsx)("div",{className:"launch-gallery",children:Gt.map(A=>(0,g.jsxs)("button",{type:"button",className:"launch-idea",onClick:()=>et(A.prompt,!0),children:[(0,g.jsx)("span",{className:"launch-idea-art",children:(0,g.jsx)("span",{className:"launch-illustration",dangerouslySetInnerHTML:{__html:coverArt(A.illustration)}})}),(0,g.jsx)("strong",{children:A.title})]},A.id))})]}))]})})})}var hp=W(tp()),gp=W(mc());var Mt=W(ve()),he=W(yt());function ep({options:t,value:e,defaultValue:a,onChange:n,size:l="md",variant:i="buttons",fullWidth:u=!1,kind:c="radio",disabled:o=!1,"aria-label":f,"aria-labelledby":h,className:v}){let m=(0,Mt.useMemo)(()=>{let N=new Set;return(Array.isArray(t)?t:[]).filter(k=>!k||k.value==null||N.has(String(k.value))?!1:(N.add(String(k.value)),!0))},[t]),p=l==="sm"||l==="lg"?l:"md",x=i==="tray"||i==="underline"?i:"buttons",[w,U]=(0,Mt.useState)(()=>a??m.find(N=>!N.disabled)?.value),d=e!==void 0?e:w,r=(0,Mt.useRef)(null),s=(0,Mt.useRef)(null),b=(0,Mt.useRef)(null),S=(0,Mt.useRef)(null),T=(0,Mt.useRef)(d);T.current=d;let y=(0,Mt.useRef)(!1),z=(0,Mt.useRef)(0),M=(0,Mt.useRef)(void 0),O=(0,Mt.useRef)(null),R=()=>Array.from(b.current?.querySelectorAll(":scope > .ui-segc__opt")??[]),L=m.findIndex(N=>N.value===d),Wt=L>=0?L:m.findIndex(N=>!N.disabled),Gt=N=>{let k=m.find(q=>q.value===N);!k||k.disabled||o||N===T.current||(T.current=N,e===void 0&&U(N),n?.(N))},et=()=>{let N=R();if(!N.length||!b.current)return;let k=getComputedStyle(N[0]),q=parseFloat(k.paddingLeft)+parseFloat(k.paddingRight),ut=N.map(I=>I.firstElementChild.offsetWidth+q);u?(b.current.style.setProperty("--ui-segc-min",`${Math.max(...ut)}px`),N.forEach(I=>I.style.width="")):N.forEach((I,lt)=>I.style.width=`${ut[lt]}px`)},J=N=>{let k=b.current,q=S.current;if(!k||!q)return;let ut=k.querySelector(":scope > .ui-segc__opt[data-active]");if(!ut||!ut.offsetWidth){q.style.opacity="0";return}let I=ut.offsetLeft,lt=ut.offsetWidth;if(x==="underline"){let gn=ut.firstElementChild;I+=gn.offsetLeft,lt=gn.offsetWidth}let Zt=!q.dataset.ready||!N&&!y.current,fl=parseFloat(q.style.left)||0;!Zt&&I!==fl&&(q.dataset.dir=I>fl?"right":"left"),Zt&&(q.style.transition="none"),q.style.opacity="1",q.style.left=`${I}px`,q.style.right=`${k.clientWidth-I-lt}px`,Zt&&(q.dataset.ready="1",q.offsetWidth,q.style.transition="")},qe=()=>{let N=s.current;if(!N)return;let k=N.scrollWidth-N.clientWidth;r.current?.toggleAttribute("data-overflow",k>1),N.style.setProperty("--ui-segc-fade-l",N.scrollLeft>1?"24px":"0px"),N.style.setProperty("--ui-segc-fade-r",N.scrollLeft<k-1?"24px":"0px")},Ct=N=>{let k=s.current,q=b.current,ut=q?.querySelector(":scope > .ui-segc__opt[data-active]");if(!k||!q||!ut||k.scrollWidth<=k.clientWidth+1)return;let I=q.offsetLeft+ut.offsetLeft-(k.clientWidth-ut.offsetWidth)/2;k.scrollTo({left:Math.max(0,I),behavior:N?"smooth":"auto"})};(0,Mt.useLayoutEffect)(()=>{let N=b.current,k=s.current;if(!N||!k)return;let q=()=>{et(),J(!1),qe()};q();let ut=requestAnimationFrame(()=>r.current?.setAttribute("data-ready","")),I=0,lt=new ResizeObserver(()=>{cancelAnimationFrame(I),I=requestAnimationFrame(q)});return lt.observe(k),lt.observe(N),N.querySelectorAll(".ui-segc__opt, .ui-segc__content").forEach(Zt=>lt.observe(Zt)),()=>{lt.disconnect(),cancelAnimationFrame(I),cancelAnimationFrame(ut)}},[m.length,u,x,p]),(0,Mt.useLayoutEffect)(()=>{if(M.current===d)return;let N=M.current===void 0;M.current=d,N||(y.current=!0,clearTimeout(z.current),z.current=window.setTimeout(()=>y.current=!1,240)),J(!N),Ct(!N);let k=b.current;!N&&k&&k.contains(document.activeElement)&&R()[L]?.focus({preventScroll:!0})},[d]),(0,Mt.useEffect)(()=>()=>clearTimeout(z.current),[]);let A=N=>{let k=m.filter(Zt=>!Zt.disabled);if(!k.length||o)return;let q=c==="radio"?["ArrowLeft","ArrowUp"]:["ArrowLeft"],ut=c==="radio"?["ArrowRight","ArrowDown"]:["ArrowRight"],I=k.findIndex(Zt=>Zt.value===T.current),lt;q.includes(N.key)?lt=k[(I-1+k.length)%k.length]:ut.includes(N.key)?lt=k[(I+1)%k.length]:N.key==="Home"?lt=k[0]:N.key==="End"&&(lt=k[k.length-1]),lt&&(N.preventDefault(),Gt(lt.value),R()[m.indexOf(lt)]?.focus())},zt=N=>{let k=-1,q=1/0;return R().forEach((ut,I)=>{let lt=ut.getBoundingClientRect(),Zt=N<lt.left?lt.left-N:N>lt.right?N-lt.right:0;Zt<q&&(q=Zt,k=I)}),m[k]},jt=()=>{O.current=null,r.current?.removeAttribute("data-pressed")},ge=N=>{if(o||N.button!==0)return;let k=zt(N.clientX);if(!k||k.disabled)return;let q=N.pointerType==="touch",ut=!q||k.value===T.current;if(O.current={id:N.pointerId,touch:q,drag:ut,x:N.clientX,moved:!1},ut&&r.current?.setAttribute("data-pressed",""),!q){Gt(k.value);try{N.currentTarget.setPointerCapture(N.pointerId)}catch{}}},Xt=N=>{let k=O.current;if(!k||k.id!==N.pointerId||!k.moved&&Math.abs(N.clientX-k.x)<(k.touch?8:3)||(k.moved=!0,!k.drag))return;let q=zt(N.clientX);q&&!q.disabled&&Gt(q.value)},Za=N=>{let k=O.current;if(!(!k||k.id!==N.pointerId)){if(k.touch&&!k.moved){let q=zt(N.clientX);q&&Gt(q.value)}jt()}},ha=c==="tabs";return(0,he.jsxs)("div",{ref:r,className:["ui-segc",v].filter(Boolean).join(" "),"data-size":p,"data-variant":x,"data-full":u||void 0,"data-disabled":o||void 0,children:[(0,he.jsx)("style",{href:"ui-segmented-control-clean",precedence:"default",children:V1}),(0,he.jsx)("div",{ref:s,className:"ui-segc__scroller",onScroll:qe,children:(0,he.jsxs)("div",{ref:b,className:"ui-segc__track",role:ha?"tablist":"radiogroup","aria-label":f,"aria-labelledby":h,"aria-disabled":o||void 0,"aria-orientation":ha?"horizontal":void 0,onKeyDown:A,onPointerDown:ge,onPointerMove:Xt,onPointerUp:Za,onPointerCancel:jt,onLostPointerCapture:jt,children:[(0,he.jsx)("span",{ref:S,className:"ui-segc__pill","aria-hidden":"true"}),m.map((N,k)=>{let q=k===L,ut=N.label??(N.icon?null:String(N.value)),I=Z1(N.count);return(0,he.jsx)("button",{type:"button",className:"ui-segc__opt",role:ha?"tab":"radio","aria-checked":ha?void 0:q,"aria-selected":ha?q:void 0,"aria-controls":ha?N.controls:void 0,"aria-label":N.ariaLabel,"data-active":q||void 0,disabled:N.disabled||o,tabIndex:k===Wt?0:-1,onClick:()=>Gt(N.value),children:(0,he.jsxs)("span",{className:"ui-segc__content",children:[N.icon&&(0,he.jsx)("span",{className:"ui-segc__icon",onErrorCapture:lt=>lt.target.style.visibility="hidden",children:N.icon}),ut!=null&&(0,he.jsx)("span",{className:"ui-segc__label",dir:"auto",children:ut}),I!=null&&I!==""&&(0,he.jsx)("span",{className:"ui-segc__count",children:I},String(I)),N.badge!=null&&(0,he.jsx)("span",{className:"ui-segc__badge",children:N.badge})]})},String(N.value))})]})})]})}var Z1=t=>typeof t=="number"?Number.isFinite(t)?t.toLocaleString("en-US"):null:t,V1=`
+]:"有什么需要我处理的？"}),directoryInput]}),(0,g.jsxs)("div",{className:"launch-stack",children:[p.mode!=="Workflow"&&(0,g.jsx)("div",{className:"launch-deck"+(i?" has-on":""),role:"group","aria-label":"\u80FD\u529B\u5165\u53E3",children:lc.map(A=>(0,g.jsxs)("button",{type:"button",className:"launch-card tone-"+A.tone+(A.id===i?" on":""),style:{"--rot":A.rot+"deg","--dy":A.dy,"--vis":A.vis},"aria-pressed":A.id===i,title:A.blurb,onClick:()=>J(A.id),children:[(0,g.jsx)("i",{className:"lc-tab","aria-hidden":"true"}),(0,g.jsx)("i",{className:"lc-body","aria-hidden":"true"}),(0,g.jsx)("i",{className:"lc-sheet lc-sheet-b","aria-hidden":"true"}),(0,g.jsx)("span",{className:"lc-sheet lc-sheet-a","aria-hidden":"true",children:(0,g.jsx)("svg",{className:"launch-card-art",viewBox:"0 0 40 42",fill:"none",stroke:"currentColor",strokeWidth:"2.2",strokeLinecap:"round",strokeLinejoin:"round",children:fh[A.id]})}),(0,g.jsxs)("span",{className:"lc-face",children:[(0,g.jsx)("span",{className:"launch-card-code",children:A.code}),(0,g.jsx)("span",{className:"launch-card-name",children:A.name})]})]},A.id))}),(0,g.jsx)("div",{className:"launch-composer-slot",children:composer})]}),(p.mode==="Workflow"?(()=>{const wfFlow=launchWorkflows.find(fl=>fl.id===(p.workflowId||launchWorkflows[0].id))||launchWorkflows[0];const wfStages=getLaunchWorkflowStages(wfFlow);const parallel=parallelWorkflowSteps(wfFlow,d);const skippedMap=p.wfSkipped||{};const skipped=new Set(skippedMap[wfFlow.id]||[]);const allSteps=wfStages.flatMap(st=>st.steps);const reqCount=allSteps.filter(st=>st.required).length;const selCount=allSteps.filter(st=>st.required||!skipped.has(st.id)).length;const updateSkipped=nextSet=>x({...p,wfSkipped:{...skippedMap,[wfFlow.id]:Array.from(nextSet)}});const toggleStep=step=>{if(step.required)return;const next=new Set(skipped);if(next.has(step.id))next.delete(step.id);else next.add(step.id);updateSkipped(next)};const toggleStage=stg=>{const optSteps=stg.steps.filter(st=>!st.required);if(!optSteps.length)return;const allChecked=optSteps.every(st=>!skipped.has(st.id));const next=new Set(skipped);optSteps.forEach(st=>{if(allChecked)next.add(st.id);else next.delete(st.id)});updateSkipped(next)};const isFull=!!p.wfFullscreen;return g.jsxs("section",{className:"launch-sec launch-wf-preview"+(isFull?" is-full":""),"aria-label":"Workflow 预览与步骤勾选",onKeyDown:ev=>{if(ev.key==="Escape"&&isFull)x({...p,wfFullscreen:false})},children:[g.jsxs("div",{className:"lwf-head",children:[g.jsxs("div",{className:"lwf-head-l",children:[g.jsx(Ka,{name:"workflow",size:15}),g.jsx("b",{children:wfFlow.name}),wfFlow.desc&&g.jsx("span",{className:"lwf-desc",children:wfFlow.desc})]}),g.jsxs("div",{className:"lwf-head-r",children:[g.jsx("span",{className:"lwf-stat",children:`已选 ${selCount} / ${allSteps.length} 步 · 含 ${reqCount} 个必选`}),skipped.size>0&&g.jsx("button",{type:"button",className:"lwf-reset",onClick:()=>updateSkipped(new Set()),children:"恢复全选"}),g.jsx("button",{type:"button",className:"lwf-full-btn",title:isFull?"退出全屏":"全屏配置步骤","aria-label":isFull?"退出全屏":"全屏配置步骤",onClick:()=>x({...p,wfFullscreen:!isFull}),children:g.jsx(Ka,{name:isFull?"x":"expand",size:14})})]})]}),g.jsx("div",{className:"lwf-stages",children:wfStages.map((stg,si)=>{const optSteps=stg.steps.filter(st=>!st.required);const allReq=optSteps.length===0;const stgCheckedCount=stg.steps.filter(st=>st.required||!skipped.has(st.id)).length;const stgAllOn=stgCheckedCount===stg.steps.length;const stgPartial=stgCheckedCount>0&&stgCheckedCount<stg.steps.length;return g.jsxs("div",{className:"lwf-stage"+(stgCheckedCount===0?" is-off":""),children:[g.jsxs("button",{type:"button",className:"lwf-stage-head"+(allReq?" is-locked":""),disabled:allReq,onClick:()=>toggleStage(stg),title:allReq?"该阶段全部为必选步骤":"点击勾选或取消该阶段的可选步骤",children:[g.jsx("span",{className:"lwf-chk"+(stgAllOn?" on":stgPartial?" partial":"")+(allReq?" locked":""),children:stgAllOn?"✓":stgPartial?"−":""}),g.jsx("span",{className:"lwf-stage-lbl",children:stg.label}),allReq&&g.jsx("span",{className:"lwf-req-tag",children:"必选阶段"})]}),g.jsx("div",{className:"lwf-steps",children:stg.steps.map(step=>{const checked=step.required||!skipped.has(step.id);const branch=checked&&parallel.get(step.id);return g.jsxs("button",{type:"button",className:"lwf-step"+(checked?" on":" off")+(step.required?" locked":""),disabled:step.required,"aria-pressed":checked,onClick:()=>toggleStep(step),title:step.required?"必选步骤，不可取消勾选":"点击切换是否执行该步骤",children:[g.jsx("span",{className:"lwf-chk"+(checked?" on":"")+(step.required?" locked":""),children:checked?"✓":""}),g.jsxs("span",{className:"lwf-step-copy",children:[g.jsx("span",{className:"lwf-step-lbl",children:step.label}),
+  branch&&g.jsxs("span",{className:"lwf-parallel",children:[g.jsx(Ka,{name:"branch",size:12}),branch.workflow?"并行 · "+branch.workflow.name:"并行执行"]}),
+  isFull&&step.prompt&&g.jsx("small",{className:"lwf-step-sub",children:step.prompt})]}),step.required&&g.jsx("span",{className:"lwf-req-tag",children:"必选"})]},step.id)})})]},stg.id)})}),isFull&&g.jsxs("div",{className:"lwf-full-foot",children:[g.jsx("span",{className:"lwf-stat",children:"点击阶段或步骤即可勾选执行范围，带「必选」标记的步骤不可取消"}),g.jsx("button",{type:"button",className:"sites-create-btn",onClick:()=>x({...p,wfFullscreen:false}),children:"完成配置"})]})]})})():(0,g.jsxs)("section",{className:"launch-sec","aria-label":"\u7075\u611F",children:[(0,g.jsx)("div",{className:"launch-gallery",children:Gt.map(A=>(0,g.jsxs)("button",{type:"button",className:"launch-idea",onClick:()=>et(A.prompt,!0),children:[(0,g.jsx)("span",{className:"launch-idea-art",children:(0,g.jsx)("span",{className:"launch-illustration",dangerouslySetInnerHTML:{__html:coverArt(A.illustration)}})}),(0,g.jsx)("strong",{children:A.title})]},A.id))})]}))]})})})}var hp=W(tp()),gp=W(mc());var Mt=W(ve()),he=W(yt());function ep({options:t,value:e,defaultValue:a,onChange:n,size:l="md",variant:i="buttons",fullWidth:u=!1,kind:c="radio",disabled:o=!1,"aria-label":f,"aria-labelledby":h,className:v}){let m=(0,Mt.useMemo)(()=>{let N=new Set;return(Array.isArray(t)?t:[]).filter(k=>!k||k.value==null||N.has(String(k.value))?!1:(N.add(String(k.value)),!0))},[t]),p=l==="sm"||l==="lg"?l:"md",x=i==="tray"||i==="underline"?i:"buttons",[w,U]=(0,Mt.useState)(()=>a??m.find(N=>!N.disabled)?.value),d=e!==void 0?e:w,r=(0,Mt.useRef)(null),s=(0,Mt.useRef)(null),b=(0,Mt.useRef)(null),S=(0,Mt.useRef)(null),T=(0,Mt.useRef)(d);T.current=d;let y=(0,Mt.useRef)(!1),z=(0,Mt.useRef)(0),M=(0,Mt.useRef)(void 0),O=(0,Mt.useRef)(null),R=()=>Array.from(b.current?.querySelectorAll(":scope > .ui-segc__opt")??[]),L=m.findIndex(N=>N.value===d),Wt=L>=0?L:m.findIndex(N=>!N.disabled),Gt=N=>{let k=m.find(q=>q.value===N);!k||k.disabled||o||N===T.current||(T.current=N,e===void 0&&U(N),n?.(N))},et=()=>{let N=R();if(!N.length||!b.current)return;let k=getComputedStyle(N[0]),q=parseFloat(k.paddingLeft)+parseFloat(k.paddingRight),ut=N.map(I=>I.firstElementChild.offsetWidth+q);u?(b.current.style.setProperty("--ui-segc-min",`${Math.max(...ut)}px`),N.forEach(I=>I.style.width="")):N.forEach((I,lt)=>I.style.width=`${ut[lt]}px`)},J=N=>{let k=b.current,q=S.current;if(!k||!q)return;let ut=k.querySelector(":scope > .ui-segc__opt[data-active]");if(!ut||!ut.offsetWidth){q.style.opacity="0";return}let I=ut.offsetLeft,lt=ut.offsetWidth;if(x==="underline"){let gn=ut.firstElementChild;I+=gn.offsetLeft,lt=gn.offsetWidth}let Zt=!q.dataset.ready||!N&&!y.current,fl=parseFloat(q.style.left)||0;!Zt&&I!==fl&&(q.dataset.dir=I>fl?"right":"left"),Zt&&(q.style.transition="none"),q.style.opacity="1",q.style.left=`${I}px`,q.style.right=`${k.clientWidth-I-lt}px`,Zt&&(q.dataset.ready="1",q.offsetWidth,q.style.transition="")},qe=()=>{let N=s.current;if(!N)return;let k=N.scrollWidth-N.clientWidth;r.current?.toggleAttribute("data-overflow",k>1),N.style.setProperty("--ui-segc-fade-l",N.scrollLeft>1?"24px":"0px"),N.style.setProperty("--ui-segc-fade-r",N.scrollLeft<k-1?"24px":"0px")},Ct=N=>{let k=s.current,q=b.current,ut=q?.querySelector(":scope > .ui-segc__opt[data-active]");if(!k||!q||!ut||k.scrollWidth<=k.clientWidth+1)return;let I=q.offsetLeft+ut.offsetLeft-(k.clientWidth-ut.offsetWidth)/2;k.scrollTo({left:Math.max(0,I),behavior:N?"smooth":"auto"})};(0,Mt.useLayoutEffect)(()=>{let N=b.current,k=s.current;if(!N||!k)return;let q=()=>{et(),J(!1),qe()};q();let ut=requestAnimationFrame(()=>r.current?.setAttribute("data-ready","")),I=0,lt=new ResizeObserver(()=>{cancelAnimationFrame(I),I=requestAnimationFrame(q)});return lt.observe(k),lt.observe(N),N.querySelectorAll(".ui-segc__opt, .ui-segc__content").forEach(Zt=>lt.observe(Zt)),()=>{lt.disconnect(),cancelAnimationFrame(I),cancelAnimationFrame(ut)}},[m.length,u,x,p]),(0,Mt.useLayoutEffect)(()=>{if(M.current===d)return;let N=M.current===void 0;M.current=d,N||(y.current=!0,clearTimeout(z.current),z.current=window.setTimeout(()=>y.current=!1,240)),J(!N),Ct(!N);let k=b.current;!N&&k&&k.contains(document.activeElement)&&R()[L]?.focus({preventScroll:!0})},[d]),(0,Mt.useEffect)(()=>()=>clearTimeout(z.current),[]);let A=N=>{let k=m.filter(Zt=>!Zt.disabled);if(!k.length||o)return;let q=c==="radio"?["ArrowLeft","ArrowUp"]:["ArrowLeft"],ut=c==="radio"?["ArrowRight","ArrowDown"]:["ArrowRight"],I=k.findIndex(Zt=>Zt.value===T.current),lt;q.includes(N.key)?lt=k[(I-1+k.length)%k.length]:ut.includes(N.key)?lt=k[(I+1)%k.length]:N.key==="Home"?lt=k[0]:N.key==="End"&&(lt=k[k.length-1]),lt&&(N.preventDefault(),Gt(lt.value),R()[m.indexOf(lt)]?.focus())},zt=N=>{let k=-1,q=1/0;return R().forEach((ut,I)=>{let lt=ut.getBoundingClientRect(),Zt=N<lt.left?lt.left-N:N>lt.right?N-lt.right:0;Zt<q&&(q=Zt,k=I)}),m[k]},jt=()=>{O.current=null,r.current?.removeAttribute("data-pressed")},ge=N=>{if(o||N.button!==0)return;let k=zt(N.clientX);if(!k||k.disabled)return;let q=N.pointerType==="touch",ut=!q||k.value===T.current;if(O.current={id:N.pointerId,touch:q,drag:ut,x:N.clientX,moved:!1},ut&&r.current?.setAttribute("data-pressed",""),!q){Gt(k.value);try{N.currentTarget.setPointerCapture(N.pointerId)}catch{}}},Xt=N=>{let k=O.current;if(!k||k.id!==N.pointerId||!k.moved&&Math.abs(N.clientX-k.x)<(k.touch?8:3)||(k.moved=!0,!k.drag))return;let q=zt(N.clientX);q&&!q.disabled&&Gt(q.value)},Za=N=>{let k=O.current;if(!(!k||k.id!==N.pointerId)){if(k.touch&&!k.moved){let q=zt(N.clientX);q&&Gt(q.value)}jt()}},ha=c==="tabs";return(0,he.jsxs)("div",{ref:r,className:["ui-segc",v].filter(Boolean).join(" "),"data-size":p,"data-variant":x,"data-full":u||void 0,"data-disabled":o||void 0,children:[(0,he.jsx)("style",{href:"ui-segmented-control-clean",precedence:"default",children:V1}),(0,he.jsx)("div",{ref:s,className:"ui-segc__scroller",onScroll:qe,children:(0,he.jsxs)("div",{ref:b,className:"ui-segc__track",role:ha?"tablist":"radiogroup","aria-label":f,"aria-labelledby":h,"aria-disabled":o||void 0,"aria-orientation":ha?"horizontal":void 0,onKeyDown:A,onPointerDown:ge,onPointerMove:Xt,onPointerUp:Za,onPointerCancel:jt,onLostPointerCapture:jt,children:[(0,he.jsx)("span",{ref:S,className:"ui-segc__pill","aria-hidden":"true"}),m.map((N,k)=>{let q=k===L,ut=N.label??(N.icon?null:String(N.value)),I=Z1(N.count);return(0,he.jsx)("button",{type:"button",className:"ui-segc__opt",role:ha?"tab":"radio","aria-checked":ha?void 0:q,"aria-selected":ha?q:void 0,"aria-controls":ha?N.controls:void 0,"aria-label":N.ariaLabel,"data-active":q||void 0,disabled:N.disabled||o,tabIndex:k===Wt?0:-1,onClick:()=>Gt(N.value),children:(0,he.jsxs)("span",{className:"ui-segc__content",children:[N.icon&&(0,he.jsx)("span",{className:"ui-segc__icon",onErrorCapture:lt=>lt.target.style.visibility="hidden",children:N.icon}),ut!=null&&(0,he.jsx)("span",{className:"ui-segc__label",dir:"auto",children:ut}),I!=null&&I!==""&&(0,he.jsx)("span",{className:"ui-segc__count",children:I},String(I)),N.badge!=null&&(0,he.jsx)("span",{className:"ui-segc__badge",children:N.badge})]})},String(N.value))})]})})]})}var Z1=t=>typeof t=="number"?Number.isFinite(t)?t.toLocaleString("en-US"):null:t,V1=`
 /* Animatable custom properties: the equal segment width and the soft edges glide too */
 @property --ui-segc-min { syntax: "<length>"; inherits: true; initial-value: 0px; }
 @property --ui-segc-fade-l { syntax: "<length>"; inherits: false; initial-value: 0px; }
@@ -8207,7 +8413,7 @@ let a=document.querySelector(".cbox")||document.querySelector(".wb-shell");if(!a
 </script>
 <script src="assets/knowledge-center.js?v=2"></script>
 <script src="assets/vendor/prism/prism.min.js" data-manual></script>
-<script src="assets/task-workspace.js?v=87"></script></script>
+<script src="assets/task-workspace.js?v=96"></script></script>
 <script src="assets/obsidian-prism.js?v=18"></script>
 <script src="assets/global-search.js"></script>
 </body>

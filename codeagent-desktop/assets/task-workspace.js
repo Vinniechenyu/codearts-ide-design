@@ -25,8 +25,13 @@
     // Side chat tool
     sideChats: {},           // { [taskId]: Array<{ role:'user'|'ai', text:string, ts:string }> }
     // Observability trace tool (观测看板)
+    obsTab: 'Overview',
     traceMode: 'turns',      // 'duration' | 'turns' | 'calls'
     traceQuery: '',
+    traceKind: '',
+    traceRange: null,
+    traceAgent: '',
+    obsAgentDetail: null,
     traceSelectedId: null,
     traceInspTab: 'summary', // 'summary' | 'preview' | 'raw'
     traceInspOpen: true,
@@ -37,6 +42,8 @@
     obsTaskId: null,         // null = overview, string = drill-down into task execution detail
     // Workflow step selection
     wfStep: {},              // { [taskId]: stepId }
+    foldedWorkflows: new Set(),
+    workflowHeights: new Map(),
     traceWfStep: {},         // { [taskId]: 'all' | stepId }
     // Sites / Artifacts Hub (左侧导航 站点)
     sitesTab: 'all',         // 'all' | 'site' | 'page' | 'slide' | 'data'
@@ -451,6 +458,7 @@
   function ensureTaskSync(t) {
     if (TW.lastTaskId !== t.id) {
       TW.lastTaskId = t.id;
+      resetObservation();
       S.messageDraft = '';
       TW.openTools = t.workbenchId ? ['browser','summary'] : ['summary'];
       TW.activeTool = TW.openTools[0];
@@ -612,7 +620,8 @@
     const decided = DATA.rt.decided[t.id];
     const isRunning = t.st === 'run';
     const isPendingDecision = Boolean(t.intervene && decided === undefined);
-    const showDelivery = !isPendingDecision && (arts.length > 0 || isRunning || t.st === 'done' || t.st === 'verify');
+    const parallelTask = t.launchConfig?.parallelStepId || t.workflow?.stages?.some(stage=>stage.steps.some(step=>step.parallel));
+    const showDelivery = !isPendingDecision && (arts.length > 0 || (isRunning && !parallelTask) || t.st === 'done' || t.st === 'verify');
 
     const flowPre = (FLOW[t.id] && Array.isArray(FLOW[t.id].pre)) ? FLOW[t.id].pre : [];
     const twStepIc = (kind) => {
@@ -748,20 +757,24 @@
     ];
 
     const activeWf = t.workflow ? getActiveWfStep(t) : null;
-    if (activeWf && activeWf.st === 'pend') {
+    if (activeWf?.st === 'pend' || (parallelTask && t.st === 'pending')) {
       return `
-        <div class="tw-user-bubble">${esc(activeWf.prompt || t.title)}</div>
+        <div class="tw-user-bubble">${esc(activeWf?.prompt || t.title)}</div>
         <div class="tw-wf-pend-card">
           ${wfStatusIcon('pend')}
           <div>
-            <b>${esc(activeWf.label)} · 待执行</b>
-            <p>${esc(activeWf.summary || '前置步骤完成后自动触发执行。')}</p>
+            <b>${esc(activeWf?.label || t.title)} · 待执行</b>
+            <p>${esc(activeWf?.summary || '前置步骤完成后自动触发执行。')}</p>
           </div>
         </div>`;
     }
 
-    const traceLabel = workbench ? '工作台搭建专家' : activeWf
-      ? `${activeWf.label} · 用时 ${activeWf.dur || '4.2s'}`
+    const traceLabel = workbench ? '工作台搭建专家' : activeWf?.st === 'run'
+      ? `${activeWf.label} · ${activeWf.parallel ? '并行执行中' : '执行中'}`
+      : activeWf?.parallel
+      ? `${activeWf.label} · ${activeWf.summary}`
+      : activeWf
+      ? `${activeWf.label} · ${activeWf.dur==='—'?'已完成':'用时 '+(activeWf.dur || '4.2s')}`
       : isRunning
       ? '执行中 · 已耗时 4m18s'
       : `已完成 ${t.execDur || (t.kind === 'code' ? '6m42s' : '3m15s')}`;
@@ -777,7 +790,9 @@
       ['say', activeWf.summary || t.now],
     ] : null;
 
-    const rawFlow = wfFlow || (flowPre.length ? flowPre : fallbackFlow);
+    const rawFlow = parallelTask ? [
+      ['say', activeWf?.st==='run' && !t.launchConfig?.parallelStepId ? t.now : activeWf?.prompt || stages[0]?.[2] || t.title]
+    ] : wfFlow || (flowPre.length ? flowPre : fallbackFlow);
     const execShouldOpen = isRunning || isPendingDecision;
     let execItems = rawFlow;
     let finalSummaryText = '';
@@ -787,7 +802,7 @@
     }
 
     return `
-      <div class="tw-user-bubble">${esc(activeWf ? (activeWf.prompt || t.title) : workbench ? t.launchConfig.prompt : t.title)}</div>
+      <div class="tw-user-bubble">${esc(t.workflow && t.launchConfig ? t.launchConfig.prompt : activeWf ? (activeWf.prompt || t.title) : workbench ? t.launchConfig.prompt : t.title)}</div>
 
       <details class="tw-exec-root" ${execShouldOpen ? 'open' : ''}>
         <summary>
@@ -808,7 +823,7 @@
             <span>3 分钟前 · 等待你拍板后继续</span>
           </div>
           <h3>${esc(t.intervene.q)}</h3>
-          <p class="tw-decision-why">${esc(t.intervene.why)}</p>
+          <p class="tw-decision-why">${esc(t.intervene.why || t.intervene.d || '')}</p>
           ${t.intervene.scope ? `<div class="tw-decision-scope">${esc(t.intervene.scope)}</div>` : ''}
           <div class="tw-decision-opts">
             ${t.intervene.opts.map(([title, desc], oi) => `
@@ -966,7 +981,10 @@
     }
     const files = getWorkspaceFiles(t);
     const arts = t.arts || [];
-    const stages = t.stages || [];
+    const steps = getWfAllSteps(t);
+    const stages = steps.length
+      ? steps.map(step=>[step.st,step.label,step.summary || step.prompt,step.parallel])
+      : t.stages || [];
     const doneCnt = stages.filter((s) => s[0] === 'done').length;
     const compressed = !!TW.ctxCompressed[t.id];
     const pct = compressed ? 18 : 34;
@@ -998,13 +1016,13 @@
       <div class="tw-sec-block">
         <div class="tw-sec-head">${sectionToggle('progress','进展',doneCnt+' / '+stages.length)}</div>
         <ol class="tw-steps">
-          ${stages.map(([st, name, desc]) => `
+          ${stages.map(([st, name, desc, parallel]) => `
             <li class="${st}">
               <span class="tw-step-ico">${ic(st === 'done' ? 'check' : st === 'run' ? 'clock' : 'more', 14)}</span>
               <details>
                 <summary>
                   <span>${esc(name)}</span>
-                  ${st === 'run' ? '<span class="tw-step-pct">90%</span>' : ''}
+                  ${st === 'run' ? `<span class="tw-step-pct">${parallel?'并行执行中':steps.length || t.launchConfig?.parallelStepId?'执行中':'90%'}</span>` : ''}
                 </summary>
                 <p>${esc(desc)}</p>
               </details>
@@ -1430,10 +1448,13 @@
   /* ---------------------- Workflow Fixed Header ---------------------- */
   function getWfAllSteps(t) {
     if (!t.workflow) return [];
-    if (Array.isArray(t.workflow.stages)) {
-      return t.workflow.stages.flatMap((stg) => stg.steps || []);
-    }
-    return t.workflow.steps || [];
+    const steps = t.workflow.stages?.flatMap(stg => stg.steps || []) || t.workflow.steps || [];
+    return steps.map(step => {
+      if (!step.parallel) return step;
+      const child = T(step.childTaskId);
+      if (!child || child.deleted) return {...step, st:'deleted', summary:'子任务已删除'};
+      return {...step, st:child.st==='pending'?'pend':child.st, summary:child.title+' · '+taskListLabel(child.st)};
+    });
   }
 
   function getActiveWfStep(t) {
@@ -1442,7 +1463,7 @@
     const saved = TW.wfStep[t.id];
     const found = steps.find((s) => s.id === saved);
     if (found) return found;
-    return steps.find((s) => s.st === 'wait' || s.st === 'run') || steps[0];
+    return steps.find(s=>!s.parallel && (s.st==='wait'||s.st==='run')) || steps.find(s=>s.st==='run') || steps[0];
   }
 
   function wfStatusIcon(st) {
@@ -1455,42 +1476,167 @@
   function renderWorkflowHeader(t) {
     const wf = t.workflow;
     if (!wf) return '';
-    const allSteps = getWfAllSteps(t);
     const active = getActiveWfStep(t);
-    const stages = Array.isArray(wf.stages) ? wf.stages : [{ id: 'stg-1', label: wf.group || 'Workflow', steps: allSteps }];
+    const steps = getWfAllSteps(t);
+    const columns = workflowColumns(steps);
+    const stageNames = new Map();
+    const headings = new Map();
+    const statusText = {done:'已完成',run:'进行中',wait:'待确认',verify:'待验收',pend:'待执行',fail:'失败',deleted:'已删除',cancelled:'已取消',queued:'排队中'};
+    const statusIcons = {done:'check',run:'running',wait:'pause',verify:'user',pend:'clock',fail:'alert',deleted:'trash',cancelled:'x',queued:'clock'};
+    function groupState(group) {
+      return ['fail','wait','verify','run','queued','cancelled','deleted','pend'].find(st=>group.some(step=>step.st===st)) || 'done';
+    }
+    const folded = TW.foldedWorkflows.has(t.id);
+    const toggleText = folded ? '展开 Workflow' : '收起 Workflow';
+    const statusTag = state => `<small class="${state}">${ic(statusIcons[state],12)}${statusText[state]}</small>`;
+    for(const stage of wf.stages || []){
+      if(!stage.steps.length)continue;
+      stage.steps.forEach(step=>stageNames.set(step.id,stage.label));
+      const members=steps.filter(step=>stage.steps.some(s=>s.id===step.id));
+      const state=groupState(members);
+      const completed=members.filter(step=>step.st==='done').length;
+      headings.set(stage.steps[0].id,`<div class="tw-stage-label" title="已完成 ${completed} / ${members.length} 步">
+        <span>${esc(stage.label)}</span>${statusTag(state)}
+      </div>`);
+    }
 
-    return `<div class="tw-wf-bar">
+    function progressSummary() {
+      // Show live progress even if the user was inspecting another step.
+      const state = groupState(steps);
+      const current = state === 'done' ? steps.at(-1) : steps.find(s => s.st === state);
+      if (!current) return '';
+      const running = steps.filter(s => s.st === 'run');
+      const detail = running.length > 1 && state === 'run'
+        ? `${running.length} 个步骤并行执行` : current.label;
+      return `<div class="tw-wf-summary tw-stage-label">
+        ${stageNames.has(current.id) ? `<span>${esc(stageNames.get(current.id))}</span>` : ''}
+        ${statusTag(state)}
+        <span class="tw-wf-current">${esc(detail)}</span>
+        <span>已完成 ${steps.filter(s => s.st === 'done').length} / ${steps.length} 步</span>
+      </div>`;
+    }
+
+    function stepHint(step, openChild=false) {
+      const child = step.parallel && T(step.childTaskId);
+      const status = statusText[step.st] || taskListLabel(step.st);
+      return [stageNames.get(step.id),step.label,child?.workflow?.name,status,openChild && '打开子任务']
+        .filter(Boolean).map(esc).join(' · ').replace(/"/g,'&quot;');
+    }
+
+    function indexDot(group) {
+      const parallel = group.length>1;
+      const selected = group.find(step=>step.id===active?.id);
+      const state = groupState(group);
+      const target = group.find(step=>step.id===selected?.id && step.st!=='deleted') || group.find(step=>step.st===state && step.st!=='deleted') || group.find(step=>step.st!=='deleted');
+      const hint = (parallel ? group.length+' 个并行步骤&#10;' : '')+group.map(step=>stepHint(step)).join('&#10;');
+      return `<button type="button" class="tw-wf-dot ${state} ${selected?'on':''}" aria-current="${selected?'step':'false'}"
+        data-act="twWfSelectStep" data-v="${esc(target?.id || '')}" ${target?'':'disabled'} title="${hint}" aria-label="${hint}">
+        ${parallel?`<span class="tw-wf-count" aria-hidden="true">${group.length}</span>`:''}
+      </button>`;
+    }
+
+    function node(step) {
+      const child = step.parallel && T(step.childTaskId);
+      const openChild = child && !child.deleted;
+      const hint = stepHint(step,openChild);
+      const current = step.id===active?.id;
+      const card = step.card;
+      const avatar = card && workflowAvatars[card.role];
+      const hasIcon = card?.icon && document.getElementById('i-' + card.icon);
+      const content = card ? `
+        ${hasIcon ? `<span class="tw-step-icon">${ic(card.icon,16)}</span>` : ''}
+        <strong>${esc(step.label.replace(/^\d+\.\d+\s+/,''))}</strong>
+        <span class="tw-step-role">${avatar ? `<img src="${avatar}" width="16" height="16" alt="">` : ''}${esc(card.role)}</span>
+        <span class="tw-step-desc">${esc(card.desc)}</span>` :
+        `<i class="tw-chain-dot"></i><span>${esc(step.label)}</span>`;
+      return `<button type="button" class="tw-chain-node${step.parallel?' tw-wf-branch':''} ${step.st} ${current?'on':''}" aria-current="${current?'step':'false'}"
+        data-act="${openChild?'task':'twWfSelectStep'}" data-v="${esc(openChild?child.id:step.id)}" ${step.st==='deleted'?'disabled':''}
+        title="${hint}" aria-label="${hint}${card?.role ? ' · '+esc(card.role) : ''}">${content}</button>`;
+    }
+
+    function parallelNodes(group) {
+        const center=group.length*24;
+        const curves=`<svg class="tw-chain-fork" aria-hidden="true" viewBox="0 0 48 ${center*2}" preserveAspectRatio="none">
+          ${group.map((_,j)=>{
+            const y=j*48+24;
+            return `<path d="M0 ${y} C32 ${y} 16 ${center} 48 ${center}" vector-effect="non-scaling-stroke"/>`;
+          }).join('')}
+        </svg>`;
+        return `<div class="tw-chain-group" style="--lanes:${group.length}" role="group" aria-label="${group.length} 个并行步骤">
+          ${curves}<div class="tw-chain-lanes">${group.map(node).join('')}</div>${curves}
+        </div>`;
+    }
+
+    function chain() {
+      const divider=`<div class="tw-stage-divider" aria-hidden="true">${ic('chev',14)}</div>`;
+      return columns.map((group,i)=>{
+        const labels=group.map(step=>headings.get(step.id)).filter(Boolean).join('<span class="tw-stage-next" aria-hidden="true">→</span>');
+        const serial=group.length===1 && columns[i-1]?.length===1;
+        const line=i && labels ? divider : serial ? '<i class="tw-chain-link"></i>' : '';
+        return `${line}<div class="tw-chain-column">
+          <div class="tw-stage-head">${labels}</div>
+          ${group.length===1?node(group[0]):parallelNodes(group)}
+        </div>`;
+      }).join('');
+    }
+
+    const height = !folded && TW.workflowHeights.get(t.id);
+    return `<div class="tw-wf-bar${folded?' folded':''}" ${height ? 'style="--wf-height:'+height+'px"' : ''}>
       <div class="tw-wf-top">
-        <span class="tw-wf-title">${esc(wf.name||t.title)}</span>
-        <div style="flex:1"></div>
-        <div class="tw-wf-dots" title="Workflow 步骤进度">
-          ${allSteps.map((s) => `<button type="button" class="tw-wf-dot ${s.st} ${active && active.id === s.id ? 'on' : ''}" data-act="twWfSelectStep" data-v="${esc(s.id)}" title="${esc(s.label)}"></button>`).join('')}
-        </div>
+        <span class="tw-wf-title">${esc(wf.name||wf.group||'Workflow')}</span>
+        <div class="tw-wf-dots" role="group" aria-label="Workflow 步骤进度">${columns.map(indexDot).join('')}</div>
+        <button type="button" class="tw-icon-btn tw-wf-toggle" data-act="twToggleWorkflow"
+          aria-expanded="${!folded}" aria-controls="twWorkflowGraph" aria-label="${toggleText}" title="${toggleText}">${ic('chevd',16)}</button>
       </div>
-      <div class="tw-wf-stages">
-        ${stages.map((stg, si) => `
-          ${si > 0 ? '<span class="tw-wf-stage-sep" aria-hidden="true">→</span>' : ''}
-          <div class="tw-wf-stage">
-            <div class="tw-wf-group">${esc(stg.label)}</div>
-            <div class="tw-wf-steps">
-              ${(stg.steps || []).map((s, i) => `
-                ${i > 0 ? '<span class="tw-wf-arrow" aria-hidden="true">→</span>' : ''}
-                <button type="button" class="tw-wf-node ${s.st} ${active && active.id === s.id ? 'on' : ''}" data-act="twWfSelectStep" data-v="${esc(s.id)}">
-                  ${wfStatusIcon(s.st)}
-                  <span class="tw-wf-node-lbl">${esc(s.label)}</span>
-                </button>`).join('')}
-            </div>
-          </div>`).join('')}
+      ${folded ? progressSummary() : ''}
+      <div id="twWorkflowGraph" class="tw-chain-scroll${wf.cards?' tw-card-flow':''}" role="group" aria-label="Workflow 执行流程" ${folded?'hidden':''}>
+        ${folded ? '' : `<div class="tw-chain">${chain()}</div>`}
       </div>
+      ${folded ? '' : `<div class="tw-wf-resize" role="separator" tabindex="0" aria-orientation="horizontal"
+        aria-controls="twWorkflowGraph" aria-label="调整 Workflow 高度" aria-description="上下拖动调整高度，双击恢复默认"></div>`}
     </div>`;
   }
+
+  function resizeWorkflow(handle, height) {
+    const bar = handle.parentElement;
+    if (height == null) {
+      TW.workflowHeights.delete(S.taskId);
+      bar.style.removeProperty('--wf-height');
+    } else {
+      const px = Math.round(Math.max(104, Math.min(height, innerHeight * .6)));
+      TW.workflowHeights.set(S.taskId, px);
+      bar.style.setProperty('--wf-height', px+'px');
+    }
+    handle.setAttribute('aria-valuenow', Math.round(bar.offsetHeight/innerHeight*100));
+  }
+  document.addEventListener('pointerdown', e => {
+    const handle = e.target.closest('.tw-wf-resize');
+    if (!handle || e.button !== 0 || !e.isPrimary) return;
+    const initial = handle.parentElement.offsetHeight;
+    handle.setPointerCapture(e.pointerId);
+    handle.classList.add('dragging');
+    handle.onpointermove = move => {
+      if (move.pointerId === e.pointerId) resizeWorkflow(handle, initial + move.clientY - e.clientY);
+    };
+    handle.onlostpointercapture = () => {
+      handle.classList.remove('dragging');
+      handle.onpointermove = null;
+    };
+  });
+  document.addEventListener('dblclick', e => {
+    if (e.target.matches('.tw-wf-resize')) resizeWorkflow(e.target, null);
+  });
+  document.addEventListener('keydown', e => {
+    if (!e.target.matches('.tw-wf-resize') || !['ArrowUp','ArrowDown','Home'].includes(e.key)) return;
+    e.preventDefault();
+    resizeWorkflow(e.target, e.key === 'Home' ? null : e.target.parentElement.offsetHeight + (e.key === 'ArrowUp' ? -20 : 20));
+  });
 
   /* ---------------------- Right Panel: 观测看板 (Trace Trajectory) ---------------------- */
   function getTraceSteps(t) {
     const ws = P(t.proj).label;
     const files = getWorkspaceFiles(t);
-    const f0 = files[0]?.path || 'src/task/list.ts';
-    const f1 = files[1]?.path || 'src/task/resource.ts';
+    const f0 = 'src/task/list.ts', f1 = 'src/task/resource.ts';
     if (t.workflow) {
       const wfSteps = [
         { id: 'w1', wfStep: '1.1', turn: 1, step: 1, role: 'user', lane: 'input', status: 'ok', dur: 0.1, tok: 118, reasonTok: 0, outTok: 118, ttft: '-', gen: '-', tps: '-', started: '14:05:01.020', text: '把 话题 讨论整理为目标、范围、约束和验收，经 Owner 确认后进入开发与测试。', thinking: '', tool: '', args: '', result: '' },
@@ -1511,20 +1657,286 @@
       }
       return wfSteps;
     }
-    return [
+    const steps = [
       { id: 's1', turn: 1, step: 1, role: 'user', lane: 'input', status: 'ok', dur: 0.1, tok: 142, reasonTok: 0, outTok: 142, ttft: '-', gen: '-', tps: '-', started: '14:12:03.112', text: t.title, thinking: '', tool: '', args: '', result: '' },
-      { id: 's2', turn: 1, step: 2, role: 'assistant', lane: 'model', status: 'ok', dur: 2.8, tok: 684, reasonTok: 512, outTok: 172, ttft: '0.84 s', gen: '1.96 s', tps: '87.8 tok/s', started: '14:12:03.240', text: `先定位「${ws}」下的相关源码与上下游调用链，确认改动边界与兼容性约束。`, thinking: `用户目标：${t.title}。先读取核心入口文件与上下文规则，避免盲改。`, tool: 'read', args: `{"file_path": "${f0}"}`, result: '' },
-      { id: 's3', turn: 1, step: 3, role: 'tool', lane: 'tools', status: 'ok', dur: 0.22, tok: 0, reasonTok: 0, outTok: 0, ttft: '-', gen: '0.22 s', tps: '-', started: '14:12:06.050', text: '', tool: 'read', args: `{"file_path": "${f0}"}`, result: `186 lines read · ${f0}` },
-      { id: 's4', turn: 1, step: 4, role: 'tool', lane: 'tools', status: 'ok', dur: 0.19, tok: 0, reasonTok: 0, outTok: 0, ttft: '-', gen: '0.19 s', tps: '-', started: '14:12:06.280', text: '', tool: 'read', args: `{"file_path": "${f1}"}`, result: `94 lines read · ${f1}` },
-      { id: 's5', turn: 1, step: 5, role: 'assistant', lane: 'model', status: 'ok', dur: 4.1, tok: 1120, reasonTok: 840, outTok: 280, ttft: '1.12 s', gen: '2.98 s', tps: '93.9 tok/s', started: '14:12:06.510', text: `已确认问题根因：逐条串行拉取导致延迟放大。现改为批量接口并保留旧签名兼容。`, thinking: `需要同时修改 ${f0} 和 ${f1}，并补充单元测试防止回归。`, tool: 'edit', args: `{"file_path": "${f0}"}`, result: '' },
-      { id: 's6', turn: 1, step: 6, role: 'tool', lane: 'tools', status: 'ok', dur: 0.34, tok: 0, reasonTok: 0, outTok: 0, ttft: '-', gen: '0.34 s', tps: '-', started: '14:12:10.640', text: '', tool: 'edit', args: `{"file_path": "${f0}"}`, result: `Updated ${f0} (+4 −3)` },
-      { id: 's7', turn: 1, step: 7, role: 'tool', lane: 'tools', status: 'ok', dur: 0.28, tok: 0, reasonTok: 0, outTok: 0, ttft: '-', gen: '0.28 s', tps: '-', started: '14:12:11.010', text: '', tool: 'edit', args: `{"file_path": "${f1}"}`, result: `Updated ${f1} (+7 −0)` },
-      { id: 's8', turn: 2, step: 8, role: 'assistant', lane: 'model', status: 'ok', dur: 3.4, tok: 997, reasonTok: 858, outTok: 139, ttft: '1.44 s', gen: '1.96 s', tps: '92.5 tok/s', started: '14:12:11.350', text: '所有编辑已完成，现运行单元测试与静态检查验证回归结果。', thinking: '执行 pnpm test --run 与 pnpm lint，确认 0 报错后再汇总产物。', tool: 'bash', args: '{"command": "pnpm test --run"}', result: '' },
-      { id: 's9', turn: 2, step: 9, role: 'tool', lane: 'tools', status: 'warn', dur: 0.92, tok: 0, reasonTok: 0, outTok: 0, ttft: '-', gen: '0.92 s', tps: '-', started: '14:12:14.790', text: '', tool: 'bash', args: '{"command": "pnpm test --run"}', result: '1 failed (mock payload undefined) → retrying edge guard' },
-      { id: 's10', turn: 2, step: 10, role: 'tool', lane: 'tools', status: 'ok', dur: 0.31, tok: 0, reasonTok: 0, outTok: 0, ttft: '-', gen: '0.31 s', tps: '-', started: '14:12:15.740', text: '', tool: 'edit', args: '{"file_path": "tests/task-list.spec.ts"}', result: 'Updated tests/task-list.spec.ts (+7 −0)' },
-      { id: 's11', turn: 2, step: 11, role: 'tool', lane: 'tools', status: 'ok', dur: 0.86, tok: 0, reasonTok: 0, outTok: 0, ttft: '-', gen: '0.86 s', tps: '-', started: '14:12:16.080', text: '', tool: 'bash', args: '{"command": "pnpm test --run && pnpm lint"}', result: '✓ 32 / 32 passed · 0 errors, 0 warnings' },
-      { id: 's12', turn: 2, step: 12, role: 'assistant', lane: 'model', status: 'ok', dur: 2.1, tok: 540, reasonTok: 310, outTok: 230, ttft: '0.78 s', gen: '1.32 s', tps: '96.4 tok/s', started: '14:12:16.960', text: `已完成全部修改与回归验证，产物与变更已整理就绪，等待确认。`, thinking: '所有检查通过，整理最终产物摘要与变更列表输出给用户。', tool: 'todo_write', args: '{"completed": 6, "pending": 0}', result: '' },
+      { id: 's2', turn: 1, step: 2, role: 'assistant', lane: 'model', status: 'ok', dur: 2.8, inputTok: 3840, cacheRead: 2688, tok: 684, reasonTok: 512, outTok: 172, ttft: '0.84 s', gen: '1.96 s', tps: '87.8 tok/s', started: '14:12:03.240', text: `先定位「${ws}」下的相关源码与上下游调用链，确认改动边界与兼容性约束。`, thinking: `用户目标：${t.title}。先读取核心入口文件与上下文规则，避免盲改。`, tool: 'read', args: JSON.stringify({file_path:f0}), result: '' },
+      { id: 's3', fileStart:1, turn: 1, step: 3, role: 'tool', lane: 'tools', status: 'ok', dur: 0.22, tok: 0, reasonTok: 0, outTok: 0, ttft: '-', gen: '0.22 s', tps: '-', started: '14:12:06.140', text: '', tool: 'read', args: JSON.stringify({file_path:f0}), result: `Read ${f0}` },
+      { id: 's4', fileStart:1, turn: 1, step: 4, role: 'tool', lane: 'tools', status: 'ok', dur: 0.19, tok: 0, reasonTok: 0, outTok: 0, ttft: '-', gen: '0.19 s', tps: '-', started: '14:12:06.360', text: '', tool: 'read', args: JSON.stringify({file_path:f1}), result: `Read ${f1}` },
+      { id: 's5', agent:'dev', turn: 1, step: 5, role: 'assistant', lane: 'model', status: 'ok', dur: 4.1, inputTok: 6272, cacheRead: 5376, tok: 1120, reasonTok: 840, outTok: 280, ttft: '1.12 s', gen: '2.98 s', tps: '93.9 tok/s', started: '14:12:06.550', text: `已确认问题根因：逐条串行拉取导致延迟放大。现改为批量接口并保留旧签名兼容。`, thinking: `需要同时修改 ${f0} 和 ${f1}，并补充单元测试防止回归。`, tool: 'edit', args: JSON.stringify({file_path:f0}), result: '' },
+      { id: 's6', agent:'dev', fileStart:4, added:4, removed:3, turn: 1, step: 6, role: 'tool', lane: 'tools', status: 'ok', dur: 0.34, tok: 0, reasonTok: 0, outTok: 0, ttft: '-', gen: '0.34 s', tps: '-', started: '14:12:10.650', text: '', tool: 'edit', args: JSON.stringify({file_path:f0}), result: `Updated ${f0} (+4 −3)` },
+      { id: 's7', agent:'dev', fileStart:1, added:7, turn: 1, step: 7, role: 'tool', lane: 'tools', status: 'ok', dur: 0.28, tok: 0, reasonTok: 0, outTok: 0, ttft: '-', gen: '0.28 s', tps: '-', started: '14:12:11.010', text: '', tool: 'edit', args: JSON.stringify({file_path:f1}), result: `Updated ${f1} (+7 −0)` },
+      { id: 's8', agent:'qa', inefficient:'首 Token 等待超过 1.4 秒', turn: 2, step: 8, role: 'assistant', lane: 'model', status: 'ok', dur: 3.4, inputTok: 5376, cacheRead: 3712, tok: 997, reasonTok: 858, outTok: 139, ttft: '1.44 s', gen: '1.96 s', tps: '92.5 tok/s', started: '14:12:11.350', text: '所有编辑已完成，现运行单元测试与静态检查验证回归结果。', thinking: '执行 pnpm test --run 与 pnpm lint，确认 0 报错后再汇总产物。', tool: 'bash', args: '{"command": "pnpm test --run"}', result: '' },
+      { id: 's9', agent:'qa', turn: 2, step: 9, role: 'tool', lane: 'tools', status: 'warn', dur: 0.92, tok: 0, reasonTok: 0, outTok: 0, ttft: '-', gen: '0.92 s', tps: '-', started: '14:12:14.790', text: '', tool: 'bash', args: '{"command": "pnpm test --run"}', result: '1 failed (mock payload undefined) → retrying edge guard' },
+      { id: 's10', agent:'qa', fileStart:1, added:7, turn: 2, step: 10, role: 'tool', lane: 'tools', status: 'ok', dur: 0.31, tok: 0, reasonTok: 0, outTok: 0, ttft: '-', gen: '0.31 s', tps: '-', started: '14:12:15.740', text: '', tool: 'edit', args: '{"file_path": "tests/task-list.spec.ts"}', result: 'Updated tests/task-list.spec.ts (+7 −0)' },
+      { id: 's11', agent:'qa', turn: 2, step: 11, role: 'tool', lane: 'tools', status: 'ok', dur: 0.86, tok: 0, reasonTok: 0, outTok: 0, ttft: '-', gen: '0.86 s', tps: '-', started: '14:12:16.080', text: '', tool: 'bash', args: '{"command": "pnpm test --run && pnpm lint"}', result: '✓ 32 / 32 passed · 0 errors, 0 warnings' },
+      { id: 's12', turn: 2, step: 12, role: 'assistant', lane: 'model', status: 'ok', dur: 2.1, inputTok: 7424, cacheRead: 6656, tok: 540, reasonTok: 310, outTok: 230, ttft: '0.78 s', gen: '1.32 s', tps: '96.4 tok/s', started: '14:12:16.960', text: `已完成全部修改与回归验证，产物与变更已整理就绪，等待确认。`, thinking: '所有检查通过，整理最终产物摘要与变更列表输出给用户。', tool: '', args: '', result: '' },
     ];
+    // Keep the sample execution, file records and navigation on the same event IDs.
+    const documentStep = (id, tool, path, started, turn) => ({
+      id, turn, role:'tool', lane:'tools', status:'ok', dur:0.1, tok:0, tool, started,
+      args:JSON.stringify({file_path:path}), result:(tool==='read'?'Read ':'Created ')+path
+    });
+    if (files.some(f=>f.path==='docs/notes.md')) {
+      steps.splice(2,0,documentStep('notes','read','docs/notes.md','14:12:06.040',1));
+    }
+    deliveryArtifacts(t).forEach((artifact,i)=>{
+      const path = artifactPath(artifact.n);
+      if (files.some(f=>f.path===path)) {
+        const start = new Date(Date.UTC(2000,0,1,14,12,19,100+i*120));
+        steps.push(documentStep('output'+i,'write',path,start.toISOString().slice(11,23),2));
+      }
+    });
+    return steps.map((s,i)=>({agent:'main', ...s, step:i+1}));
+  }
+
+  const observationTabs = ['Overview', 'Trace', 'Agent', 'File'];
+  function resetObservation() {
+    TW.obsTab = 'Overview';
+    TW.obsAgentDetail = null;
+    clearTraceFilters();
+  }
+
+  function clearTraceFilters() {
+    TW.traceQuery = '';
+    TW.traceKind = '';
+    TW.traceRange = null;
+    TW.traceAgent = '';
+    TW.traceSelectedId = null;
+    TW.traceInspOpen = true;
+    TW.traceInspTab = 'summary';
+  }
+
+  function renderObservationInfo(t) {
+    const workspace = P(railWorkspaceId(t)) || P(t.proj);
+    return `<section class="tw-obs-info" aria-label="任务信息">
+      <div><strong title="${esc(t.title).replaceAll('"','&quot;')}">${esc(t.title)}</strong>${chip(t.st)}</div>
+      <div><span aria-label="工作空间">${workspaceGlyph(workspace,14,'folder')}${esc(workspace.label)}</span>
+        <span aria-label="运行环境">${taskRuntimeIndicator(t,14)}</span></div>
+    </section>`;
+  }
+
+  function renderTaskObservation(t) {
+    if (t.workflow) return renderToolTrace(t);
+    const tabs = observationTabs.map(name => `
+      <button type="button" role="tab" id="obs-${name}" aria-controls="obs-panel"
+        aria-selected="${TW.obsTab === name}" tabindex="${TW.obsTab === name ? 0 : -1}"
+        data-act="twObsTab" data-v="${name}">${name}</button>`).join('');
+    return `<div class="tw-observation">
+      ${renderObservationInfo(t)}
+      <div class="tw-obs-tabs" role="tablist" aria-label="任务观测">${tabs}</div>
+      <div id="obs-panel" role="tabpanel" aria-labelledby="obs-${TW.obsTab}">
+        ${TW.obsTab === 'Trace' ? renderToolTrace(t) : renderObservationSummary(t)}
+      </div>
+    </div>`;
+  }
+
+  function modelUsage(calls) {
+    const sum = key => calls.reduce((total, call) => total + parseFloat(call[key]), 0);
+    const mean = key => sum(key) / calls.length;
+    const input = sum('inputTok'), cached = sum('cacheRead');
+    return {
+      input, cached, output:sum('tok'),
+      speed:mean('tps').toFixed(1), ttft:(mean('ttft') + Number.EPSILON).toFixed(2),
+      duration:mean('dur').toFixed(2), hitRate:input ? (cached * 100 / input).toFixed(1) : '0'
+    };
+  }
+
+  function renderObservationOverview(calls) {
+    if (!calls.length) return '<div class="tw-obs-summary">暂无模型调用</div>';
+    const count = n => n.toLocaleString('en-US');
+    const {input,output,cached,ttft,speed,duration,hitRate} = modelUsage(calls);
+    const times = calls.map(c => Date.parse('2000-01-01T'+c.started+'Z'));
+    const span = times.at(-1) - times[0];
+    const x = i => span > 0 ? 100 * (times[i] - times[0]) / span : 50;
+
+    function panel(title, metrics, chart, series, unit, max, color) {
+      const y = value => 100 - value * 100 / max;
+      const paths = series.map(([label, values], j) => {
+        const points = values.map((v,i) => x(i) + ',' + y(v)).join(' ');
+        return `${j ? '' : `<polygon points="0,100 ${points} 100,100" fill="url(#obs-${color}-fill)"/>`}
+          <polyline points="${points}" fill="none" stroke="${j ? 'var(--tw-warn)' : 'currentColor'}"
+            stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+      }).join('');
+      const points = calls.map((call,i) => {
+        const tooltip = series.map(([label,values]) => label + ' ' + values[i] + unit).join(' · ');
+        return `<button type="button" class="tw-trend-hit" style="left:${x(i)}%" data-act="twObsStep" data-v="${call.id}"
+          aria-label="查看第 ${i+1} 次请求 · ${tooltip}">
+          ${series.map(([,values]) => `<i style="top:${y(values[i])}%"></i>`).join('')}
+          <span>${call.started.slice(0,8)}</span><em>${tooltip}</em>
+        </button>`;
+      }).join('');
+      return `<section class="tw-obs-panel ${color}">
+        <h3>${title}</h3>
+        <dl>${metrics.map(([name,value,suffix]) => `<div><dt>${name}</dt><dd>${value}<small>${suffix || ''}</small></dd></div>`).join('')}</dl>
+        <div class="tw-trend-title">${chart}${series.length > 1 ? series.map(([label]) => `<span>${label}</span>`).join('') : ''}</div>
+        <div class="tw-trend" role="group" aria-label="${chart}">
+          ${[max,max/2,0].map(v => `<div class="tw-trend-grid" style="top:${y(v)}%"><span>${fmtTok(v)}${unit}</span></div>`).join('')}
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <defs><linearGradient id="obs-${color}-fill" x2="0" y2="1">
+              <stop stop-color="currentColor" stop-opacity=".18"/><stop offset="1" stop-color="currentColor" stop-opacity=".01"/>
+            </linearGradient></defs>${paths}
+          </svg>
+          ${points}
+        </div>
+      </section>`;
+    }
+    return `<div class="tw-overview scroll">
+      ${panel('Token 用量', [
+        ['总消耗 Token',count(input+output)],['输入 Token',count(input)],['输出 Token',count(output)]
+      ], '输入 Token 趋势', [['输入 Token',calls.map(c=>c.inputTok)]], '', Math.ceil(Math.max(...calls.map(c=>c.inputTok))/2000)*2000, 'tokens')}
+      ${panel('模型调用性能', [
+        ['输出速率',speed,'tok/s'],['平均 TTFT',ttft,'s'],['模型平均用时',duration,'s']
+      ], '模型请求响应趋势', [['响应耗时',calls.map(c=>c.dur)],['TTFT',calls.map(c=>parseFloat(c.ttft))]], 's', Math.ceil(Math.max(...calls.map(c=>c.dur))), 'latency')}
+      ${panel('上下文缓存', [
+        ['非缓存输入',count(input-cached)],['缓存读取',count(cached)],['缓存命中率',hitRate,'%']
+      ], '缓存命中趋势', [['缓存命中率',calls.map(c=>c.inputTok ? +(100*c.cacheRead/c.inputTok).toFixed(1) : 0)]], '%', 100, 'cache')}
+      <small>示例数据 · 输出 Token 含推理用量</small>
+    </div>`;
+  }
+
+  function observationMetrics(items) {
+    return `<dl class="tw-obs-stats">${items.map(([label,n,tone])=>
+      `<div><dt>${label}</dt><dd class="${tone||''}">${n.toLocaleString('en-US')}</dd></div>`).join('')}</dl>`;
+  }
+
+  function executionAgents(t) {
+    return {
+      main:{name:t.launchConfig?.expertName || 'CodeAgent', avatar:'team-super', task:t.title, status:t.st},
+      dev:{name:'开发工程师', avatar:'team-dev', task:'将资源查询改为批量请求，保留旧接口', status:'done'},
+      qa:{name:'测试工程师', avatar:'team-qa', task:'补充边界用例并执行回归测试', status:'done'}
+    };
+  }
+
+  function agentLabel(agent) {
+    return `<span class="tw-executor">${paBotAvatar(20, PA_AVATARS[agent.avatar])}${esc(agent.name)}</span>`;
+  }
+
+  function renderAgentRecords(t, steps) {
+    const agents = executionAgents(t);
+    const active = [...new Set(steps.map(s=>s.agent))];
+    const metrics = observationMetrics([
+      ['子 Agent 数量',active.filter(id=>id!=='main').length],
+      ['工具调用次数',steps.filter(s=>s.role==='tool').length],
+      ['执行异常次数',steps.filter(s=>s.status==='warn').length,'err']
+    ]);
+    const rows = active.map(id=>{
+      const agent = agents[id];
+      const events = steps.filter(s=>s.agent===id);
+      const tools = events.filter(s=>s.role==='tool');
+      const calls = events.filter(s=>s.role==='assistant');
+      const {input,output} = modelUsage(calls);
+      const open = TW.obsAgentDetail === id;
+      const duration = events.reduce((n,s)=>n+s.dur,0);
+      const errors = events.filter(s=>s.status==='warn');
+      return `<tr>
+        <td>${id==='main'?'主会话':'子 Agent'}</td>
+        <td>${agentLabel(agent)}</td>
+        <td class="description" title="${esc(agent.task).replaceAll('"','&quot;')}">${esc(agent.task)}</td>
+        <td>${duration.toFixed(2)} s</td>
+        <td>${tools.length}</td>
+        <td>${(input+output).toLocaleString('en-US')}</td>
+        <td>${chip(agent.status)}</td>
+        <td class="actions"><button data-act="twObsAgentDetail" aria-expanded="${open}" data-v="${id}">${open?'收起详情':'查看详情'}</button>
+          <button data-act="twObsAgentTrace" data-v="${id}">查看轨迹</button></td>
+      </tr>${open?`<tr class="expanded"><td colspan="8">
+        <div>开始时间 ${events[0].started} · 模型调用 ${calls.length} 次 · 输入 ${input.toLocaleString('en-US')} · 输出 ${output.toLocaleString('en-US')} Token</div>
+        <div>调用工具　${[...new Set(tools.map(s=>s.tool))].map(esc).join('、') || '—'}</div>
+        ${errors.map(s=>`<div class="err">异常　${esc(s.result)}</div>`).join('')}
+      </td></tr>`:''}`;
+    }).join('');
+    return `${metrics}<h3>Agent 执行列表</h3><div class="tw-obs-grid scroll" tabindex="0"><table class="tw-obs-table agents">
+      <thead><tr><th>类型</th><th>Agent 名称</th><th>任务描述</th><th>耗时</th><th>工具调用次数</th><th>总 Token</th><th>状态</th><th>操作</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>`;
+  }
+
+  function renderFileRecords(t, steps) {
+    const agents = executionAgents(t);
+    const actions = {read:'读取',edit:'修改',write:'新建'};
+    const records = steps.filter(s=>s.role==='tool' && actions[s.tool]).map(s=>{
+      const path = JSON.parse(s.args).file_path;
+      const code = /\.(?:[jt]sx?|html?|css|py|go|rs|java|c|cpp|h|sh|vue)$/i.test(path);
+      return {...s,path,code};
+    });
+    const count = filter => new Set(records.filter(filter).map(s=>s.path)).size;
+    const lines = key => records.reduce((n,s)=>n+(s.code && s[key] || 0),0);
+    const metrics = observationMetrics([
+      ['使用文档数',count(s=>s.tool==='read'&&!s.code)],['产物文件数',count(s=>s.tool==='write')],
+      ['新增代码行',lines('added'),'ok'],['修改代码文件数',count(s=>s.code&&s.tool==='edit')],['删除代码行',lines('removed'),'err']
+    ]);
+    const rows = records.map(s=>{
+      const range = !s.code ? '—' : !s.added ? '全文' : 'L'+s.fileStart+'–'+(s.fileStart+s.added-1);
+      return `<tr>
+        <td>${s.code?'代码类':'文本类'}</td>
+        <td class="description" title="${esc(s.path).replaceAll('"','&quot;')}"><b>${esc(s.path.split('/').pop())}</b><small>${esc(s.path)}</small></td>
+        <td>${agentLabel(agents[s.agent])}</td>
+        <td>${actions[s.tool]}</td>
+        <td>${s.started.slice(0,8)}</td>
+        <td>${range}</td>
+        <td class="actions"><button data-act="twObsFile" data-v="${s.id}">打开文件</button>
+          <button data-act="twObsStep" data-v="${s.id}">追踪轨迹</button></td>
+      </tr>`;
+    }).join('');
+    return `${metrics}<h3>文件记录</h3><div class="tw-obs-grid scroll" tabindex="0"><table class="tw-obs-table files">
+      <thead><tr><th>文件类型</th><th>文档名 / 路径</th><th>操作 Agent</th><th>操作类型</th><th>时间</th><th>代码行范围</th><th>操作</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>`;
+  }
+
+  function renderObservationSummary(t) {
+    const steps = getTraceSteps(t);
+    if (TW.obsTab === 'Overview') return renderObservationOverview(steps.filter(s=>s.role==='assistant'));
+    return `<div class="tw-obs-summary scroll">
+      ${TW.obsTab === 'File' ? renderFileRecords(t,steps) : renderAgentRecords(t,steps)}
+    </div>`;
+  }
+
+  const traceTypes = {user:'用户输入',assistant:'模型调用',tool:'工具调用',warn:'异常',slow:'低效'};
+
+  function traceControls(steps, agents) {
+    const select = (label,key,options) => `<select id="${key}" aria-label="${label}">
+      <option value="">${label}</option>
+      ${Object.entries(options).map(([value,text])=>`<option value="${value}" ${TW[key]===value?'selected':''}>${esc(text)}</option>`).join('')}
+    </select>`;
+    const names = Object.fromEntries(Object.entries(agents).map(([key,a])=>[key,a.name]));
+    return `${observationMetrics([
+      ['执行轮次',new Set(steps.map(s=>s.turn)).size],
+      ['模型调用',steps.filter(s=>s.role==='assistant').length],
+      ['工具调用',steps.filter(s=>s.role==='tool').length],
+      ['异常',steps.filter(s=>s.status==='warn').length,'err'],
+      ['低效',steps.filter(s=>s.inefficient).length,'warn']
+    ])}
+    <div class="tw-tr-filters">
+      <label>${ic('search',14)}<input id="twTraceSearch" type="search" aria-label="搜索轨迹" placeholder="搜索轨迹" value="${esc(TW.traceQuery).replaceAll('"','&quot;')}"></label>
+      ${select('轨迹类型','traceKind',traceTypes)}${select('执行 Agent','traceAgent',names)}
+      <button data-act="twTraceReset" aria-label="重置筛选">${ic('reload',13)}重置</button>
+    </div>`;
+  }
+
+  function renderTrajectory(events, selected, agents, list) {
+    const turns = new Map();
+    for (const s of events) turns.set(s.turn,(turns.get(s.turn)||0)+1);
+    const widths = events.map(s=>TW.traceMode==='duration' ? s.dur : TW.traceMode==='turns' ? 1/turns.get(s.turn) : 1);
+    const label = s=>s.status==='warn'?'异常':s.inefficient?'低效':traceTypes[s.role];
+    const timeline = `<div class="tw-trajectory" role="group" aria-label="轨迹时间线" aria-description="点击定位事件，左右拖动框选范围">
+      <div class="tw-lane-names"><span>输入</span><span>模型</span><span>工具</span></div>
+      ${events.map((s,i)=>`<button class="${s.lane} ${TW.traceRange ? (list.includes(s)?'in-range':'') : s.id===selected.id?'on':''} ${i && events[i-1].turn!==s.turn?'boundary':''}"
+        style="flex:${widths[i]} 1 0;--ttft:${(parseFloat(s.ttft)||0)*100/s.dur}%"
+        title="第 ${s.turn} 轮 · 步骤 ${s.step} · ${label(s)} · ${s.dur} s"
+        data-act="twTracePoint" data-v="${s.id}" aria-pressed="${TW.traceRange ? list.includes(s) : s.id===selected.id}"><i class="${s.status}"></i></button>`).join('')}
+    </div>`;
+    const badge = {user:'用户',assistant:'助手',tool:'工具'};
+    const rows = list.map((s,i)=>{
+      const first = list[i-1]?.turn!==s.turn;
+      const flag = s.status==='warn'||s.inefficient;
+      return `<button class="tw-tr-row ${first?'first':''} ${s.id===selected.id?'on':''}"
+        data-act="twTraceSelect" data-v="${s.id}" title="${esc(agents[s.agent || 'main'].name).replaceAll('"','&quot;')} · ${s.started}">
+        <span class="tw-turn-index">${first?'T'+s.turn:''}</span>
+        <span class="tw-tr-badge ${s.lane}">${ic({user:'user',assistant:'bot',tool:'term'}[s.role],12)}${badge[s.role]}</span>
+        <span class="tw-tr-content">${s.role==='tool'?`<b>${esc(s.tool)}</b> ${esc(s.args)} → ${esc(s.result)}`:esc(s.text)}</span>
+        ${flag?`<span class="${s.inefficient?'warn':'err'}">${label(s)}</span>`:''}
+        <span class="tw-tr-dur">${s.dur.toFixed(2)}s</span>
+      </button>`;
+    }).join('');
+    return {timeline,rows};
   }
 
   function renderToolTrace(t) {
@@ -1532,14 +1944,27 @@
     const wfFilter = t.workflow ? (TW.traceWfStep[t.id] || 'all') : 'all';
     const steps = wfFilter === 'all' ? allSteps : allSteps.filter((s) => s.wfStep === wfFilter);
     const q = TW.traceQuery.trim().toLowerCase();
-    const visible = steps.filter((s) => !q || `${s.role} ${s.tool} ${s.args} ${s.result} ${s.text}`.toLowerCase().includes(q));
-    const sel = steps.find((s) => s.id === TW.traceSelectedId) || steps[steps.length - 1] || null;
+    const agents = executionAgents(t);
+    const controls = t.workflow ? '' : traceControls(steps,agents);
+    const visible = steps.filter(s=>{
+      if (!t.workflow) {
+        if (TW.traceAgent && s.agent!==TW.traceAgent) return false;
+        if (TW.traceKind && !(TW.traceKind==='warn' ? s.status==='warn' : TW.traceKind==='slow' ? s.inefficient : s.role===TW.traceKind)) return false;
+      }
+      return !q || [s.role,traceTypes[s.role],s.tool,s.args,s.result,s.text,s.started,agents[s.agent]?.name,s.inefficient,s.status==='warn'?'异常':''].join(' ').toLowerCase().includes(q);
+    });
+    const from = visible.findIndex(s=>s.id===TW.traceRange?.[0]);
+    const to = visible.findIndex(s=>s.id===TW.traceRange?.[1]);
+    if (from<0 || to<from) TW.traceRange = null;
+    const list = TW.traceRange ? visible.slice(from,to+1) : visible;
+    const sel = list.find(s=>s.id===TW.traceSelectedId) || list[0];
+    if (!t.workflow && !sel) return `<div class="tw-trace-wrap">${controls}<div class="tw-trace-empty">没有匹配的轨迹</div></div>`;
     if (sel) TW.traceSelectedId = sel.id;
 
-    const totalDur = Math.max(0.01, steps.reduce((a, s) => a + s.dur, 0));
     const llmDur = steps.filter((s) => s.role === 'assistant').reduce((a, s) => a + s.dur, 0);
     const toolDur = steps.filter((s) => s.role === 'tool').reduce((a, s) => a + s.dur, 0);
     const totalTurns = steps.length ? Math.max(...steps.map((s) => s.turn)) : 0;
+    const usage = t.workflow ? {ttft:'1.05', speed:92, hitRate:94} : modelUsage(steps.filter(s=>s.role==='assistant'));
 
     const wfAllSteps = getWfAllSteps(t);
     const wfBarHtml = t.workflow ? `<div class="tw-trace-wf-bar">
@@ -1563,94 +1988,74 @@
       </div>`;
     }
 
-    const laneCell = (s, lane) => {
-      const hit = s.lane === lane;
-      const w = TW.traceMode === 'duration' ? Math.max(8, Math.round((s.dur / totalDur) * 180)) : TW.traceMode === 'calls' ? 14 : 18;
-      const cls = hit
-        ? `tw-tm-blk ${lane} ${s.status === 'warn' ? 'warn' : ''} ${s.id === sel.id ? 'on' : ''}`
-        : 'tw-tm-blk empty';
-      return hit
-        ? `<button type="button" class="${cls}" style="flex:0 0 ${w}px" data-act="twTraceSelect" data-v="${s.id}" title="Step ${s.step} · ${s.role.toUpperCase()} (${s.dur}s)"></button>`
-        : `<span class="${cls}" style="flex:0 0 ${w}px"></span>`;
-    };
-
-    let lastTurn = 0;
-    const rowsHtml = visible.map((s) => {
-      const turnMark = s.turn !== lastTurn ? `<div class="tw-tr-turn">Turn ${s.turn}</div>` : '';
-      lastTurn = s.turn;
-      const badgeCls = s.role === 'user' ? 'user' : s.role === 'assistant' ? 'asst' : 'tool';
-      const body = s.role === 'tool'
-        ? `<b class="tw-tr-tool">${esc(s.tool)}</b><span class="tw-tr-args">(${esc(s.args)})</span><span class="tw-tr-arrow">→</span><span class="tw-tr-res ${s.status === 'warn' ? 'warn' : ''}">${esc(s.result)}</span>`
-        : `<span class="tw-tr-text">${esc(s.text)}</span>`;
-      return `${turnMark}<button type="button" class="tw-tr-row ${s.id === sel.id ? 'on' : ''}" data-act="twTraceSelect" data-v="${s.id}">
-        <span class="tw-tr-badge ${badgeCls}">${s.role.toUpperCase()}</span>
-        <span class="tw-tr-main">${body}</span>
-        <span class="tw-tr-dur">${s.dur.toFixed(2)}s</span>
-      </button>`;
-    }).join('') || '<div class="t-12 ter" style="padding:24px;text-align:center">没有匹配的轨迹步骤</div>';
-
+    if (!sel) return `<div class="tw-trace-wrap">${wfBarHtml}<div class="tw-trace-bar">
+      <input type="search" aria-label="搜索轨迹" id="twTraceSearch" value="${esc(TW.traceQuery).replaceAll('"','&quot;')}">
+      <button data-act="twTraceReset">重置</button></div><div class="tw-trace-empty">没有匹配的轨迹</div></div>`;
+    const {timeline,rows} = renderTrajectory(visible,sel,agents,list);
+    const meta = `<div class="tw-tr-kv"><span>执行 Agent</span>${agentLabel(agents[sel.agent || 'main'])}</div>
+      ${sel.inefficient?`<div class="warn">低效 · ${sel.inefficient}</div>`:''}
+      ${sel.status==='warn'?`<div class="err">${esc(sel.result)}</div>`:''}`;
     const inspBody = TW.traceInspTab === 'raw'
       ? `<pre class="tw-tr-raw">${esc(JSON.stringify(sel, null, 2))}</pre>`
       : TW.traceInspTab === 'preview'
-      ? `<div class="tw-tr-prev">
-          ${sel.thinking ? `<div class="tw-tr-prev-sec"><div class="tw-tr-k">Thinking</div><p>${esc(sel.thinking)}</p></div>` : ''}
-          ${sel.text ? `<div class="tw-tr-prev-sec"><div class="tw-tr-k">Output</div><p>${esc(sel.text)}</p></div>` : ''}
-          ${sel.tool ? `<div class="tw-tr-prev-sec"><div class="tw-tr-k">Tool Call · ${esc(sel.tool)}</div><pre>${esc(sel.args)}</pre>${sel.result ? `<div class="tw-tr-k" style="margin-top:6px">Result</div><pre>${esc(sel.result)}</pre>` : ''}</div>` : ''}
+      ? `<div class="tw-tr-prev">${meta}
+          ${sel.thinking ? `<div class="tw-tr-prev-sec"><div class="tw-tr-k">思考</div><p>${esc(sel.thinking)}</p></div>` : ''}
+          ${sel.text ? `<div class="tw-tr-prev-sec"><div class="tw-tr-k">${sel.role==='user'?'输入':'输出'}</div><p>${esc(sel.text)}</p></div>` : ''}
+          ${sel.tool ? `<div class="tw-tr-prev-sec"><div class="tw-tr-k">工具调用 · ${esc(sel.tool)}</div><pre>${esc(sel.args)}</pre>${sel.result ? `<div class="tw-tr-k" style="margin-top:6px">结果</div><pre>${esc(sel.result)}</pre>` : ''}</div>` : ''}
         </div>`
       : `<div class="tw-tr-sum">
-          <div class="tw-tr-kv"><span>Source</span><b>Request #${sel.step} ›</b></div>
-          <div class="tw-tr-kv"><span>Status</span><b style="color:${sel.status === 'warn' ? 'var(--tw-warn)' : 'var(--tw-ok)'}">${sel.status === 'warn' ? 'Retried' : 'Completed'}</b></div>
-          ${sel.tok ? `
-            <div class="tw-tr-kv"><span>Tokens</span><b>${sel.tok} tok</b></div>
-            <div class="tw-tr-kv sub"><span>Reasoning</span><span>${sel.reasonTok} tok</span></div>
-            <div class="tw-tr-kv sub"><span>Content</span><span>${sel.outTok} tok</span></div>
+          ${meta}
+          <div class="tw-tr-kv"><span>来源</span><b>第 ${sel.turn} 轮 · 步骤 ${sel.step}</b></div>
+          <div class="tw-tr-kv"><span>状态</span><b style="color:${sel.status === 'warn' ? 'var(--tw-warn)' : 'var(--tw-ok)'}">${sel.status === 'warn' ? (t.workflow?'待确认':'异常') : '已完成'}</b></div>
+          ${sel.inputTok ? `<div class="tw-tr-kv"><span>输入 Token</span><b>${sel.inputTok}</b></div><div class="tw-tr-kv sub"><span>缓存读取</span><span>${sel.cacheRead}</span></div>` : ''}
+          ${sel.role==='assistant' && sel.tok ? `
+            <div class="tw-tr-kv"><span>输出 Token</span><b>${sel.tok} tok</b></div>
+            <div class="tw-tr-kv sub"><span>推理</span><span>${sel.reasonTok} tok</span></div>
+            <div class="tw-tr-kv sub"><span>内容</span><span>${sel.outTok} tok</span></div>
           ` : ''}
-          <div class="tw-tr-sec-title">Preview ›</div>
-          ${sel.thinking ? `<div class="tw-tr-mini-box"><b>Thinking</b><p>${esc(sel.thinking)}</p></div>` : ''}
+          <div class="tw-tr-sec-title">预览</div>
+          ${sel.text ? `<p>${esc(sel.text)}</p>` : ''}
+          ${sel.result && sel.status!=='warn' ? `<p>${esc(sel.result)}</p>` : ''}
+          ${sel.thinking ? `<div class="tw-tr-mini-box"><b>思考</b><p>${esc(sel.thinking)}</p></div>` : ''}
           ${sel.tool ? `<div class="tw-tr-mini-code">${esc(sel.tool)}(${esc(sel.args)})</div>` : ''}
-          <div class="tw-tr-sec-title">Request Timing ›</div>
-          <div class="tw-tr-kv"><span>Started</span><span>${sel.started}</span></div>
-          <div class="tw-tr-kv"><span>Total duration</span><b>${sel.dur.toFixed(2)} s</b></div>
-          <div class="tw-tr-kv"><span>TTFT</span><span>${sel.ttft}</span></div>
-          <div class="tw-tr-kv"><span>Generation</span><span>${sel.gen}</span></div>
-          <div class="tw-tr-kv"><span>Throughput</span><span>${sel.tps}</span></div>
+          <div class="tw-tr-sec-title">请求计时</div>
+          <div class="tw-tr-kv"><span>开始时间</span><span>${sel.started}</span></div>
+          <div class="tw-tr-kv"><span>总时长</span><b>${sel.dur.toFixed(2)} s</b></div>
+          ${sel.role==='assistant' ? `<div class="tw-tr-kv"><span>TTFT</span><span>${sel.ttft}</span></div>
+          <div class="tw-tr-kv"><span>生成</span><span>${sel.gen}</span></div>
+          <div class="tw-tr-kv"><span>吞吐量</span><span>${sel.tps}</span></div>` : ''}
         </div>`;
 
     return `<div class="tw-trace-wrap">
-      ${wfBarHtml}
+      ${wfBarHtml}${controls}
       <div class="tw-trace-bar">
         <div class="tw-trace-modes">
-          <button type="button" class="tw-trace-mode ${TW.traceMode === 'duration' ? 'on' : ''}" data-act="twTraceMode" data-v="duration">Duration</button>
-          <button type="button" class="tw-trace-mode ${TW.traceMode === 'turns' ? 'on' : ''}" data-act="twTraceMode" data-v="turns">Turns</button>
-          <button type="button" class="tw-trace-mode ${TW.traceMode === 'calls' ? 'on' : ''}" data-act="twTraceMode" data-v="calls">Calls</button>
+          <button type="button" class="tw-trace-mode ${TW.traceMode === 'duration' ? 'on' : ''}" data-act="twTraceMode" data-v="duration">实际时间</button>
+          <button type="button" class="tw-trace-mode ${TW.traceMode === 'turns' ? 'on' : ''}" data-act="twTraceMode" data-v="turns">轮次</button>
+          <button type="button" class="tw-trace-mode ${TW.traceMode === 'calls' ? 'on' : ''}" data-act="twTraceMode" data-v="calls">等幅</button>
         </div>
-        <div style="flex:1"></div>
-        <div class="tw-search" style="width:156px;height:26px;margin:0;border-radius:999px">
+        ${TW.traceRange ? `<button class="tw-clear-range" data-act="twTraceClearRange" aria-label="清除选区">已选 ${list.length} 条 ${ic('x',12)}</button>` : ''}
+        ${t.workflow ? `<div class="tw-search" style="width:156px;height:26px;margin:0 0 0 auto;border-radius:999px">
           ${ic('search', 12)}
-          <input type="search" id="twTraceSearch" placeholder="搜索轨迹…" value="${esc(TW.traceQuery)}">
-        </div>
+          <input type="search" id="twTraceSearch" placeholder="搜索轨迹…" value="${esc(TW.traceQuery).replaceAll('"','&quot;')}">
+        </div>` : `<span class="tw-match-count">${list.length} / ${steps.length} 条</span>`}
         <button type="button" class="tw-pill-btn" data-act="twTraceExport" title="导出轨迹日志">${twIc('down', 12)}日志</button>
       </div>
 
-      <div class="tw-trace-minimap">
-        <div class="tw-tm-lane"><span class="tw-tm-lbl">Input</span><div class="tw-tm-track">${steps.map((s) => laneCell(s, 'input')).join('')}</div></div>
-        <div class="tw-tm-lane"><span class="tw-tm-lbl">Model</span><div class="tw-tm-track">${steps.map((s) => laneCell(s, 'model')).join('')}</div></div>
-        <div class="tw-tm-lane"><span class="tw-tm-lbl">Tools</span><div class="tw-tm-track">${steps.map((s) => laneCell(s, 'tools')).join('')}</div></div>
-      </div>
-
+      ${timeline}
       <div class="tw-trace-split">
-        <div class="tw-trace-list scroll">${rowsHtml}</div>
+        <div class="tw-trace-list scroll">${rows}</div>
         ${TW.traceInspOpen ? `<aside class="tw-trace-insp">
           <div class="tw-tr-insp-head">
-            <span class="tw-tr-badge ${sel.role === 'user' ? 'user' : sel.role === 'assistant' ? 'asst' : 'tool'}">${sel.role.toUpperCase()}</span>
-            <span class="t-11 ter">Turn ${sel.turn} · Step ${sel.step}</span>
+            <span class="tw-tr-badge ${sel.role === 'user' ? 'user' : sel.role === 'assistant' ? 'asst' : 'tool'}">${traceTypes[sel.role]}</span>
+            <span class="t-11 ter">第 ${sel.turn} 轮 · 步骤 ${sel.step}</span>
             <div style="flex:1"></div>
             <button type="button" class="tw-icon-btn" data-act="twTraceCloseInsp" title="关闭详情">${ic('x', 12)}</button>
           </div>
           <div class="tw-tr-insp-tabs">
-            <button type="button" class="${TW.traceInspTab === 'summary' ? 'on' : ''}" data-act="twTraceInspTab" data-v="summary">Summary</button>
-            <button type="button" class="${TW.traceInspTab === 'preview' ? 'on' : ''}" data-act="twTraceInspTab" data-v="preview">Preview</button>
-            <button type="button" class="${TW.traceInspTab === 'raw' ? 'on' : ''}" data-act="twTraceInspTab" data-v="raw">Raw</button>
+            <button type="button" class="${TW.traceInspTab === 'summary' ? 'on' : ''}" data-act="twTraceInspTab" data-v="summary">概要</button>
+            <button type="button" class="${TW.traceInspTab === 'preview' ? 'on' : ''}" data-act="twTraceInspTab" data-v="preview">预览</button>
+            <button type="button" class="${TW.traceInspTab === 'raw' ? 'on' : ''}" data-act="twTraceInspTab" data-v="raw">原始</button>
           </div>
           <div class="tw-tr-insp-body scroll">${inspBody}</div>
         </aside>` : ''}
@@ -1659,8 +2064,8 @@
       <div class="tw-trace-foot">
         <span>${totalTurns} 轮 · ${steps.length} 步</span>
         <span>LLM ${llmDur.toFixed(1)}s · 工具调用 ${toolDur.toFixed(1)}s</span>
-        <span>首 token 平均 1.05s · 92 tok/s</span>
-        <span>缓存命中 94%</span>
+        <span>首 Token 平均 ${usage.ttft}s · ${usage.speed} tok/s</span>
+        <span>缓存命中 ${usage.hitRate}%</span>
       </div>
     </div>`;
   }
@@ -1697,25 +2102,18 @@
       const t = allTasks.find((x) => x.id === TW.obsTaskId);
       if (t) {
         const m = getTaskMetrics(t);
-        const ws = P(t.proj);
         return `<div class="obs-drill">
           <div class="obs-drill-head">
             <button type="button" class="obs-back" data-act="twObsBack">${ic('chev', 13)}<span>观测看板</span></button>
-            <span class="tw-crumb-sep" aria-hidden="true"></span>
-            <span class="t-12 ter">${esc(ws.label)}</span>
-            <span class="tw-crumb-sep" aria-hidden="true"></span>
-            <h1 class="t-14" style="margin:0;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.title)}</h1>
-            ${chip(t.st)}
-            <div style="flex:1"></div>
             <button type="button" class="btn sm" data-act="twObsOpenTask" data-v="${esc(t.id)}">进入任务对话 ›</button>
           </div>
-          <div class="obs-drill-kpis">
+          ${t.workflow ? `${renderObservationInfo(t)}<div class="obs-drill-kpis">
             <div class="obs-mini-kpi"><span>执行耗时</span><b>${m.totalSec}s</b><small>LLM ${m.llmSec}s · 工具 ${m.toolSec}s</small></div>
             <div class="obs-mini-kpi"><span>Token 消耗</span><b>${fmtTok(m.totalTok)}</b><small>输入 ${fmtTok(m.inputTok)} · 思考 ${fmtTok(m.reasonTok)}</small></div>
             <div class="obs-mini-kpi"><span>轮次与工具</span><b>${m.turns} 轮 / ${m.steps} 步</b><small>工具调用 ${m.toolCalls} 次</small></div>
             <div class="obs-mini-kpi"><span>延迟与缓存</span><b>${m.cacheRate}% 命中</b><small>TTFT ${m.ttft}s · ${m.tps} tok/s</small></div>
-          </div>
-          <div class="obs-drill-trace">${renderToolTrace(t)}</div>
+          </div>` : ''}
+          <div class="obs-drill-trace">${renderTaskObservation(t)}</div>
         </div>`;
       }
       TW.obsTaskId = null;
@@ -2433,6 +2831,16 @@
     'team-qa': 'assets/agent-avatars/agentspace_04_green.png',
   };
 
+  const workflowAvatars = {
+    '需求分析': PA_AVATARS['team-super'],
+    '原型设计': PA_AVATARS['team-proto'],
+    '交互测试': PA_AVATARS['team-qa'],
+    '导航测试': 'assets/agent-avatars/agentspace_05_cyan.png',
+    '代码评审': PA_AVATARS['team-dev'],
+    '安全审计': 'assets/agent-avatars/agentspace_07_royal_blue.png',
+    '设计交付': 'assets/agent-avatars/agentspace_12_coral.png'
+  };
+
   function paBotAvatar(sz = 36, src = PA_AVATARS['personal-main']) {
     return `<img src="${src}" width="${sz}" height="${sz}" style="border-radius:${Math.round(sz * 0.26)}px;object-fit:cover;display:block;flex:0 0 auto" alt="">`;
   }
@@ -3070,7 +3478,7 @@
       : TW.activeTool === 'browser' ? renderToolBrowser()
       : TW.activeTool === 'terminal' ? renderToolTerminal(t)
       : TW.activeTool === 'chat' ? renderToolChat(t)
-      : TW.activeTool === 'trace' ? renderToolTrace(t)
+      : TW.activeTool === 'trace' ? renderTaskObservation(t)
       : renderToolDiff(t);
 
     return `${splitter}<div class="dom-r" style="flex-basis:${S.domRW}px;width:${S.domRW}px">
@@ -3110,7 +3518,9 @@
     return `<div class="three two tw-unified ${S.rFull ? 'rfull' : ''}">
       <div class="dom-c">
         <div class="dom-c-h session-header">
-          ${t.workbenchId?`<button class="task-back" data-act="page" data-v="workbenches">${ic('nav-home',14)}我的工作台</button>`:`<button class="task-back" data-act="workspace" data-v="${esc(t.proj)}">${workspaceGlyph(P(t.proj),14,'folder')}${esc(P(t.proj).label)}</button>`}
+          ${t.launchConfig?.parallelStepId && !T(t.launchConfig.parentTaskId)?.deleted
+            ? `<button class="task-back" data-act="taskParent" data-v="${t.id}">${ic('back',14)}主任务</button>`
+            : t.workbenchId?`<button class="task-back" data-act="page" data-v="workbenches">${ic('nav-home',14)}我的工作台</button>`:`<button class="task-back" data-act="workspace" data-v="${esc(t.proj)}">${workspaceGlyph(P(t.proj),14,'folder')}${esc(P(t.proj).label)}</button>`}
           <span class="tw-crumb-sep" aria-hidden="true"></span>
           <h1 class="t-h16" style="margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.title)}</h1>
           ${taskMoreButton(t,'detail')}
@@ -3182,13 +3592,70 @@
       case 'twClearSideChat':
         TW.sideChats[t.id] = [];
         break;
+      case 'twObsTab':
+        if (!observationTabs.includes(v)) return;
+        TW.obsTab = v;
+        render();
+        document.getElementById('obs-' + v)?.focus({preventScroll:true});
+        return;
+      case 'twObsFile': {
+        const task = S.page === 'obs' ? T(TW.obsTaskId) : t;
+        const step = getTraceSteps(task).find(s=>s.id===v);
+        if (!step) return;
+        if (S.page === 'obs') {
+          S.taskId = task.id;
+          S.page = 'task';
+          TW.obsTaskId = null;
+          ensureTaskSync(task);
+          TW.obsTab = 'File';
+          openTool('trace');
+        }
+        TW.fileQuery = '';
+        openFileInTool(task, JSON.parse(step.args).file_path);
+        break;
+      }
+      case 'twObsAgentDetail': {
+        const top = document.querySelector('.tw-obs-summary')?.scrollTop || 0;
+        TW.obsAgentDetail = TW.obsAgentDetail===v ? null : v;
+        render();
+        const summary = document.querySelector('.tw-obs-summary');
+        if (summary) summary.scrollTop = top;
+        summary?.querySelector('tr.expanded')?.scrollIntoView({block:'nearest'});
+        return;
+      }
+      case 'twObsAgentTrace':
+        clearTraceFilters();
+        TW.obsTab = 'Trace';
+        TW.traceAgent = v;
+        break;
+      case 'twTraceReset':
+        clearTraceFilters();
+        break;
+      case 'twObsStep':
+        TW.obsTab = 'Trace';
+        clearTraceFilters();
+        TW.traceSelectedId = v;
+        TW.traceInspOpen = true;
+        TW.traceInspTab = 'preview';
+        render();
+        document.querySelector('.tw-tr-row.on')?.scrollIntoView({block:'nearest'});
+        return;
       case 'twTraceMode':
         TW.traceMode = v;
         break;
+      case 'twTraceClearRange':
+        TW.traceRange = null;
+        render();
+        document.querySelector('.tw-tr-row.on')?.scrollIntoView({block:'nearest'});
+        return;
+      case 'twTracePoint':
       case 'twTraceSelect':
+        if (act==='twTracePoint') TW.traceRange = null;
         TW.traceSelectedId = v;
         TW.traceInspOpen = true;
-        break;
+        render();
+        document.querySelector('.tw-tr-row.on')?.scrollIntoView({block:'nearest'});
+        return;
       case 'twTraceInspTab':
         TW.traceInspTab = v;
         break;
@@ -3196,7 +3663,7 @@
         TW.traceInspOpen = false;
         break;
       case 'twTraceExport':
-        copyText(JSON.stringify(getTraceSteps(t), null, 2), '已复制 Session 轨迹日志 JSON');
+        copyText(JSON.stringify(getTraceSteps(S.page === 'obs' ? T(TW.obsTaskId) : t), null, 2), '已复制 Session 轨迹日志 JSON');
         break;
       case 'twObsRange':
         TW.obsRange = v;
@@ -3210,8 +3677,7 @@
         break;
       case 'twObsDrill':
         TW.obsTaskId = v;
-        TW.traceSelectedId = null;
-        TW.traceInspOpen = true;
+        resetObservation();
         break;
       case 'twObsBack':
         TW.obsTaskId = null;
@@ -3220,6 +3686,7 @@
         S.taskId = v;
         S.page = 'task';
         TW.obsTaskId = null;
+        ensureTaskSync(T(v));
         openTool('trace');
         break;
       case 'twSitesTab':
@@ -3731,9 +4198,13 @@
           const waitStep = allWf.find((s) => s.st === 'wait');
           if (waitStep) {
             waitStep.st = 'done';
+            waitStep.summary = t.intervene?.lead || '已确认';
             const nextStep = allWf.find((s) => s.st === 'pend');
             if (nextStep) {
               nextStep.st = 'run';
+              nextStep.summary = nextStep.prompt;
+              t.st = 'run';
+              t.now = '正在执行 '+nextStep.label;
               TW.wfStep[t.id] = nextStep.id;
               TW.traceWfStep[t.id] = nextStep.id;
             }
@@ -3741,13 +4212,20 @@
         }
         toast('已记录你的决定，任务继续推进并汇总产物');
         break;
+      case 'twToggleWorkflow':
+        if (!TW.foldedWorkflows.delete(t.id)) TW.foldedWorkflows.add(t.id);
+        render();
+        document.querySelector('.tw-wf-toggle')?.focus({preventScroll:true});
+        return;
       case 'twWfSelectStep':
+        TW.foldedWorkflows.delete(t.id);
         TW.wfStep[t.id] = v;
         TW.traceWfStep[t.id] = v;
         TW.traceSelectedId = null;
         break;
       case 'twTraceWfStep': {
         const curTaskId = S.page === 'obs' && TW.obsTaskId ? TW.obsTaskId : t.id;
+        TW.traceRange = null;
         TW.traceWfStep[curTaskId] = v;
         if (v !== 'all') TW.wfStep[curTaskId] = v;
         TW.traceSelectedId = null;
@@ -3848,7 +4326,56 @@
     render();
   };
 
+  // Select whole events using the rendered widths, including duration-scaled spans.
+  document.addEventListener('pointerdown', e=>{
+    const start = e.target.closest('[data-act="twTracePoint"]');
+    if (!start || e.button!==0 || !e.isPrimary) return;
+    const track = start.parentElement;
+    const spans = [...track.querySelectorAll('button')];
+    const ends = spans.map(el=>el.getBoundingClientRect().right);
+    const anchor = spans.indexOf(start);
+    let range;
+    start.setPointerCapture(e.pointerId);
+    start.onpointermove = move=>{
+      if (move.pointerId!==e.pointerId || (!range && Math.abs(move.clientX-e.clientX)<3)) return;
+      const hit = ends.findIndex(x=>move.clientX<x);
+      const end = hit<0 ? spans.length-1 : hit;
+      range = [Math.min(anchor,end),Math.max(anchor,end)];
+      track.classList.add('selecting');
+      spans.forEach((el,i)=>el.classList.toggle('highlight',i>=range[0] && i<=range[1]));
+    };
+    start.onlostpointercapture = ()=>{
+      track.classList.remove('selecting');
+      spans.forEach(el=>el.classList.remove('highlight'));
+      start.onpointermove = start.onpointerup = start.onlostpointercapture = null;
+    };
+    start.onpointerup = up=>{
+      if (up.pointerId!==e.pointerId || !range) return;
+      TW.traceRange = range[0]===range[1] ? null : range.map(i=>spans[i].dataset.v);
+      TW.traceSelectedId = spans[range[0]].dataset.v;
+      TW.traceInspOpen = true;
+      render();
+    };
+  });
+
   /* ---------------------- Input & Form Listeners ---------------------- */
+  document.addEventListener('change', e=>{
+    const key = e.target.id;
+    if (key!=='traceAgent' && key!=='traceKind') return;
+    TW.traceRange = null;
+    TW[key] = e.target.value;
+    TW.traceSelectedId = null;
+    render();
+    document.getElementById(key)?.focus({preventScroll:true});
+  });
+  document.addEventListener('keydown', e => {
+    if (!e.target.closest('.tw-obs-tabs') || !['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) return;
+    e.preventDefault();
+    const count = observationTabs.length;
+    const next = observationTabs.indexOf(TW.obsTab) + (e.key === 'ArrowRight' ? 1 : -1);
+    const index = e.key === 'Home' ? 0 : e.key === 'End' ? count - 1 : (next + count) % count;
+    taskWorkspaceAction('twObsTab', observationTabs[index]);
+  });
   const zoomHoverArea = '[popovertarget="twBrScale"], #twBrScale';
   let zoomCloseTimer;
   document.addEventListener('pointerover', (e) => {
@@ -3879,10 +4406,13 @@
       const el = document.getElementById('twDiffSearch');
       if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
     } else if (e.target && e.target.id === 'twTraceSearch') {
+      TW.traceRange = null;
       TW.traceQuery = e.target.value;
+      if (e.isComposing) return;
+      const caret = e.target.selectionStart;
       render();
       const el = document.getElementById('twTraceSearch');
-      if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+      if (el) { el.focus(); el.setSelectionRange(caret,caret); }
     } else if (e.target && e.target.id === 'twSitesSearch') {
       TW.sitesQuery = e.target.value;
       render();

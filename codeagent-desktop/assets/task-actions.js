@@ -17,7 +17,7 @@ function loadTaskNavigation(task) {
 function changeTask(task, changes) {
   Object.assign(task, changes);
   // Launch drafts and newly created tasks live in this prototype session.
-  if (task.launchConfig) return;
+  if (task.launchConfig && !initialRailItems.has(task.id)) return;
   const {title,pinned,globalPin,unread,railArchived,deleted} = task;
   localStorage.setItem('codeagent.taskOptions.' + task.id,
     JSON.stringify({title,pinned,globalPin,unread,railArchived,deleted}));
