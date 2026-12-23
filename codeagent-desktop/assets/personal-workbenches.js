@@ -103,7 +103,7 @@ const personalWorkbenches = (() => {
   }
 
   function breadcrumb(current, parentBoard) {
-    const separator = '<span aria-hidden="true">/</span>';
+    const separator = '<span class="gc-crumb-sep" aria-hidden="true"></span>';
     const parent = parentBoard ? `<li>${separator}<button type="button" data-act="benchOpen" data-v="${parentBoard.id}">${esc(parentBoard.title)}</button></li>` : '';
     return `<nav class="pb-crumb" aria-label="面包屑"><ol><li><button type="button" data-act="page" data-v="workbenches">我的工作台</button></li>${parent}<li aria-current="page">${separator}${esc(current)}</li></ol></nav>`;
   }

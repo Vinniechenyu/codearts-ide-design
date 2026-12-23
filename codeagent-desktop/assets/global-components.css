@@ -41,6 +41,19 @@ html[data-mode="dark"] {
   --gc-outline-weight: 8%;
 }
 
+.gc-crumb-sep {
+  display: inline-block;
+  flex: none;
+  width: 1px;
+  height: 14px;
+  margin-inline: 12px;
+  vertical-align: middle;
+  background: var(--gc-bd-2);
+}
+.dom-c-h.session-header {gap:0;}
+.session-header .task-back {padding-inline-end:0;}
+.session-header .task-more-btn {margin-inline-start:8px;}
+
 /* ==========================================================================
    1. BUTTONS (.btn, .iconbtn, .split-action, .filter-trigger)
    ========================================================================== */
@@ -295,7 +308,7 @@ html[data-theme="as2"] .stage :is(
   .card, .kcard, .kb-card, .rule-card, .rcard, .kc-tile, .system-tile,
   .expert-profile, .ext-shelf article, .skill-cards .ecard2, .site-card,
   .wb .workspace-section, .wb .recent-compact, .workbench-analytics .anafold-b,
-  .obs-kpi-card, .obs-chart-card, .obs-table-wrap, .im-channel-row, .launch-idea
+  .im-channel-row, .launch-idea
 ) {
   background:transparent !important;
   border-color:var(--gc-card-outline) !important;
@@ -618,5 +631,10 @@ html[data-theme="as2"] .titlebar .tb-space>.t-13 {font-size:15px!important;}
   background:transparent; line-height:1; white-space:nowrap;
 }
 html[data-theme="as2"] .titlebar .tb-right :is(.ide-btn,.aui-action-host button:has(.i-ne)) {
-  background:transparent!important; border-color:transparent!important; box-shadow:none!important;
+  gap:5px; padding-inline:10px 8px; border-radius:999px!important;
+  background:color-mix(in srgb,var(--gc-fg) 7%,transparent)!important;
+  border-color:transparent!important; box-shadow:none!important;
+}
+html[data-theme="as2"] .titlebar .tb-right .ide-btn:hover {
+  background:color-mix(in srgb,var(--gc-fg) 12%,transparent)!important;
 }

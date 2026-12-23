@@ -12,10 +12,9 @@
 #pb-create-menu {position-anchor:--pb-create;right:anchor(right);position-try-fallbacks:flip-block;}
 #pb-create-menu button {width:100%;}
 .pb-crumb {min-width:0;flex:1;color:var(--gc-fg-2);font-size:14px;}
-.pb-crumb ol {display:flex;align-items:center;gap:10px;min-width:0;list-style:none;margin:0;padding:0;}
+.pb-crumb ol {display:flex;align-items:center;min-width:0;list-style:none;margin:0;padding:0;}
 .pb-crumb li:not([aria-current]) {display:flex;align-items:center;flex:none;}
 .pb-crumb li[aria-current] {color:var(--gc-fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.pb-crumb [aria-hidden] {margin-inline-end:10px;color:var(--gc-fg-3);}
 .pb-crumb button {padding:0;min-height:32px;color:inherit;}
 .pb-crumb button:hover {color:var(--gc-primary);}
 .pb-results,.pb-detail {padding-top:20px;min-width:0;}

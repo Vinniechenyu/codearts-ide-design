@@ -2110,6 +2110,7 @@ html[data-theme="as2"] .workspace-folder .folder-art[data-tinted] .folder-front 
 .session-header h1:has(+.task-more-btn) {flex:0 1 auto;min-width:0}
 :is(#taskActions,#taskExtraMenu,#railContext)[popover] {inset:auto;margin:0;min-width:172px;max-height:min(530px,90vh);overflow:auto;padding:5px;z-index:auto}
 .task-menu button {width:100%;text-align:start;white-space:nowrap;gap:8px;border-radius:6px}
+:is(#taskActions,#taskExtraMenu) > button {padding:4px 10px;min-height:30px;}
 .task-menu button:is(:hover,:focus-visible) {background:var(--int-subtle)}
 .task-menu [data-task-extra] svg:last-child {margin-left:auto}
 .task-menu hr {border:0;border-top:1px solid var(--border-subtle);margin:4px}
