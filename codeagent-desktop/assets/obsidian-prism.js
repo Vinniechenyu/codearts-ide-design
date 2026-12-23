@@ -3,12 +3,12 @@
 
   const DEFAULT_PALETTES = [
     { id: 'default-light', group: 'default', name: '默认浅色', short: '浅色', dark: false, prism: false, swatches: ['#F6F5F8', '#FFFFFF', '#6920DC'] },
-    { id: 'default-dark', group: 'default', name: '默认深色', short: '深色', dark: true, prism: false, swatches: ['#19191C', '#101013', '#7B45E5'] },
+    { id: 'default-dark', group: 'default', name: '默认深色', short: '深色', dark: true, prism: false, swatches: ['#202020', '#181818', '#7B45E5'] },
   ];
 
   const PRISM_PALETTES = [
-    { id: 'obsidian', group: 'prism', name: 'Obsidian Dark', short: '曜石暗', dark: true, prism: true, swatches: ['#09090B', '#141418', '#669DF6'] },
-    { id: 'warm', group: 'prism', name: 'Warm Charcoal', short: '暖炭暗', dark: true, prism: true, swatches: ['#10100F', '#1B1A18', '#D97757'] },
+    { id: 'obsidian', group: 'prism', name: 'Obsidian Dark', short: '曜石暗', dark: true, prism: true, swatches: ['#101115', '#1D1E24', '#669DF6'] },
+    { id: 'warm', group: 'prism', name: 'Warm Charcoal', short: '暖炭暗', dark: true, prism: true, swatches: ['#161513', '#22211E', '#D97757'] },
     { id: 'crystal', group: 'prism', name: 'Daylight Crystal', short: '冷晶浅', dark: false, prism: true, swatches: ['#E8EEF6', '#FFFFFF', '#2563EB'] },
     { id: 'alabaster', group: 'prism', name: 'Warm Alabaster', short: '暖石浅', dark: false, prism: true, swatches: ['#EBE6DC', '#FFFFFF', '#C25934'] },
   ];

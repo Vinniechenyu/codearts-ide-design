@@ -155,7 +155,7 @@
   color: var(--tw-fg);
 }
 .tw-rtab.on {
-  background: color-mix(in srgb, var(--tw-fg) 10%, var(--tw-bg));
+  background: var(--md-surface-active, color-mix(in srgb, var(--tw-fg) 10%, var(--tw-bg)));
   color: var(--tw-fg);
 }
 .tw-file-modes {
@@ -288,6 +288,10 @@ html:is([data-codearts-theme="dark"], [data-prism-mode="dark"]) .tw-scroll-botto
 .tw-composer-wrap {
   flex: 0 0 auto;
   padding: 2px 20px 16px;
+}
+html[data-codearts-theme="dark"] :is(.tw-composer, .tw-chat-box, .pa-composer) {
+  --tw-card: var(--md-surface-composer);
+  --tw-bd-2: var(--md-control-border);
 }
 .tw-composer {
   border-radius: 16px;
@@ -884,8 +888,8 @@ html:is([data-codearts-theme="dark"], [data-prism-mode="dark"]) .tw-scroll-botto
   border: 1px solid var(--tw-bd);
 }
 .tw-chat-msg.me .tw-chat-bubble {
-  background: var(--tw-primary-soft);
-  border-color: var(--tw-primary-bd);
+  background: var(--md-surface-message, var(--tw-primary-soft));
+  border-color: var(--md-surface-message, var(--tw-primary-bd));
 }
 .tw-chat-foot {
   flex: 0 0 auto;
@@ -1165,7 +1169,7 @@ html[data-theme="as2"] body .tw-unified .reference-composer__paper {
   max-width: 82%;
   padding: 11px 15px;
   border-radius: 14px;
-  background: var(--tw-primary-soft);
+  background: var(--md-surface-message, var(--tw-primary-soft));
   border: 0;
   color: var(--tw-fg);
   font-size: 13.5px;
@@ -2184,6 +2188,10 @@ html[data-mode="dark"] .tw-observation .tw-trace-wf-pill.on {color:color-mix(in 
   background-image:var(--wf-texture);
   background-size:14px 14px;flex:1 1 auto;
 }
+html[data-mode="dark"] .tw-flow-summary .tw-chain-scroll {
+  --tw-bg:var(--dm-panel);
+  background-color:var(--tw-bg);
+}
 .tw-flow-summary .tw-wf-resize {bottom:-4px;}
 .tw-flow-summary .tw-wf-toggle {flex:none;}
 .tw-flow-details .tw-obs-step[aria-current="step"] {background:var(--tw-primary-soft);}
@@ -2778,7 +2786,7 @@ html[data-theme="as2"]:not([data-mode="dark"]) :is(.obs-kpi-card,.obs-chart-card
   background:transparent;border-color:var(--gc-card-outline);
 }
 html[data-mode="dark"] :is(.obs-body,.tw-observation) {
-  --obs-card-bg:color-mix(in srgb,var(--tw-card) 60%,var(--tw-bg));
+  --obs-card-bg:color-mix(in srgb,var(--tw-card) 80%,var(--tw-bg));
   --obs-card-edge:color-mix(in srgb,var(--tw-fg) 3%,var(--obs-card-bg));
 }
 html[data-mode="dark"] .obs-body :is(.obs-kpi-card,.obs-chart-card,.obs-breakdown,.obs-table-wrap),
@@ -4467,7 +4475,7 @@ html .tw-wf-bar .tw-wf-resize:focus {outline:none !important;box-shadow:none !im
   border: 0;
 }
 .pa-msg.me .pa-bubble {
-  background: color-mix(in srgb, var(--tw-primary) 20%, var(--tw-card));
+  background: var(--md-surface-message, color-mix(in srgb, var(--tw-primary) 20%, var(--tw-card)));
   border: 0;
   border-bottom-right-radius: 4px;
 }

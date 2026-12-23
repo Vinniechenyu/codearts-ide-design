@@ -2602,10 +2602,10 @@ html:is([data-codearts-theme="light"],[data-prism-mode="light"]) .lc-tab.on{
 <link rel="stylesheet" href="assets/affect-refinement.css?v=3">
 <link rel="stylesheet" href="assets/dumate-skin.css?v=1">
 <link rel="stylesheet" href="assets/knowledge-center.css?v=2">
-<link rel="stylesheet" href="assets/obsidian-prism.css?v=44">
-<link rel="stylesheet" href="assets/task-workspace.css?v=137">
+<link rel="stylesheet" href="assets/obsidian-prism.css?v=49">
+<link rel="stylesheet" href="assets/task-workspace.css?v=140">
 <link rel="stylesheet" href="assets/editorial-art/series.css?v=3">
-<link rel="stylesheet" href="assets/global-components.css?v=30">
+<link rel="stylesheet" href="assets/global-components.css?v=32">
 <link rel="stylesheet" href="assets/personal-workbenches.css?v=6">
 <script src="assets/workbench-canvas.js?v=1"></script>
 <script src="assets/model-catalog.js?v=3"></script>
@@ -4017,7 +4017,8 @@ function compactProjectTasks(project) {
       </section>`;
 }
 function compactTaskRow(task) {
-  return `<div class="task-popover-line" data-preview="${task.id}"><button class="popover-item task-popover-item ${S.page === 'task' && S.taskId === task.id ? 'on' : ''}" data-act="task" data-v="${task.id}" ${task.unread?'data-unread':''}>
+  const current=S.page==='task' && S.taskId===task.id;
+  return `<div class="task-popover-line" data-preview="${task.id}"><button class="popover-item task-popover-item ${current?'on':''}" ${current?'aria-current="page"':''} data-act="task" data-v="${task.id}" ${task.unread?'data-unread':''}>
           ${task.st==='run'?'<span class="task-running-ring" aria-hidden="true"></span>':`<span class="task-status-dot" style="background:var(--${STATUS[taskListState(task.st)].k}-solid)"></span>`}
           <span class="compact-task-name"><b>${railEntryTitle(task)}</b><small>${taskListLabel(task.st)}</small></span>${railTriggerMark(task)}
         </button>${taskMoreButton(task)}</div>`;
@@ -4057,8 +4058,9 @@ function railTaskRow(t,toggle='') {
   const state=taskListState(t.st);
   const badge={wait:'待确认',fail:'失败'};
   const status=badge[state]||state==='run'?`<small class="rs-${state}${state==='run'?' task-running-ring':''}" aria-label="${taskListLabel(state)}">${esc(badge[state]||'')}</small>`:'';
-  const cls=`personal-row ${S.page==='task' && S.taskId===t.id?'on':''}`;
-  const action=`data-act="task" data-v="${t.id}"`;
+  const current=S.page==='task' && S.taskId===t.id;
+  const cls=`personal-row ${current?'on':''}`;
+  const action=`data-act="task" data-v="${t.id}" ${current?'aria-current="page"':''}`;
   const row=toggle
     ? `<div class="${cls} wf-parent-row"><button class="wf-parent-title" ${action}>${railEntryTitle(t)}</button>${toggle}${status}${railTriggerMark(t)}</div>`
     : `<button class="${cls}" ${action}>${railEntryTitle(t)}${status}${railTriggerMark(t)}</button>`;
@@ -8477,7 +8479,7 @@ let a=document.querySelector(".cbox")||document.querySelector(".wb-shell");if(!a
 <script src="assets/knowledge-center.js?v=2"></script>
 <script src="assets/vendor/prism/prism.min.js" data-manual></script>
 <script src="assets/task-workspace.js?v=113"></script>
-<script src="assets/obsidian-prism.js?v=18"></script>
+<script src="assets/obsidian-prism.js?v=22"></script>
 <script src="assets/global-search.js"></script>
 </body>
 </html>

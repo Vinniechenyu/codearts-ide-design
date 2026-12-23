@@ -39,7 +39,8 @@ html[data-theme="as2"] {
 }
 
 html[data-mode="dark"] {
-  --gc-outline-weight: 8%;
+  --gc-outline-weight: 6.5%;
+  --gc-tile-bg: var(--gc-card);
 }
 
 /* Display text uses the active theme's UI face. Code and identifiers keep monospace. */
@@ -328,7 +329,7 @@ html[data-theme="as2"] .stage :is(
   .wb .workspace-section, .wb .recent-compact, .workbench-analytics .anafold-b,
   .im-channel-row, .launch-idea
 ) {
-  background:transparent !important;
+  background:var(--gc-tile-bg,transparent) !important;
   border-color:var(--gc-card-outline) !important;
 }
 html[data-theme="as2"] .kb-card {
