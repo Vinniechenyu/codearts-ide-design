@@ -327,7 +327,7 @@ html[data-theme="as2"] .stage :is(
   .card, .kcard, .rule-card, .rcard, .kc-tile, .system-tile,
   .expert-profile, .ext-shelf article, .skill-cards .ecard2, .site-card,
   .wb .workspace-section, .wb .recent-compact, .workbench-analytics .anafold-b,
-  .im-channel-row, .launch-idea
+  .im-channel, .launch-idea
 ) {
   background:var(--gc-tile-bg,transparent) !important;
   border-color:var(--gc-card-outline) !important;

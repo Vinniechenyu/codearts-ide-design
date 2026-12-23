@@ -1704,7 +1704,7 @@ html[data-theme="as2"] .launch-stack { gap: clamp(40px, 5.5vh, 64px) !important;
 .personal-row .rs-fail {background:var(--fail-bg);color:var(--fail-solid)}
 @keyframes task-running-turn {to {transform:rotate(1turn)}}
 @media (prefers-reduced-motion:no-preference) {.task-running-ring {animation:task-running-turn 1.2s linear infinite}}
-.task-running-ring {flex:none;width:13px;height:13px;border-radius:50%;border:1.5px solid var(--border-strong);border-right-color:var(--text-2)}
+.task-running-ring {flex:none;width:13px;height:13px;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--run-solid) 26%,transparent);border-right-color:var(--run-solid)}
 .rail-team,.rail-empty {padding:6px;font-size:11px;color:var(--text-3)}
 .rail-fly[popover] {position:fixed;position-anchor:auto;inset:auto;margin:0;width:236px;padding:6px;border:1px solid var(--border-subtle);border-radius:14px;background:var(--surface-1);color:var(--text-1);box-shadow:0 8px 25px #0002}
 .rail-fly button {width:100%;padding:8px 10px;gap:8px;border-radius:8px;text-align:left;font-size:13px}

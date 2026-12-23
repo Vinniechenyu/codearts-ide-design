@@ -1,0 +1,125 @@
+/* Interaction notes stay outside the prototype's individual tool panels. */
+.ig-toggle {
+  display:inline-flex;align-items:center;gap:5px;padding:0 10px;height:28px;margin-left:6px;
+  color:var(--gc-fg-2);background:var(--gc-card);border:1px solid var(--gc-bd);
+  border-radius:8px;font-size:12px;font-weight:500;white-space:nowrap;
+}
+.ig-toggle:hover {background:var(--gc-hover);color:var(--gc-fg);}
+.ig-toggle[aria-expanded="true"] {color:var(--tw-primary-text);background:var(--gc-primary-soft);border-color:var(--gc-primary-bd);}
+@media (min-width:801px) {
+  .titlebar .tb-space+.tb-search {max-width:calc(100% - 752px);}
+}
+@media (max-width:1000px) {
+  .ig-toggle span {display:none;}
+  .ig-toggle {padding:0 6px;}
+  .titlebar .tb-space+.tb-search {max-width:calc(100% - 624px);}
+}
+@media (max-width:800px) {
+  .titlebar .tb-space+.tb-search {max-width:none;}
+}
+
+.ig-review .lc-wand-coach {display:none;}
+#interactionGuide {
+  --ig-accent:var(--tw-primary-text);
+  position:fixed;inset:0;z-index:90;pointer-events:none;color:var(--gc-fg);
+  font:400 12px/1.5 var(--sans);
+}
+#interactionGuide [hidden] {display:none;}
+#interactionGuide button {font-size:12px;color:inherit;cursor:pointer;}
+#interactionGuide button:disabled {opacity:.32;cursor:default;}
+.ig-dir,.ig-toolbar,.ig-tip {
+  position:absolute;pointer-events:auto;background:var(--gc-popover);border:1px solid var(--gc-bd);
+  box-shadow:var(--gc-sh-lg);border-radius:14px;
+}
+.ig-dir {
+  top:var(--devui-ai-header-height,48px);right:8px;bottom:8px;width:min(364px,calc(100% - 16px));
+  display:flex;flex-direction:column;gap:10px;padding-top:12px;overflow:hidden;
+}
+.ig-title {display:flex;align-items:center;gap:8px;padding:0 12px 0 16px;}
+.ig-title strong {flex:1;font-size:14px;font-weight:600;line-height:20px;}
+#interactionGuide .ig-title button {display:grid;place-items:center;width:26px;height:26px;color:var(--gc-fg-2);border-radius:7px;}
+.ig-scope,.ig-query {display:flex;gap:3px;margin:0 14px;align-items:center;}
+.ig-scope {padding:3px;background:var(--gc-subtle);border-radius:9px;}
+#interactionGuide :is(.ig-scope,.ig-query) button {color:var(--gc-fg-2);border-radius:7px;padding:0 7px;height:28px;white-space:nowrap;}
+.ig-scope button {flex:1;font-weight:500;}
+.ig-scope span {margin-left:3px;font-size:11px;font-variant-numeric:tabular-nums;}
+#interactionGuide .ig-scope button[aria-pressed="true"] {
+  background:var(--gc-popover);color:var(--gc-fg);box-shadow:0 1px 3px #0002;
+}
+.ig-query label {
+  flex:1;min-width:0;display:flex;align-items:center;gap:6px;height:30px;padding:0 8px;
+  margin-right:3px;border:1px solid var(--gc-bd-2);border-radius:8px;color:var(--gc-fg-3);
+}
+.ig-query label:focus-within {border-color:var(--gc-primary);box-shadow:0 0 0 2px var(--gc-focus-halo);}
+#interactionGuide .ig-query input {
+  min-width:0;width:100%;background:transparent;outline:none!important;box-shadow:none!important;
+  font:inherit;color:var(--gc-fg);padding:0;border:none;
+}
+.ig-query input::placeholder {color:var(--gc-fg-3);}
+.ig-list {flex:1;min-height:0;padding:0 10px 18px;overflow:auto;overscroll-behavior:contain;border-top:1px solid var(--gc-bd);}
+.ig-list h3 {
+  display:flex;align-items:center;gap:6px;color:var(--gc-fg-2);
+  font-size:12px;font-weight:600;line-height:18px;margin:18px 9px 7px;
+}
+.ig-list h3 small {font-size:11px;font-weight:400;color:var(--gc-fg-3);}
+.ig-item {
+  display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:5px 8px;align-items:center;
+  width:100%;padding:9px;border-radius:9px;text-align:left;margin-bottom:2px;
+}
+.ig-item b {font-size:13px;line-height:20px;font-weight:500;}
+.ig-item small {font-size:11px;color:var(--gc-fg-3);}
+.ig-num {
+  display:grid;place-items:center;height:21px;width:21px;font-size:11px;font-weight:600;
+  color:var(--gc-fg-2);background:var(--gc-subtle);border-radius:50%;font-variant-numeric:tabular-nums;
+}
+.ig-item[aria-current="true"] {background:color-mix(in srgb,var(--ig-accent) 8%,transparent);}
+.ig-item[aria-current="true"] .ig-num {background:var(--gc-primary);color:white;}
+.ig-detail {grid-column:2/-1;line-height:1.75;color:var(--gc-fg-2);text-wrap:pretty;}
+.ig-list p {margin-top:32px;text-align:center;color:var(--gc-fg-2);}
+#interactionGuide .ig-reset {display:block;margin:10px auto;color:var(--ig-accent);}
+.ig-toolbar {
+  display:flex;gap:2px;align-items:center;justify-content:center;padding:5px;bottom:18px;
+  left:50%;transform:translateX(-50%);border-radius:24px;white-space:nowrap;max-width:calc(100vw - 8px);
+}
+#interactionGuide .ig-toolbar button {
+  display:flex;gap:4px;align-items:center;justify-content:center;height:30px;min-width:26px;
+  font-weight:500;border-radius:16px;padding:0 9px;
+}
+#interactionGuide :is(.ig-toolbar,.ig-title,.ig-query,.ig-scope) button:enabled:hover,
+.ig-item[aria-current="false"]:hover {background:var(--gc-hover);}
+#interactionGuide :is(.ig-toolbar [data-ig="dir"][aria-expanded="true"],.ig-query [aria-pressed="true"]) {
+  background:var(--gc-primary-soft);color:var(--ig-accent);
+}
+#interactionGuide .ig-toolbar button:is([data-ig="next"],[data-ig="prev"]) {padding:0;}
+.ig-toolbar [data-ig="prev"] svg {transform:rotate(180deg);}
+.ig-toolbar [aria-pressed="true"] .ig-slash {display:none;}
+.ig-toolbar small {
+  display:inline-grid;place-items:center;min-width:17px;line-height:17px;padding:0 4px;
+  font-size:10px;border-radius:10px;background:color-mix(in srgb,currentColor 9%,transparent);
+}
+.ig-toolbar i {width:1px;height:18px;background:var(--gc-bd);margin:0 2px;}
+.ig-toolbar > span {min-width:45px;text-align:center;font-variant-numeric:tabular-nums;}
+.ig-zone {position:absolute;border-radius:9px;}
+#interactionGuide .ig-zone button {
+  position:absolute;left:-8px;top:-8px;pointer-events:auto;display:grid;place-items:center;
+  width:21px;height:21px;padding:0;background:var(--gc-primary);color:white;border-radius:50%;
+  box-shadow:0 0 0 2px var(--gc-bg),0 2px 7px #0003;font-size:11px;font-weight:600;
+}
+#interactionGuide :is(.ig-compact,.ig-cards) button {left:auto;right:-8px;}
+#interactionGuide .ig-zone button:hover {transform:scale(1.12);}
+.ig-zone:has(button:is(:hover,:focus-visible,[aria-pressed="true"])) {
+  box-shadow:0 0 0 2px var(--ig-accent),0 0 0 5px var(--gc-focus-halo);
+}
+.ig-tip {width:min(310px,calc(100vw - 24px));padding:11px 0 15px;}
+.ig-tip .ig-detail {padding:6px 16px 0;font-size:13px;}
+@media (min-width:1380px) {
+  .ig-docked .shell-body {margin-right:374px;}
+  .ig-docked .ig-toolbar {left:calc(50% - 187px);}
+  .ig-docked .ig-dir {box-shadow:var(--gc-sh-sm);}
+}
+@media (max-width:1379px) {
+  .ig-dir {bottom:72px;}
+}
+@media (max-width:450px) {
+  #interactionGuide .ig-toolbar button {padding:0 5px;}
+}
