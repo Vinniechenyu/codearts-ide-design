@@ -1,6 +1,5 @@
 /* Statistics within the trace view of the dashboard and task inspector. */
 .tw-stats {
-  --ts-surface:var(--obs-card-bg,var(--tw-card));
   --ts-edge:var(--obs-card-edge,var(--gc-card-outline));
   --ts-muted:color-mix(in srgb,var(--tw-fg) 5%,transparent);
   --ts-accent:var(--tw-primary-text);
@@ -12,13 +11,13 @@
 }
 .ts-scroll {
   overflow:auto;overscroll-behavior:contain;min-height:0;flex:1;scrollbar-width:thin;
-  border-radius:12px;border:1px solid var(--ts-edge);background:var(--ts-surface);
+  border-radius:12px;border:1px solid var(--ts-edge);
   overflow-anchor:none;scroll-padding-top:44px;
 }
 .ts-table {width:100%;border-spacing:0;border-collapse:separate;table-layout:fixed;text-align:left;}
 .tw-stats .ts-table :is(th,td) {padding:9px 7px;font-size:12px;vertical-align:middle;color:var(--tw-fg);}
-.ts-table thead {position:sticky;top:0;background:var(--ts-surface);z-index:1;}
-.ts-table tfoot {position:sticky;bottom:0;z-index:1;background:var(--ts-surface);}
+.ts-table thead {position:sticky;top:0;background:var(--obs-surface);z-index:1;}
+.ts-table tfoot {position:sticky;bottom:0;z-index:1;background:var(--obs-surface);}
 .tw-stats .ts-table :is(th,td):first-child {padding-left:14px;}
 .tw-stats .ts-table :is(th,td):last-child {padding-right:14px;}
 .ts-table th {white-space:nowrap;line-height:20px;text-align:left;}
@@ -66,7 +65,7 @@
 .ts-bar i:nth-child(3) {background:#e9a03d;}
 .ts-duration > div {display:grid;grid-template-columns:minmax(0,1fr) 55px;text-align:right;}
 .tw-stats .ts-table .ts-detail td {padding:0;}
-.tw-stats .ts-table .ts-detail-body {padding:12px 16px 16px 32px;background:var(--ts-surface);}
+.tw-stats .ts-table .ts-detail-body {padding:12px 16px 16px 32px;background:var(--obs-surface);}
 .ts-detail-head,.ts-call-head {color:var(--tw-fg-2);flex-wrap:wrap;}
 .ts-detail-head b {color:var(--tw-fg);font-weight:600;}
 .ts-detail-head .ts-cut,.ts-call-head .ts-cut {flex:1;}
@@ -117,13 +116,13 @@
 }
 @container (max-width:1023px) {
   .tw-stats {padding:12px 12px 0;}
-  .ts-scroll {background:none;border:0;border-radius:0;scroll-padding-top:2px;}
+  .ts-scroll {border:0;border-radius:0;scroll-padding-top:2px;}
   .ts-scroll > button {margin-top:0;background:var(--ts-muted);padding:4px 9px;border-radius:6px;}
   .ts-table,.ts-table tbody,.ts-table tfoot {display:block;position:static;background:none;}
   .ts-table thead {display:none;}
   .ts-table tr {
     display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px 12px;
-    border:1px solid var(--ts-edge);border-radius:11px;background:var(--ts-surface);margin-bottom:8px;
+    border:1px solid var(--ts-edge);border-radius:11px;margin-bottom:8px;
     padding:12px 14px;
   }
   .tw-stats .ts-table tr :is(td,td:first-child,td:last-child) {padding:0;border:0 !important;min-width:0;}

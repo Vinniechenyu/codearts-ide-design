@@ -2073,16 +2073,16 @@ html[data-mode="dark"] .tw-observation .tw-tr-network {--model:#a296ff;--tool:#4
 }
 .tw-obs-panel {
   --trend:#1688fa;--secondary:#ef7956;--obs-inset:16px;
-  padding:14px var(--obs-inset);border:1px solid var(--tw-bd);
-  border-radius:12px;background:var(--tw-bg);
+  padding:14px var(--obs-inset);border:1px solid var(--obs-card-edge,var(--tw-bd));
+  border-radius:12px;
 }
 .tw-obs-panel.latency {--trend:#8961ef;}
 .tw-obs-panel.cache {--trend:#10aa96;}
-.tw-overview .tw-analytics {padding:0;background:none;border:0;margin-bottom:6px;}
+.tw-overview .tw-analytics {padding:0;border:0;margin-bottom:6px;}
 .tw-overview .tw-analytics dl {margin:9px 0;gap:9px;grid-template-columns:repeat(3,minmax(0,1fr));}
 .tw-analytics dl > div,.tw-analytics-chart,.tw-flow-summary dl > div,.tw-obs-stats > div {
-  background:var(--tw-bg);border:1px solid var(--tw-bd);border-radius:11px;
-  box-shadow:0 1px 2px #00000008;padding:12px 15px;min-width:0;
+  border:1px solid var(--obs-card-edge,var(--tw-bd));border-radius:11px;
+  padding:12px 15px;min-width:0;
 }
 .tw-analytics-chart {padding:14px 18px 18px;}
 .tw-analytics dt {display:flex;align-items:center;justify-content:space-between;gap:4px;}
@@ -2187,7 +2187,7 @@ html[data-mode="dark"] .tw-observation .tw-tr-network {--model:#a296ff;--tool:#4
   background-size:14px 14px;flex:1 1 auto;
 }
 html[data-mode="dark"] .tw-flow-summary .tw-chain-scroll {
-  --tw-bg:var(--dm-panel);
+  --tw-bg:var(--obs-surface);
   background-color:var(--tw-bg);
 }
 .tw-flow-summary .tw-wf-resize {bottom:-4px;}
@@ -2276,7 +2276,7 @@ button.tw-obs-step:enabled:hover {background:var(--tw-hover);}
 .tw-obs-table .actions button {color:var(--tw-fg);font-size:12px;padding:5px 0;}
 .tw-obs-table .actions button + button {margin-left:10px;}
 .tw-obs-table .actions button:hover {text-decoration:underline;text-underline-offset:3px;}
-.tw-obs-table .expanded td {line-height:2;background:var(--tw-tray);white-space:normal;overflow-wrap:anywhere;}
+.tw-obs-table .expanded td {line-height:2;white-space:normal;overflow-wrap:anywhere;}
 .tw-executor {font-weight:500;white-space:nowrap;}
 .tw-obs-grid {scrollbar-width:thin;}
 
@@ -2696,7 +2696,6 @@ html .tw-trace-split .tw-tr-resize:focus-visible {outline:none !important;}
 .tw-tr-mini-box {
   padding: 7px 8px;
   border-radius: 7px;
-  background: var(--tw-card);
   border: 1px solid var(--tw-bd);
   color: var(--tw-fg-2);
   line-height: 1.5;
@@ -2706,7 +2705,7 @@ html .tw-trace-split .tw-tr-resize:focus-visible {outline:none !important;}
 .tw-tr-mini-code {
   padding: 6px 8px;
   border-radius: 7px;
-  background: var(--tw-subtle);
+  border: 1px solid var(--tw-bd);
   font-family: var(--tw-mono);
   font-size: 10.5px;
   color: var(--tw-fg-2);
@@ -2736,7 +2735,6 @@ html .tw-trace-split .tw-tr-resize:focus-visible {outline:none !important;}
   margin: 0;
   padding: 8px;
   border-radius: 7px;
-  background: var(--tw-card);
   border: 1px solid var(--tw-bd);
   font-family: var(--tw-mono);
   font-size: 12px;
@@ -2783,23 +2781,18 @@ html .tw-trace-split .tw-tr-resize:focus-visible {outline:none !important;}
 .obs-chart-card {grid-column:1 / -1;}
 .obs-chart-card:has(+ .obs-breakdown) {grid-column:span 2;}
 .obs-kpi-card,.obs-chart-card,.obs-breakdown {
-  border:1px solid var(--gc-card-outline);border-radius:12px;
-}
-html[data-mode="dark"] .obs-body {
-  --gc-card-outline:color-mix(in srgb,var(--tw-fg) 8%,var(--tw-bg));
+  border:1px solid var(--obs-card-edge,var(--gc-card-outline));border-radius:12px;
 }
 html[data-mode="dark"] :is(.obs-body,.tw-observation) {
   --obs-card-bg:color-mix(in srgb,var(--tw-card) 80%,var(--tw-bg));
-  --obs-card-edge:color-mix(in srgb,var(--tw-fg) 3%,var(--obs-card-bg));
+  --obs-card-edge:color-mix(in srgb,var(--tw-fg) 7%,var(--tw-bg));
 }
-html[data-mode="dark"] .obs-body :is(.obs-kpi-card,.obs-chart-card,.obs-breakdown) {
-  --tw-bg:var(--obs-card-bg);
-  background:var(--tw-bg);
-}
+html[data-mode="dark"] .obs-body :is(.obs-kpi-card,.obs-chart-card,.obs-breakdown),
 html[data-mode="dark"] .tw-observation :is(.tw-flow-summary,.tw-flow-details,.tw-flow-summary dl > div,
-  .tw-analytics dl > div,.tw-analytics-chart,.tw-obs-stats > div) {
+  .tw-analytics dl > div,.tw-analytics-chart,.tw-obs-stats > div,
+  .tw-tr-mini-box,.tw-tr-mini-code,.tw-tr-prev pre,.tw-tr-raw) {
   --tw-bg:var(--obs-card-bg);
-  background:var(--obs-card-bg);border-color:var(--obs-card-edge);box-shadow:none;
+  background-color:var(--tw-bg);
 }
 .obs-kpi-card {
   --metric-inset:16px;
@@ -2878,19 +2871,18 @@ html[data-mode="dark"] .tw-observation :is(.tw-flow-summary,.tw-flow-details,.tw
 .obs-tooltip span b {padding-left:12px;}
 .obs-section > h2 {margin:5px 0 10px;}
 .obs-section .obs-session-filters {padding:0 0 12px;}
-/* Session, Agent and File tables share a card surface, including the pinned column. */
+/* Only the pinned column needs an opaque surface to mask scrolling text. */
 .obs-table-wrap,.tw-obs-grid {
-  --tw-bg:var(--obs-card-bg,var(--tw-card));
-  overflow:auto;background:var(--tw-bg);
+  overflow:auto;
   border:1px solid var(--obs-card-edge,var(--gc-card-outline));border-radius:12px;
 }
 :is(.obs-table,.tw-obs-table) :is(th,td):first-child {padding-left:14px;}
 :is(.obs-table,.tw-obs-table) tbody tr:nth-last-child(1 of :not([hidden])) td {border-bottom:0 !important;}
 .obs-table :is(th,.obs-row td):last-child,.tw-obs-table .actions,.tw-obs-table th:last-child {
-  position:sticky;right:0;z-index:1;background:var(--tw-bg);box-shadow:-1px 0 var(--tw-bd);
+  position:sticky;right:0;z-index:1;background:var(--obs-surface,var(--tw-bg));box-shadow:-1px 0 var(--tw-bd);
 }
 .obs-table .obs-row:hover td,.tw-obs-table tbody tr:not(.expanded):hover td {
-  background:color-mix(in srgb,var(--tw-fg) 4%,var(--tw-bg));
+  background:color-mix(in srgb,var(--tw-fg) 4%,var(--obs-surface,var(--tw-bg)));
 }
 .obs-table {
   width:100%;border-collapse:separate;border-spacing:0;text-align:left;white-space:nowrap;
