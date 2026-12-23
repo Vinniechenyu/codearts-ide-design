@@ -30,6 +30,8 @@
     traceQuery: '',
     traceKind: '',
     traceRange: null,
+    traceZoom: 1,
+    traceStart: 0,
     traceAgent: '',
     obsAgentDetail: null,
     obsAgentsFolded: false,
@@ -41,7 +43,10 @@
     obsRange: '7d',          // '1d' | '7d' | '30d'
     obsWs: 'all',            // 'all' | project.n
     obsWsMenu: false,
-    obsStatus: 'all',
+    obsQuery: '',
+    obsType: '',
+    obsRuntime: '',
+    obsStatus: '',
     obsCollapsed: new Set(),
     obsSession: null,
     obsScroll: null,
@@ -1991,6 +1996,8 @@
 
   function clearTraceFilters() {
     TW.traceQuery = '';
+    TW.traceZoom = 1;
+    TW.traceStart = 0;
     TW.traceKind = '';
     TW.traceRange = null;
     TW.traceAgent = '';
@@ -2148,7 +2155,7 @@
       });
       return indices;
     }
-    const compact=ticks(30), regular=ticks(17), wide=ticks(10);
+    const tickSets=[ticks(30),ticks(17),ticks(10),ticks(7)];
 
     const icons = {tokens:['spark','down','send'],latency:['event-trigger','clock','reload'],cache:['doc','folder','check']};
     function panel(title, metrics, chart, series, unit, max, color) {
@@ -2161,7 +2168,7 @@
       }).join('');
       const points = calls.map((call,i) => {
         const time=call.started.slice(0,8);
-        const tick=[compact,regular,wide].map((set,k)=>set.has(i)?'tick-'+k:'').join(' ');
+        const tick=tickSets.map((set,k)=>set.has(i)?'tick-'+k:'').join(' ');
         const gap=Math.min(xs[i]-(xs[i-1]??-100),(xs[i+1]??200)-xs[i]);
         const tooltip = series.map(([label,values]) => label + ' ' + values[i] + unit).join(' · ');
         return `<button type="button" class="tw-trend-hit" style="left:${xs[i]}%;width:min(30px,${gap}%);--anchor:${xs[i]}%" data-act="twObsStep" data-v="${call.id}"
@@ -2175,7 +2182,7 @@
         <dl>${metrics.map(([name,value,suffix],i) => `<div><dt>${name}${twIc(icons[color][i],14)}</dt><dd>${value}<small>${suffix || ''}</small></dd></div>`).join('')}</dl>
         <div class="tw-analytics-chart"><div class="tw-trend-title">${chart}${series.length > 1 ? series.map(([label]) => `<span>${label}</span>`).join('') : ''}</div>
         <div class="tw-trend" role="group" aria-label="${chart}">
-          ${[max,max/2,0].map(v => `<div class="tw-trend-grid" style="top:${y(v)}%"><span>${fmtTok(v)}${unit}</span></div>`).join('')}
+          ${[max,max*.75,max/2,max*.25,0].map((v,i) => `<div class="tw-trend-grid${i%2?" minor":""}" style="top:${y(v)}%"><span>${fmtTok(v)}${unit}</span></div>`).join('')}
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
             <defs><linearGradient id="obs-${color}-fill" x2="0" y2="1">
               <stop stop-color="currentColor" stop-opacity=".11"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/>
@@ -2353,7 +2360,7 @@
     </div>`;
   }
 
-  function setFileFilter(trigger,value) {
+  function setFilterValue(trigger,value) {
     trigger.value=value;
     for (const option of trigger.nextElementSibling.children) {
       const checked=option.value===value;
@@ -2416,18 +2423,23 @@
     return !range || (end>range[0] && x<range[1]);
   }
 
+  function traceTicks(total,turns) {
+    const duration = TW.traceMode==='duration';
+    const divisions = 5 * Math.ceil(TW.traceZoom);
+    const n = duration ? divisions : Math.min(divisions,total);
+    return Array.from({length:n},(_,i)=>{
+      const pos = duration ? total*i/n : Math.floor(total*i/n);
+      const label = duration ? +pos.toFixed(total/n<.1 ? 3 : 1)+'s' : (TW.traceMode==='turns'?'T'+turns[pos]:pos+1);
+      return `<span style="left:${100*pos/total}%">${label}</span>`;
+    }).join('');
+  }
+
   function renderTrajectory(layout, selected, agents) {
     const {spans,total,lanes} = layout;
     const range = TW.traceRange;
     const [a,b] = range || [0,1];
-    const duration = TW.traceMode==='duration';
     const turns = [...new Set(spans.map(d=>d.s.turn))];
-    const n = duration ? 5 : Math.min(6,total);
-    const ticks = Array.from({length:n},(_,i)=>{
-      const pos = duration ? total*i/n : Math.floor(total*i/n);
-      const label = duration ? +pos.toFixed(1)+'s' : (TW.traceMode==='turns'?'T'+turns[pos]:pos+1);
-      return `<span style="left:${100*pos/total}%">${label}</span>`;
-    }).join('');
+    const ticks = traceTicks(total,turns);
     const points = [], rows = [];
     for (const {s,x,end,level} of spans) {
       const active = TW.traceInspOpen && selected?.id===s.id;
@@ -2451,18 +2463,18 @@
           ${state?`<span class="tw-tr-flag">${state}</span>`:''}</span>
         ${agentLabel(agent)}
         <span class="tw-tr-dur">${s.dur.toFixed(2)}s</span>
-        <span class="tw-tr-water"><i></i></span>
+        <span class="tw-tr-water"><span><i></i></span></span>
       </button>`);
     }
     const timeline = `<div class="tw-trajectory">
       <div class="tw-lane-names"><span>输入</span><span>模型</span><span>工具</span></div>
-      <div class="tw-tr-track" role="group" tabindex="0" aria-label="轨迹时间线" aria-description="点击定位，拖动框选。方向键移动选区，Shift 加方向键调整范围，Esc 清除选区。">
-        <div class="tw-tr-ticks" aria-hidden="true">${ticks}</div>
+      <div class="tw-tr-viewport"><div class="tw-tr-track" role="group" tabindex="0" aria-label="轨迹时间线" aria-description="点击定位，拖动框选。方向键移动选区，Shift 加方向键调整范围，Esc 清除选区。">
+        <div class="tw-tr-ticks" data-total="${total}" data-turns="${turns.join(',')}" aria-hidden="true">${ticks}</div>
         <div class="tw-tr-points">${points.join('')}</div>
         <div class="tw-tr-window" ${range?'':'hidden'} style="left:${a*100}%;right:${(1-b)*100}%">
           ${[a,b].map((v,i)=>`<span role="slider" tabindex="0" data-edge="${i}" aria-label="选区${i?'结束':'开始'}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(100*v)}"></span>`).join('')}
         </div>
-      </div>
+      </div></div>
     </div>`;
     return {timeline,rows:`<div class="tw-tr-columns"><span>轮次</span><span>轨迹</span><span>执行 Agent</span><span>耗时</span><span>瀑布图</span></div>${rows.join('')}<div class="tw-tr-no-events">选区内暂无轨迹</div>`};
   }
@@ -2543,9 +2555,10 @@
           <div class="tw-tr-kv"><span>吞吐量</span><span>${sel.tps}</span></div>` : ''}
         </div>`;
 
+    queueMicrotask(syncTraceViewport);
     return `<div class="tw-trace-wrap">
       ${controls}${wfBarHtml}
-      <div class="tw-tr-network">
+      <div class="tw-tr-network" style="--zoom:${TW.traceZoom};--pan:${-100*TW.traceStart*TW.traceZoom}%">
       <div class="tw-trace-bar">
         <div class="tw-trace-modes">
           <button type="button" class="tw-trace-mode ${TW.traceMode === 'duration' ? 'on' : ''}" data-act="twTraceMode" data-v="duration">实际时间</button>
@@ -2553,6 +2566,12 @@
           <button type="button" class="tw-trace-mode ${TW.traceMode === 'calls' ? 'on' : ''}" data-act="twTraceMode" data-v="calls">等幅</button>
         </div>
         ${TW.traceRange ? `<button class="tw-clear-range" data-act="twTraceClearRange" aria-label="清除选区">已选 ${list.length} 条 ${ic('x',12)}</button>` : ''}
+        <div class="tw-tr-zoom" role="group" aria-label="缩放时间轴">
+          <button type="button" data-act="twTraceZoom" data-v="-1" aria-label="缩小" ${TW.traceZoom===1?'disabled':''}>−</button>
+          <input type="range" min="100" max="800" step="10" value="${Math.round(TW.traceZoom*100)}" aria-label="时间轴缩放" aria-valuetext="${Math.round(TW.traceZoom*100)}%">
+          <button type="button" data-act="twTraceZoom" data-v="1" aria-label="放大" ${TW.traceZoom===8?'disabled':''}>+</button>
+          <button type="button" data-act="twTraceZoom" data-v="0" title="恢复全貌">${Math.round(TW.traceZoom*100)}%</button>
+        </div>
         <span class="tw-match-count">${list.length} / ${steps.length} 条</span>
         <button type="button" class="tw-pill-btn" data-act="twTraceExport" title="导出轨迹日志">${twIc('down', 12)}日志</button>
       </div>
@@ -2665,9 +2684,13 @@
       }
     }
 
+    return {sessions,buckets,priorCount,counts:sessionCounts(sessions)};
+  }
+
+  function sessionCounts(sessions) {
     const counts = {done:0,fail:0,run:0,wait:0,verify:0};
     for (const {task} of sessions) counts[task.st]=(counts[task.st] || 0)+1;
-    return {sessions,buckets,priorCount,counts};
+    return counts;
   }
 
   function metricIcon(type) {
@@ -2728,13 +2751,13 @@
     const max = Math.ceil(peak/(4*unit))*4*unit;
     const x = i=>100*i/(buckets.length-1), y = v=>100-100*v/max;
     const line = key=>{
-      const points=buckets.map((b,i)=>`${x(i)},${y(b[key])}`).join(' ');
+      const path=trendPath(buckets.map((_,i)=>x(i)),buckets.map(b=>y(b[key])));
       return `<defs><linearGradient id="obs-${key}-fade" x1="0" y1="0" x2="0" y2="1">
         <stop stop-color="var(--${key})" stop-opacity=".21"/>
         <stop offset="1" stop-color="var(--${key})" stop-opacity="0"/>
       </linearGradient></defs>
-      <polygon points="0,100 ${points} 100,100" fill="url(#obs-${key}-fade)"/>
-      <polyline points="${points}" fill="none" stroke="var(--${key})" stroke-width="1.6"
+      <path d="${path} L100,100 L0,100 Z" fill="url(#obs-${key}-fade)"/>
+      <path d="${path}" fill="none" stroke="var(--${key})" stroke-width="1.6"
         vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`;
     };
     return `<section class="obs-chart-card" aria-label="Token 消耗趋势">
@@ -2760,8 +2783,21 @@
     return `${pad(date.getMonth()+1)}/${pad(date.getDate())} ${date.toTimeString().slice(0,8)}`;
   }
 
-  function renderSessions({sessions,counts}) {
-    const active = counts[TW.obsStatus] ? TW.obsStatus : 'all';
+  function clearSessionFilters() {
+    TW.obsQuery = TW.obsType = TW.obsRuntime = TW.obsStatus = '';
+  }
+
+  // Reuse the dashboard snapshot while typing, without rebuilding traces or replacing the search input.
+  let dashboardSessions = [];
+  function sessionResults() {
+    const query = TW.obsQuery.trim().toLowerCase();
+    const sessions = dashboardSessions.filter(({task,sessionId,runtime})=>
+      (!TW.obsType || TW.obsType===(task.workflow?'Workflow':'Agent')) &&
+      (!TW.obsRuntime || TW.obsRuntime===runtime) &&
+      (!query || task.title.toLowerCase().includes(query) || sessionId.toLowerCase().includes(query)));
+    const counts = sessionCounts(sessions);
+    const active = TW.obsStatus || 'all';
+    if (TW.obsStatus) counts[active] ??= 0;
     const filters = Object.entries({all:sessions.length,...counts}).map(([key,count])=>{
       const status=STATUS[key];
       return `<button type="button" data-act="twObsStatus" data-v="${key}" aria-pressed="${active===key}" ${!count && status?'disabled':''}>
@@ -2792,15 +2828,37 @@
         <td><button class="obs-drill-link" ${drill}>查看详情</button></td>
       </tr>${branches && open ? branches.map((child,i)=>row(child,[...levels,i<branches.length-1])).join('') : ''}`;
     }
+    const empty = dashboardSessions.length ? '没有匹配的 Session' : '所选范围内暂无 Session';
+    const rows = roots.map(t=>row(t)).join('') || `<tr><td colspan="10" class="obs-empty">${empty}</td></tr>`;
+    return {filters,rows};
+  }
+
+  function updateSessionResults() {
+    const {filters,rows} = sessionResults();
+    document.querySelector('.obs-status-filters').innerHTML = filters;
+    document.querySelector('.obs-table tbody').innerHTML = rows;
+  }
+
+  function renderSessions({sessions,counts}) {
+    dashboardSessions = sessions;
+    const {filters,rows} = sessionResults();
+    const statuses = Object.fromEntries(Object.keys(counts).map(k=>[k,STATUS[k].t]));
     return `<section class="obs-section">
       <div class="obs-sec-head"><h2>Session 列表</h2>
         <div class="obs-status-filters" role="group" aria-label="按任务状态筛选 Session">${filters}</div>
+      </div>
+      <div class="tw-tr-filters obs-session-filters" role="search" aria-label="筛选 Session">
+        <label>${ic('search',14)}<input id="twSessionSearch" type="search" aria-label="搜索任务名称或 Session ID" placeholder="搜索任务名称或 Session ID" value="${obsAttr(TW.obsQuery)}"></label>
+        ${obsSelect('执行类型','obsType',{Agent:'Agent',Workflow:'Workflow'})}
+        ${obsSelect('运行环境','obsRuntime',{'客户端':'客户端','云端':'云端',CLI:'CLI'})}
+        ${obsSelect('任务状态','obsStatus',statuses)}
+        <button type="button" data-act="twObsReset" aria-label="重置 Session 筛选">${ic('reload',13)}重置</button>
       </div>
       <div class="obs-table-wrap scroll" tabindex="0" aria-label="Session 列表">
         <table class="obs-table">
           <thead><tr>${['任务名称','Session ID','执行类型','运行环境','工作空间','开始时间','任务耗时','Token','任务状态','操作']
             .map(label=>`<th scope="col">${label}</th>`).join('')}</tr></thead>
-          <tbody>${roots.map(t=>row(t)).join('') || '<tr><td colspan="10" class="obs-empty">所选范围内暂无 Session</td></tr>'}</tbody>
+          <tbody>${rows}</tbody>
         </table>
       </div>
     </section>`;
@@ -4184,7 +4242,7 @@
       case 'twResetFiles': {
         const bar=document.querySelector('.tw-file-filters');
         bar.querySelector('input').value='';
-        bar.querySelectorAll('.tw-filter-select').forEach(el=>setFileFilter(el,''));
+        bar.querySelectorAll('.tw-filter-select').forEach(el=>setFilterValue(el,''));
         filterFileRows(bar);
         return;
       }
@@ -4200,6 +4258,12 @@
         render();
         document.querySelector('.tw-tr-row.on')?.scrollIntoView({block:'nearest'});
         return;
+      case 'twTraceZoom': {
+        const input=document.querySelector('.tw-tr-zoom input');
+        input.value=Number(v) ? Number(input.value)+Number(v)*50 : 100;
+        zoomTrace(input);
+        return;
+      }
       case 'twTraceMode':
         if (v!==TW.traceMode) TW.traceRange = null;
         TW.traceMode = v;
@@ -4213,6 +4277,13 @@
       case 'twTraceSelect': {
         const top = document.querySelector('.tw-trace-list')?.scrollTop;
         if (act==='twTracePoint' && document.querySelector('.tw-tr-point.dim[data-v="'+CSS.escape(v)+'"]')) TW.traceRange = null;
+        if (TW.traceZoom>1 && act==='twTraceSelect') {
+          const point = document.querySelector('.tw-tr-point[data-v="'+CSS.escape(v)+'"]');
+          const {x,end} = point.dataset;
+          if (+end<=TW.traceStart || +x>=TW.traceStart+1/TW.traceZoom) {
+            TW.traceStart = clampTrace((+x + +end - 1/TW.traceZoom)/2,0,1-1/TW.traceZoom);
+          }
+        }
         TW.traceSelectedId = v;
         TW.traceInspOpen = true;
         render();
@@ -4242,7 +4313,7 @@
         exportObservations();
         return;
       case 'twObsRange':
-        TW.obsStatus = 'all';
+        clearSessionFilters();
         TW.obsRange = v;
         TW.obsWsMenu = false;
         break;
@@ -4250,24 +4321,33 @@
         TW.obsWsMenu = !TW.obsWsMenu;
         break;
       case 'twObsWs':
-        TW.obsStatus = 'all';
+        clearSessionFilters();
         TW.obsWs = v;
         TW.obsWsMenu = false;
         break;
+      case 'twObsReset':
+        clearSessionFilters();
+        document.getElementById('twSessionSearch').value = '';
+        document.querySelectorAll('.obs-session-filters .tw-filter-select').forEach(el=>setFilterValue(el,''));
+        updateSessionResults();
+        return;
       case 'twObsStatus':
+        TW.obsStatus = v==='all' ? '' : v;
+        setFilterValue(document.getElementById('obsStatus'), TW.obsStatus);
+        updateSessionResults();
+        document.querySelector('.obs-status-filters [aria-pressed="true"]').focus({preventScroll:true});
+        return;
       case 'twObsToggle':
       case 'twObsDrill':
       case 'twObsBack': {
         const body = document.querySelector('.obs-body');
         const table = document.querySelector('.obs-table-wrap');
         if (body && table) TW.obsScroll = {top:body.scrollTop,left:table.scrollLeft};
-        if (act==='twObsStatus') {
-          TW.obsStatus = v;
-        } else if (act==='twObsToggle') {
+        if (act==='twObsToggle') {
           if (TW.obsCollapsed.has(v)) TW.obsCollapsed.delete(v);
           else TW.obsCollapsed.add(v);
         } else if (act==='twObsDrill') {
-          TW.obsSession = observationData().sessions.find(s=>s.id===v);
+          TW.obsSession = dashboardSessions.find(s=>s.id===v);
           TW.obsTaskId = TW.obsSession?.task.id || v;
           resetObservation();
         } else {
@@ -4279,7 +4359,6 @@
         if (!TW.obsTaskId && TW.obsScroll) {
           document.querySelector('.obs-body').scrollTop=TW.obsScroll.top;
           document.querySelector('.obs-table-wrap').scrollLeft=TW.obsScroll.left;
-          if (act==='twObsStatus') document.querySelector('.obs-status-filters [aria-pressed="true"]').focus({preventScroll:true});
         }
         return;
       }
@@ -4459,7 +4538,7 @@
         toast('已移除该条记忆');
         break;
       case 'twWsOpenObs':
-        TW.obsStatus = 'all';
+        clearSessionFilters();
         TW.obsWs = v || 'all';
         TW.obsWsMenu = false;
         TW.obsScroll = null;
@@ -4955,6 +5034,39 @@
     render();
   };
 
+  // The timeline and waterfall share a normalized viewport, independent of the brush.
+  function syncTracePan(viewport) {
+    if (!viewport.isConnected || !viewport.clientWidth) return;
+    TW.traceStart = viewport.scrollLeft / (viewport.clientWidth * TW.traceZoom);
+    viewport.closest('.tw-tr-network').style.setProperty('--pan', -100*TW.traceStart*TW.traceZoom+'%');
+  }
+
+  function zoomTrace(input) {
+    const panel = input.closest('.tw-tr-network');
+    const viewport = panel.querySelector('.tw-tr-viewport');
+    const center = TW.traceStart + .5/TW.traceZoom;
+    const range = TW.traceRange;
+    const selected = panel.querySelector('.tw-tr-point.on');
+    const anchor = range ? (range[0]+range[1])/2 :
+      selected ? (+selected.dataset.x + +selected.dataset.end)/2 : center;
+    const focus = Math.abs(anchor-center) <= .5/TW.traceZoom ? anchor : center;
+    const previous = TW.traceZoom;
+    TW.traceZoom = Number(input.value)/100;
+    if (Math.ceil(previous)!==Math.ceil(TW.traceZoom)) {
+      const ticks = panel.querySelector('.tw-tr-ticks');
+      ticks.innerHTML = traceTicks(Number(ticks.dataset.total),ticks.dataset.turns.split(','));
+    }
+    panel.style.setProperty('--zoom',TW.traceZoom);
+    const keepStart = !range && !selected && TW.traceStart === 0;
+    viewport.scrollLeft = keepStart ? 0 : (focus*TW.traceZoom-.5)*viewport.clientWidth;
+    syncTracePan(viewport);
+    const [minus,plus,reset] = input.parentElement.querySelectorAll('button');
+    minus.disabled = TW.traceZoom===1;
+    plus.disabled = TW.traceZoom===8;
+    reset.textContent = input.value+'%';
+    input.setAttribute('aria-valuetext',reset.textContent);
+  }
+
   function updateTraceWindow(range, focus) {
     TW.traceRange = range;
     TW.traceInspOpen = false;
@@ -5066,10 +5178,13 @@
     if (!option) return;
     const menu=option.parentElement, trigger=menu.previousElementSibling;
     menu.hidePopover();
-    const bar=trigger.closest('.tw-file-filters');
+    const bar=trigger.closest('.tw-file-filters,.obs-session-filters');
     if (bar) {
-      setFileFilter(trigger,option.value);
-      filterFileRows(bar);
+      setFilterValue(trigger,option.value);
+      if (bar.classList.contains('obs-session-filters')) {
+        TW[trigger.id]=option.value;
+        updateSessionResults();
+      } else filterFileRows(bar);
     } else {
       TW.traceRange=null;
       TW[trigger.id]=option.value;
@@ -5127,6 +5242,12 @@
   });
 
   document.addEventListener('input', (e) => {
+    if (e.target.matches('.tw-tr-zoom input')) return zoomTrace(e.target);
+    if (e.target.id==='twSessionSearch') {
+      TW.obsQuery=e.target.value;
+      updateSessionResults();
+      return;
+    }
     const fileBar=e.target.closest('.tw-file-filters');
     if(fileBar)return filterFileRows(fileBar);
     if (e.target && e.target.id === 'twFileSearch') {
@@ -5320,8 +5441,26 @@
     if(current)strip.scrollLeft=current.offsetLeft+(current.offsetWidth-strip.clientWidth)/2;
     syncStepControls();
   }
+  let traceViewport;
+  const traceViewportObserver = new ResizeObserver(([entry])=>{
+    const view=entry.target;
+    view.scrollLeft=TW.traceStart*TW.traceZoom*view.clientWidth;
+  });
+  function syncTraceViewport() {
+    const viewport = document.querySelector('.tw-tr-viewport');
+    if (viewport!==traceViewport) {
+      traceViewportObserver.disconnect();
+      traceViewport = viewport;
+      if (viewport) {
+        viewport.scrollLeft = TW.traceStart*TW.traceZoom*viewport.clientWidth;
+        traceViewportObserver.observe(viewport);
+        viewport.addEventListener('scroll',()=>syncTracePan(viewport),{passive:true});
+      }
+    }
+  }
   function syncAllTwScrollBottom() {
     syncTraceStrip();
+    syncTraceViewport();
     document.querySelectorAll('.tw-stream').forEach(syncTwScrollBottom);
   }
   document.addEventListener('scroll', (e) => {

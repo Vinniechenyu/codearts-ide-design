@@ -8,6 +8,7 @@
 
 :root,
 html[data-theme="as2"] {
+  --gc-page-inset: clamp(20px, 2.5vw, 32px);
   --gc-r-sm: 6px;
   --gc-r-md: 8px;
   --gc-r-lg: 12px;
@@ -40,6 +41,23 @@ html[data-theme="as2"] {
 html[data-mode="dark"] {
   --gc-outline-weight: 8%;
 }
+
+/* Display text uses the active theme's UI face. Code and identifiers keep monospace. */
+html[data-theme="as2"] :is(h1,h2,h3,h4,.as-display,.devui-card-title,.t-11) {
+  font-family:var(--sans);
+}
+html[data-theme="as2"] .section-title-tabs button {
+  font-size:20px;line-height:32px;font-weight:500;letter-spacing:-.3px;
+}
+html[data-theme="as2"] .section-title-tabs button[aria-selected="true"] {font-weight:600;}
+.kc-body {gap:16px;}
+.kc-intro h2 {font-size:16px;line-height:24px;font-weight:600;}
+.kc-intro p {font-size:13px;line-height:20px;margin:4px 0 0;color:var(--gc-fg-2);}
+.kc-head p {margin:4px 0 0;}
+.kc-items.cards {gap:16px;}
+.kc-tile {padding:16px;gap:12px;}
+.kc-tile-copy b {font-size:15px;line-height:22px;font-weight:600;}
+.kc-tile-copy small {font-size:12px;line-height:18px;margin-top:4px;}
 
 .gc-crumb-sep {
   display: inline-block;
@@ -305,7 +323,7 @@ html[data-theme="as2"] .launch-idea {
   transition: border-color 150ms var(--gc-ease), background-color 150ms var(--gc-ease), box-shadow 150ms var(--gc-ease), transform 180ms var(--gc-ease);
 }
 html[data-theme="as2"] .stage :is(
-  .card, .kcard, .kb-card, .rule-card, .rcard, .kc-tile, .system-tile,
+  .card, .kcard, .rule-card, .rcard, .kc-tile, .system-tile,
   .expert-profile, .ext-shelf article, .skill-cards .ecard2, .site-card,
   .wb .workspace-section, .wb .recent-compact, .workbench-analytics .anafold-b,
   .im-channel-row, .launch-idea
@@ -313,7 +331,13 @@ html[data-theme="as2"] .stage :is(
   background:transparent !important;
   border-color:var(--gc-card-outline) !important;
 }
-html[data-theme="as2"] .kb-card:hover,
+html[data-theme="as2"] .kb-card {
+  background:var(--gc-card) !important;
+  border-color:var(--gc-card-outline) !important;
+  box-shadow:var(--gc-sh-sm);
+}
+html[data-theme="as2"] .kb-card:hover {border-color:var(--gc-bd-2) !important;}
+
 html[data-theme="as2"] .rule-card:hover,
 html[data-theme="as2"] .rcard:hover,
 html[data-theme="as2"] .kc-tile:hover,

@@ -18,8 +18,8 @@
 .pb-crumb button {padding:0;min-height:32px;color:inherit;}
 .pb-crumb button:hover {color:var(--gc-primary);}
 .pb-results,.pb-detail {padding-top:20px;min-width:0;}
-.pb-cards {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr));gap:14px;}
-.pb-entry {display:flex;flex-direction:column;gap:11px;min-width:0;padding:16px 18px 12px;border:1px solid var(--gc-bd);border-radius:12px;background:var(--gc-card);}
+.pb-cards {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr));gap:16px;}
+.pb-entry {display:flex;flex-direction:column;gap:12px;min-width:0;padding:16px;border:1px solid var(--gc-card-outline);border-radius:12px;background:var(--gc-card);}
 .pb-entry header {gap:8px;min-width:0;}
 [data-pb-tone="1"] {--pb-pastel:#ffaab1;--pb-deep:#5d2634;--pb-color:light-dark(#a84159,#ed9aab);}
 [data-pb-tone="2"] {--pb-pastel:#d1efa4;--pb-deep:#30451c;--pb-color:light-dark(#47722a,#a0cf7c);}
