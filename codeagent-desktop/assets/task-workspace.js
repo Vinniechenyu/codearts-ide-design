@@ -1682,16 +1682,15 @@
       const hasIcon = card?.icon && document.getElementById('i-' + card.icon);
       const number = `<span class="tw-step-number" aria-hidden="true">${obsAttr(step.id)}</span>`;
       const content = card ? `
-        <span class="tw-step-heading tw-stage-label">
-          ${number}
+        <span class="tw-step-heading">${number}<strong>${name}</strong></span>
+        <span class="tw-step-desc">${esc(card.desc)}</span>
+        <span class="tw-step-meta tw-stage-label">
           <span class="tw-step-role">
             ${avatar ? `<img src="${avatar}" width="16" height="16" alt="">` : hasIcon ? ic(card.icon,16) : ''}
             <span>${esc(card.role)}</span>
           </span>
           ${wfStatusTag(step.st,wfNodeIcons)}
-        </span>
-        <strong>${name}</strong>
-        <span class="tw-step-desc">${esc(card.desc)}</span>` :
+        </span>` :
         `${number}<span>${name}</span>${ic(wfNodeIcons[step.st],17,'tw-node-status')}`;
       const button = `<button type="button" class="tw-chain-node${step.parallel?' tw-wf-branch':''} ${step.st} ${current?'on':''}" aria-current="${current?'step':'false'}"
         data-act="${openChild?'task':selectAction}" data-v="${obsAttr(openChild?child.id:step.id)}" ${canSelectStep(step)?'':'disabled'}

@@ -877,6 +877,24 @@ html[data-theme="as2"][data-prism-palette] *::-webkit-scrollbar-thumb:hover {
   background: var(--op-border-strong);
 }
 
+/* Keep light scrollbars independent of diagram lines and control borders. */
+html[data-theme="as2"]:not([data-mode="dark"]) {
+  --scroll-thumb: rgb(0 0 0 / 10%);
+  scrollbar-color: var(--scroll-thumb) transparent;
+}
+html[data-theme="as2"]:not([data-mode="dark"]) :is(.scroll, .tw-chain-scroll, .tw-tr-viewport) {
+  scrollbar-color: inherit;
+}
+html[data-theme="as2"]:not([data-mode="dark"]) ::-webkit-scrollbar-thumb {
+  background-color: var(--scroll-thumb);
+}
+html[data-theme="as2"]:not([data-mode="dark"]) ::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(0 0 0 / 17%);
+}
+html[data-theme="as2"]:not([data-mode="dark"]) ::-webkit-scrollbar-thumb:active {
+  background-color: rgb(0 0 0 / 24%);
+}
+
 /* ==========================================================================
    HOMEPAGE CAPABILITY BUBBLES (.launch-deck & .launch-card)
    Refined Obsidian Prism Optical Pills — Placed Cleanly Below Composer

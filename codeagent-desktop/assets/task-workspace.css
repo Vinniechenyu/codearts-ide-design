@@ -3205,8 +3205,8 @@ html[data-mode="dark"] .tw-step-action {box-shadow:0 2px 5px #0006,0 6px 14px #0
 .tw-card-flow .tw-stage-divider {width:28px;}
 .tw-card-flow .tw-chain-link {width:26px;}
 .tw-card-flow .tw-chain-node {
-  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:20px 20px 16px;
-  gap:2px;width:var(--card-w);height:var(--card-h);padding:0 12px;align-content:center;
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:18px 16px 20px;
+  gap:3px;width:var(--card-w);height:var(--card-h);padding:0 12px;align-content:center;
   border-radius:12px;text-align:left;line-height:18px;
 }
 .tw-card-flow .tw-chain-node::before,.tw-card-flow .tw-chain-node::after {
@@ -3222,9 +3222,10 @@ html[data-mode="dark"] .tw-step-action {box-shadow:0 2px 5px #0006,0 6px 14px #0
   box-shadow:0 0 0 2px color-mix(in srgb,var(--tw-fg) 8%,transparent);
 }
 .tw-card-flow .tw-chain-node strong {font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.tw-step-heading {gap:7px;}
-.tw-step-heading .tw-step-number {line-height:17px;}
-.tw-step-heading small {margin-left:auto;flex:none;height:18px;padding:0 5px;font-size:10.5px;}
+.tw-step-heading {display:flex;align-items:center;gap:6px;}
+.tw-step-heading .tw-step-number {line-height:16px;}
+.tw-step-meta {align-self:end;justify-content:space-between;}
+.tw-step-meta small {flex:none;height:18px;padding:0 5px;font-size:10.5px;}
 .tw-step-role {
   display:flex;align-items:center;gap:5px;min-width:0;
   font-size:11px;line-height:16px;color:var(--tw-fg-2);
