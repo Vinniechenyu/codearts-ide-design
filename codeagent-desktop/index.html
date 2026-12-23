@@ -23,7 +23,7 @@
   --surface-1:var(--bg-100); --surface-2:var(--bg-200); --page:#f2f2f2; --paper:#fafafa;
   --kb-col:rgba(0,0,0,.045); --kb-card:#ffffff;
   --heat-0:rgba(0,0,0,.05); --heat-1:#e7dcfd; --heat-2:#b694f5; --heat-3:#834df0; --heat-4:#5b2fb4;
-  --seg-track:rgba(0,0,0,.055); --seg-track-bd:rgba(0,0,0,.07);
+  --seg-track:rgba(0,0,0,.055);
   --seg-chip:#ffffff; --seg-chip-bd:rgba(0,0,0,.10); --seg-chip-top:rgba(255,255,255,.9);
   --seg-chip-sh:0 1px 2px rgba(0,0,0,.09),0 1px 1px rgba(0,0,0,.05);
   --polaroid-frame:#ffffff; --polaroid-inner:#f0f0f0;
@@ -70,7 +70,7 @@
   --surface-glass:rgba(28,28,28,.82); --glass-border:var(--a-300); --page:#101010; --paper:#212121;
   --kb-col:rgba(0,0,0,.26); --kb-card:#262626;
   --heat-0:rgba(255,255,255,.055); --heat-1:#3d2a5e; --heat-2:#533b7d; --heat-3:#7b45e5; --heat-4:#c4a9fb;
-  --seg-track:rgba(0,0,0,.38); --seg-track-bd:rgba(255,255,255,.06);
+  --seg-track:rgba(0,0,0,.38);
   --seg-chip:#323232; --seg-chip-bd:rgba(255,255,255,.11); --seg-chip-top:rgba(255,255,255,.08);
   --seg-chip-sh:0 1px 2px rgba(0,0,0,.4);
   --polaroid-frame:#2e2e2e; --polaroid-inner:#383838;
@@ -162,8 +162,7 @@ body.rzing *{cursor:col-resize!important}
 .rail.collapsed{flex-basis:48px;width:48px}
 .rail-top{padding:12px 8px 0}
 .rail.collapsed .rail-top{padding:12px 4px 0}
-.modesw{display:flex;gap:2px;padding:3px;background:var(--seg-track);border-radius:var(--r-lg);margin-bottom:8px;
-  box-shadow:inset 0 0 0 1px var(--seg-track-bd)}
+.modesw{display:flex;gap:2px;padding:3px;background:var(--seg-track);border-radius:var(--r-lg);margin-bottom:8px}
 .modesw button{flex:1;height:30px;border-radius:9px;font-size:13px;color:var(--text-3);
   display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:all var(--mo-state) var(--ease)}
 .modesw button:hover{color:var(--text-1)}
@@ -285,8 +284,8 @@ body.rzing *{cursor:col-resize!important}
 .btn.acc{background:var(--g-1000);color:var(--bg-100)}
 .btn.acc:hover{background:var(--g-900)}
 .btn.acc:active{background:var(--g-800)}
-.btn.sec{background:var(--surface-1);color:var(--text-1);box-shadow:inset 0 0 0 1px var(--border-strong)}
-.btn.sec:hover{background:var(--int-subtle);box-shadow:inset 0 0 0 1px var(--a-500)}
+.btn.sec{background:var(--surface-1);color:var(--text-1)}
+.btn.sec:hover{background:var(--int-subtle)}
 .btn.ter{color:var(--text-2)}
 .btn.ter:hover{background:var(--int-subtle);color:var(--text-1)}
 .btn.des{background:var(--fail-solid);color:var(--on-fill)}
@@ -322,8 +321,7 @@ body.rzing *{cursor:col-resize!important}
 /* 尖括号：左右撑开再收回 */
 @keyframes ic-code{0%,100%{transform:scaleX(1)}45%{transform:scaleX(1.25)}}
 
-.seg{display:inline-flex;padding:3px;background:var(--seg-track);border-radius:var(--r-lg);gap:2px;
-  box-shadow:inset 0 0 0 1px var(--seg-track-bd)}
+.seg{display:inline-flex;padding:3px;background:var(--seg-track);border-radius:var(--r-lg);gap:2px}
 .seg button{height:28px;padding:0 13px;border-radius:9px;font-size:13px;line-height:18px;color:var(--text-3);
   display:inline-flex;align-items:center;gap:6px;transition:all var(--mo-state) var(--ease)}
 .seg button:hover{color:var(--text-1)}
@@ -644,7 +642,7 @@ img.av.me{box-shadow:0 0 0 2px var(--surface-1),0 0 0 3px var(--border-strong)}
 
 /* ===== 看板 · 列表视图 ===== */
 .tbl{width:100%;border-collapse:separate;border-spacing:0}
-.tbl thead th{position:sticky;top:0;z-index:10;background:var(--surface-1);text-align:left;
+.tbl thead th{position:sticky;top:0;z-index:10;background:var(--gc-bg);text-align:left;
   font-size:12px;line-height:16px;font-weight:500;color:var(--text-3);padding:8px 12px;
   border-bottom:1px solid var(--border-subtle);white-space:nowrap}
 .tbl tbody tr{cursor:pointer;transition:background var(--mo-state) var(--ease)}
@@ -2603,11 +2601,12 @@ html:is([data-codearts-theme="light"],[data-prism-mode="light"]) .lc-tab.on{
 <link rel="stylesheet" href="assets/dumate-skin.css?v=1">
 <link rel="stylesheet" href="assets/knowledge-center.css?v=2">
 <link rel="stylesheet" href="assets/obsidian-prism.css?v=52">
-<link rel="stylesheet" href="assets/task-workspace.css?v=153">
+<link rel="stylesheet" href="assets/task-workspace.css?v=168">
+<link rel="stylesheet" href="assets/session-stats.css?v=3">
 <link rel="stylesheet" href="assets/editorial-art/series.css?v=3">
-<link rel="stylesheet" href="assets/global-components.css?v=33">
+<link rel="stylesheet" href="assets/global-components.css?v=36">
 <link rel="stylesheet" href="assets/personal-workbenches.css?v=6">
-<link rel="stylesheet" href="assets/interaction-guide.css?v=1">
+<link rel="stylesheet" href="assets/interaction-guide.css?v=2">
 <script src="assets/workbench-canvas.js?v=1"></script>
 <script src="assets/model-catalog.js?v=3"></script>
 <script src="assets/workbench-refresh.js?v=2"></script>
@@ -8502,10 +8501,11 @@ let a=document.querySelector(".cbox")||document.querySelector(".wb-shell");if(!a
 </script>
 <script src="assets/knowledge-center.js?v=2"></script>
 <script src="assets/vendor/prism/prism.min.js" data-manual></script>
-<script src="assets/task-workspace.js?v=120"></script>
+<script src="assets/session-stats.js?v=3"></script>
+<script src="assets/task-workspace.js?v=128"></script>
 <script src="assets/obsidian-prism.js?v=22"></script>
 <script src="assets/global-search.js"></script>
-<script src="assets/interaction-guide.js?v=2"></script>
+<script src="assets/interaction-guide.js?v=4"></script>
 </body>
 </html>
 

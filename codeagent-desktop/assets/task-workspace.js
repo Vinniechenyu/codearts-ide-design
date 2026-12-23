@@ -26,6 +26,7 @@
     sideChats: {},           // { [taskId]: Array<{ role:'user'|'ai', text:string, ts:string }> }
     // Observability trace tool (观测看板)
     obsTab: 'Overview',
+    traceView: 'list',
     traceMode: 'duration',      // 'duration' | 'turns' | 'calls'
     traceQuery: '',
     traceKind: '',
@@ -42,7 +43,6 @@
     // Global Observability Dashboard (左侧导航 观测看板)
     obsRange: '7d',          // '1d' | '7d' | '30d'
     obsWs: 'all',            // 'all' | project.n
-    obsWsMenu: false,
     obsQuery: '',
     obsType: '',
     obsRuntime: '',
@@ -1097,7 +1097,7 @@
             <li class="tw-todo ${st}">
               <span class="tw-step-ico" aria-label="${wfStatusText[st]}">${st==='pend' ? wfStatusIcon('pend') : ic(wfStatusIcons[st],14)}</span>
               <span>${esc(name)}</span>
-              ${st==='done'||st==='pend'?'':`<span class="tw-step-pct">${wfStatusText[st]}</span>`}
+              ${['done','pend','run'].includes(st)?'':`<span class="tw-step-pct">${wfStatusText[st]}</span>`}
             </li>` : `
             <li class="${st}">
               <span class="tw-step-ico">${ic(st === 'done' ? 'check' : st === 'run' ? 'clock' : 'more', 14)}</span>
@@ -1889,13 +1889,18 @@
     return step.agent || step.card?.role || (step.parallel ? 'branch-'+step.id : 'main');
   }
 
+  function observationSession(t) {
+    if (S.page==='obs' && TW.obsSession?.task.id===t.id) return TW.obsSession;
+    return {workspace:obsWorkspace(t),runtime:obsRuntime(t),time:sessionStart(t,new Date()),
+      sessionId:t.sessionId || 'S-'+t.id.replace(/^T-/,'')};
+  }
+
   function getTraceSteps(t) {
     const events = sampleTrace(t);
-    const session = S.page==='obs' && TW.obsSession?.task.id===t.id ? TW.obsSession : null;
-    if (!session || !events.length) return events;
+    if (!events.length) return events;
     // Anchor the sample event offsets to the selected Session's local start time.
     const ms = clock=>Date.parse('2000-01-01T'+clock+'Z');
-    const start = session.time;
+    const start = observationSession(t).time;
     const shift = start.getTime()-start.getTimezoneOffset()*60000-ms(events[0].started);
     return events.map(event=>({...event,started:new Date(ms(event.started)+shift).toISOString().slice(11,23)}));
   }
@@ -2033,9 +2038,11 @@
     return steps.map((s,i)=>({agent:'main', ...s, step:i+1}));
   }
 
-  const observationTabs = ['Overview', 'Agent', 'Trace', 'File'];
+  const observationLabels = {Overview:'概览', Agent:'智能体', Trace:'轨迹', File:'文件'};
+  const observationTabs = Object.keys(observationLabels);
   function resetObservation() {
     TW.obsTab = 'Overview';
+    taskSessionStats.reset();
     TW.obsAgentDetail = null;
     TW.obsAgentsFolded = false;
     TW.obsGraphStep = null;
@@ -2043,6 +2050,7 @@
   }
 
   function clearTraceFilters() {
+    TW.traceView = 'list';
     TW.traceQuery = '';
     TW.traceZoom = 1;
     TW.traceStart = 0;
@@ -2056,13 +2064,18 @@
   }
 
   function renderObservationInfo(t) {
-    const session = S.page==='obs' && TW.obsSession?.task.id===t.id ? TW.obsSession : null;
-    const workspace = session?.workspace || obsWorkspace(t);
+    const {workspace,runtime,sessionId,time} = observationSession(t);
+    const environment = t.launchConfig?.target?.startsWith(sshTargetPrefix) ? taskRuntimeIndicator(t,14)
+      : ic(runtime==='云端'?'cloud':runtime==='CLI'?'term':'monitor',14)+esc(runtime);
     return `<section class="tw-obs-info" aria-label="任务信息">
       <div><strong title="${esc(t.title).replaceAll('"','&quot;')}">${esc(t.title)}</strong>${chip(t.st)}</div>
-      <div><span aria-label="工作空间">${workspaceGlyph(workspace,14,'folder')}${esc(workspace.label)}</span>
-        <span aria-label="运行环境">${session ? ic(session.runtime==='云端'?'cloud':session.runtime==='CLI'?'term':'monitor',14)+session.runtime : taskRuntimeIndicator(t,14)}</span>
-        ${session ? `<span>Session ID　${esc(session.sessionId)}</span><span>${sessionTime(session.time)}</span>` : ''}</div>
+      <dl class="tw-obs-meta">
+        <div><dt>工作空间</dt><dd>${workspaceGlyph(workspace,14,'folder')}${esc(workspace.label)}</dd></div>
+        <div><dt>执行类型</dt><dd>${t.workflow?'Workflow':'Agent'}</dd></div>
+        <div><dt>运行环境</dt><dd>${environment}</dd></div>
+        <div><dt>Session ID</dt><dd>${esc(sessionId)}</dd></div>
+        <div><dt>开始时间</dt><dd>${['pending','queued'].includes(t.st) ? '—' : `<time datetime="${time.toISOString()}">${time.getFullYear()}/${sessionTime(time)}</time>`}</dd></div>
+      </dl>
     </section>`;
   }
 
@@ -2070,10 +2083,18 @@
     const tabs = observationTabs.map(name => `
       <button type="button" role="tab" id="obs-${name}" aria-controls="obs-panel"
         aria-selected="${TW.obsTab === name}" tabindex="${TW.obsTab === name ? 0 : -1}"
-        data-act="twObsTab" data-v="${name}">${name}</button>`).join('');
+        data-act="twObsTab" data-v="${name}">${observationLabels[name]}</button>`).join('');
+    const views = TW.obsTab === 'Trace' ? `<div class="tw-trace-modes" role="group" aria-label="轨迹视图">
+      ${[['list','轨迹列表'],['stats','统计']].map(([key,label])=>`
+        <button type="button" class="tw-trace-mode ${TW.traceView===key?'on':''}" aria-pressed="${TW.traceView===key}"
+          aria-controls="obs-panel" data-act="twTraceView" data-v="${key}">${label}</button>`).join('')}
+    </div>` : '';
     return `<div class="tw-observation">
       ${renderObservationInfo(t)}
-      <div class="tw-obs-tabs" role="tablist" aria-label="任务观测">${tabs}</div>
+      <div class="tw-obs-nav">
+        <div class="tw-obs-tabs" role="tablist" aria-label="任务观测">${tabs}</div>
+        ${views}
+      </div>
       <div id="obs-panel" role="tabpanel" aria-labelledby="obs-${TW.obsTab}">
         ${TW.obsTab === 'Trace' ? renderToolTrace(t) : renderObservationSummary(t)}
       </div>
@@ -2120,9 +2141,6 @@
       label:stage.label, items:steps.filter(step=>stage.steps.some(s=>s.id===step.id))
     })).filter(group=>group.items.length);
     const agents = executionAgents(t);
-    const progress = groups.map(({items})=>
-      `<span style="flex:${items.length}"><i style="width:${100*done(items)/items.length}%"></i></span>`
-    ).join('');
     const active = groups.find(g=>g.items.some(s=>s.st===state)) || groups[0];
     const selected = groups.find(g=>g.items.some(s=>s.id===TW.obsGraphStep));
     const detail = groups.map(group=>{
@@ -2152,7 +2170,6 @@
     }).join('');
     return `<section class="tw-obs-panel tw-flow-summary">
       ${renderWorkflowHeader(t,true)}
-      <div class="tw-flow-progress" aria-hidden="true">${progress}</div>
       <dl><div><dt>执行耗时</dt><dd>${metrics.totalSec}<small>s</small></dd></div>
         <div><dt>执行轮次</dt><dd>${metrics.turns}</dd></div>
         <div><dt>模型调用</dt><dd>${metrics.modelCalls}</dd></div>
@@ -2253,7 +2270,6 @@
       ${panel('上下文缓存', [
         ['非缓存输入',count(input-cached)],['缓存读取',count(cached)],['缓存命中率',hitRate,'%']
       ], '缓存命中趋势', [['缓存命中率',calls.map(c=>c.inputTok ? +(100*c.cacheRead/c.inputTok).toFixed(1) : 0)]], '%', 100, 'cache')}
-      <small>示例数据 · 输出 Token 含推理用量</small>
     </div>`;
   }
 
@@ -2396,6 +2412,14 @@
     table.querySelector('.tw-file-empty').hidden=matches>0;
   }
 
+  function obsSelectMenu(label,key,items,value) {
+    return `<div popover id="${key}-menu" class="tw-menu tw-filter-menu scroll" role="menu" aria-label="${label}">
+      ${items.map(([id,name])=>`<button type="button" role="menuitemradio"
+        value="${obsAttr(id)}" aria-checked="${id===value}" tabindex="-1" class="${id===value?'on':''}">
+        ${esc(name)}${ic('check',14)}</button>`).join('')}
+    </div>`;
+  }
+
   function obsSelect(label,key,options) {
     const value=TW[key] || '';
     return `<button type="button" id="${key}" class="tw-filter-select" value="${obsAttr(value)}"
@@ -2403,11 +2427,7 @@
       <span class="tw-filter-name">${label}</span>
       <span class="tw-filter-value" title="${obsAttr(options[value] || '全部')}">${esc(options[value] || '全部')}</span>${ic('chevd',13)}
     </button>
-    <div popover id="${key}-menu" class="tw-menu tw-filter-menu scroll" role="menu" aria-label="${label}">
-      ${[['','全部'],...Object.entries(options)].map(([id,name])=>`<button type="button" role="menuitemradio"
-        value="${obsAttr(id)}" aria-checked="${id===value}" tabindex="-1" class="${id===value?'on':''}">
-        ${esc(name)}${ic('check',14)}</button>`).join('')}
-    </div>`;
+    ${obsSelectMenu(label,key,[['','全部'],...Object.entries(options)],value)}`;
   }
 
   function setFilterValue(trigger,value) {
@@ -2531,10 +2551,18 @@
 
   function renderToolTrace(t) {
     const allSteps = getTraceSteps(t);
+    const agents = executionAgents(t);
+    if (TW.traceView === 'stats') {
+      const files = getWorkspaceFiles(t);
+      return taskSessionStats.render(allSteps, {
+        date:observationSession(t).time,
+        agents, files, changes:roundReverted(t) ? [] : roundFileChanges(t,files),
+        compressed:TW.ctxCompressed[t.id]
+      });
+    }
     const wfFilter = t.workflow ? TW.traceWfStep : 'all';
     const steps = wfFilter === 'all' ? allSteps : allSteps.filter((s) => s.wfStep === wfFilter);
     const q = TW.traceQuery.trim().toLowerCase();
-    const agents = executionAgents(t);
     const controls = traceControls(steps,agents);
     const visible = steps.filter(s=>{
       if (TW.traceAgent && s.agent!==TW.traceAgent) return false;
@@ -2672,6 +2700,10 @@
     return (t.launchConfig?.sshHost || !t.proj || t.proj===noProject.n ? P(railWorkspaceId(t)) : P(t.proj)) || noProject;
   }
 
+  function obsRuntime(t) {
+    return t.launchConfig?.target==='CLI' || t.env==='cli' ? 'CLI' : isCloudTask(t) ? '云端' : '客户端';
+  }
+
   const obsCount = n=>n.toLocaleString('en-US');
   const obsAttr = s=>esc(s).replaceAll('"','&quot;');
   const obsRanges = {'1d':'今日','7d':'近 7 天','30d':'近 30 天'};
@@ -2684,7 +2716,7 @@
       const running = /^已跑/.test(t.ts||'');
       const minutes = running ? Number(/(\d+)\s*小时/.exec(t.ts)?.[1]||0)*60 + Number(/(\d+)\s*分/.exec(t.ts)?.[1]||0)
         : age===Number.MAX_SAFE_INTEGER ? 0 : Math.max(0,age);
-      obsStarts.set(t,new Date(now-minutes*60000-seconds*1000));
+      obsStarts.set(t,new Date(now-minutes*60000-(seconds ?? getTaskMetrics(t).totalSec)*1000));
     }
     return obsStarts.get(t);
   }
@@ -2713,7 +2745,7 @@
       const workspace = TW.obsWs===personalCloudSpace.n && isCloudTask(t) ? personalCloudSpace : obsWorkspace(t);
       if (TW.obsWs!=='all' && workspace.n!==TW.obsWs) continue;
       const m = getTaskMetrics(t);
-      const runtime = t.launchConfig?.target==='CLI' || t.env==='cli' ? 'CLI' : isCloudTask(t) ? '云端' : '客户端';
+      const runtime = obsRuntime(t);
       const runs = t.st==='done' ? sampleRuns[t.id]||[] : [];
       for (const offset of [0,...runs]) {
         if (offset>=days*2) continue;
@@ -2903,22 +2935,19 @@
   }
 
   function renderObsFilters() {
-    const spaces = [...railProjects(DATA.projects),noProject];
-    const label = spaces.find(p=>p.n===TW.obsWs)?.label || '全部工作空间';
+    const spaces = [{n:'all',label:'全部工作空间'},...railProjects(DATA.projects),noProject];
+    const workspace = spaces.find(p=>p.n===TW.obsWs) || spaces[0];
     return `<div class="phead"><div class="phead-row obs-toolbar">
       <h1 class="t-h20">观测看板</h1><div class="sp"></div>
       <div class="obs-ws-select-wrap">
-        <button type="button" class="obs-ws-button" data-act="twObsWsMenu" aria-expanded="${TW.obsWsMenu}">
-          ${ic('folder',14)}<span>${esc(label)}</span>${ic('chevd',12)}
+        <button type="button" id="obsWs" class="obs-ws-button tw-filter-select" aria-haspopup="menu" popovertarget="obsWs-menu">
+          ${ic('folder',14)}<span>${esc(workspace.label)}</span>${ic('chevd',12)}
         </button>
-        ${TW.obsWsMenu ? `<div class="tw-menu scroll" data-stop>
-          ${[{n:'all',label:'全部工作空间'},...spaces].map(p=>`<button class="${TW.obsWs===p.n?'on':''}" data-act="twObsWs" data-v="${obsAttr(p.n)}">${esc(p.label)}</button>`).join('')}
-        </div>` : ''}
+        ${obsSelectMenu('工作空间','obsWs',spaces.map(p=>[p.n,p.label]),workspace.n)}
       </div>
       <div class="tw-trace-modes" role="group" aria-label="时间范围">
         ${Object.entries(obsRanges).map(([id,text])=>`<button class="tw-trace-mode ${TW.obsRange===id?'on':''}" aria-pressed="${TW.obsRange===id}" data-act="twObsRange" data-v="${id}">${text}</button>`).join('')}
       </div>
-      <button class="btn sm" data-act="twObsExport">${twIc('down',13)}导出报告</button>
     </div></div>`;
   }
 
@@ -2950,7 +2979,8 @@
           <div class="obs-drill-head">
             <nav class="obs-crumbs" aria-label="面包屑">
               <button type="button" class="obs-back" data-act="twObsBack">观测看板</button>
-              <span class="gc-crumb-sep" aria-hidden="true"></span><span aria-current="page">Session 详情</span>
+              <span class="gc-crumb-sep" aria-hidden="true"></span>
+              <span aria-current="page" title="${obsAttr(t.title)}">${esc(t.title)}</span>
             </nav>
             <button type="button" class="btn sm" data-act="twObsOpenTask" data-v="${esc(t.id)}">进入任务对话 ›</button>
           </div>
@@ -4241,6 +4271,13 @@
         render();
         document.getElementById('obs-' + v)?.focus({preventScroll:true});
         return;
+      case 'twTraceView':
+        if (v!=='list' && v!=='stats') return;
+        TW.obsTab = 'Trace';
+        TW.traceView = v;
+        render();
+        document.querySelector('[data-act="twTraceView"].on')?.focus({preventScroll:true});
+        return;
       case 'twObsFile': {
         const task = S.page === 'obs' ? T(TW.obsTaskId) : t;
         const step = getTraceSteps(task).find(s=>s.id===v);
@@ -4353,15 +4390,10 @@
       case 'twObsRange':
         clearSessionFilters();
         TW.obsRange = v;
-        TW.obsWsMenu = false;
-        break;
-      case 'twObsWsMenu':
-        TW.obsWsMenu = !TW.obsWsMenu;
         break;
       case 'twObsWs':
         clearSessionFilters();
         TW.obsWs = v;
-        TW.obsWsMenu = false;
         break;
       case 'twObsReset':
         clearSessionFilters();
@@ -4572,7 +4604,6 @@
       case 'twWsOpenObs':
         clearSessionFilters();
         TW.obsWs = v || 'all';
-        TW.obsWsMenu = false;
         TW.obsScroll = null;
         TW.obsTaskId = null;
         TW.obsSession = null;
@@ -5241,7 +5272,9 @@
     const menu=option.parentElement, trigger=menu.previousElementSibling;
     menu.hidePopover();
     const bar=trigger.closest('.tw-file-filters,.obs-session-filters');
-    if (bar) {
+    if (trigger.id==='obsWs') {
+      window.taskWorkspaceAction('twObsWs',option.value);
+    } else if (bar) {
       setFilterValue(trigger,option.value);
       if (bar.classList.contains('obs-session-filters')) {
         TW[trigger.id]=option.value;
@@ -5433,10 +5466,6 @@
     }
     if (TW.diffMoreMenu && !e.target.closest('.tw-diff-more-wrap')) {
       TW.diffMoreMenu = false;
-      changed = true;
-    }
-    if (TW.obsWsMenu && !e.composedPath().some(node=>node.classList?.contains('obs-ws-select-wrap'))) {
-      TW.obsWsMenu = false;
       changed = true;
     }
     if (TW.sitesCreateMenu && !e.target.closest('.sites-create-wrap')) {

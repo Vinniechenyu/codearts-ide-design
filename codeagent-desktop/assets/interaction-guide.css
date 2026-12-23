@@ -1,11 +1,11 @@
 /* Interaction notes stay outside the prototype's individual tool panels. */
 .ig-toggle {
   display:inline-flex;align-items:center;gap:5px;padding:0 10px;height:28px;margin-left:6px;
-  color:var(--gc-fg-2);background:var(--gc-card);border:1px solid var(--gc-bd);
+  color:var(--gc-fg-2);
   border-radius:8px;font-size:12px;font-weight:500;white-space:nowrap;
 }
-.ig-toggle:hover {background:var(--gc-hover);color:var(--gc-fg);}
-.ig-toggle[aria-expanded="true"] {color:var(--tw-primary-text);background:var(--gc-primary-soft);border-color:var(--gc-primary-bd);}
+.ig-toggle:hover {color:var(--gc-fg);}
+.ig-toggle[aria-expanded="true"] {color:var(--tw-primary-text);background:var(--gc-primary-soft);}
 @media (min-width:801px) {
   .titlebar .tb-space+.tb-search {max-width:calc(100% - 752px);}
 }

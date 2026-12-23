@@ -41,22 +41,25 @@
   note(board,'新增','从主任务下钻到分支',
     '展开 Workflow 行查看各分支的 Session，点击对应行进入详情。用顶部面包屑返回列表，可保留原来的筛选和滚动位置。',
     'dashboard','.obs-table-wrap');
-  note(board,'新增','Overview · 定位执行步骤',
-    '流程图与任务对话使用相同的编号和状态。点击节点可选中步骤并展开对应阶段，点击步骤明细中有执行记录的行可直接查看该步骤的 Trace。',
+  note(board,'新增','概览 · 定位执行步骤',
+    '流程图与任务对话使用相同的编号和状态。点击节点可选中步骤并展开对应阶段，点击步骤明细中有执行记录的行可直接查看该步骤的轨迹。',
     'Overview','.tw-flow-summary');
-  note(board,'改动','Overview · 排查模型耗时',
-    '分别查看 Token 用量、模型调用性能和上下文缓存。悬停曲线查看单次请求的数据，点击数据点可在 Trace 中定位这次请求。',
+  note(board,'改动','概览 · 排查模型耗时',
+    '分别查看 Token 用量、模型调用性能和上下文缓存。悬停曲线查看单次请求的数据，点击数据点可在轨迹中定位这次请求。',
     'Overview','.tw-overview .tw-analytics.latency');
-  note(board,'新增','Agent · 查看主子会话',
+  note(board,'新增','智能体 · 查看主子会话',
     '展开主会话，对比各子 Agent 的耗时、工具调用和 Token 消耗。打开单行详情，可查看模型调用和异常记录。',
     'Agent','.tw-obs-table.agents');
-  note(board,'改动','Trace · 框选时间范围',
+  note(board,'改动','轨迹 · 框选时间范围',
     '按步骤、轨迹类型或执行 Agent 筛选。拖动时间线框选区间，列表同步收窄。用滑杆放大时间轴，点击百分比恢复全貌。',
     'Trace','.tw-tr-viewport');
-  note(board,'改动','Trace · 对照瀑布图与详情',
+  note(board,'改动','轨迹 · 对照瀑布图与详情',
     '切换实际时间、轮次或等幅视图，对照调用顺序和耗时。点击轨迹打开详情，拖动分隔线调整宽度，在概要、预览和原始数据之间切换。',
     'Trace','.tw-trace-split');
-  note(board,'新增','File · 追踪文件操作',
+  note(board,'新增','轨迹 · 对比轮次和步骤',
+    '切换到「统计」，每次模型请求和随后的工具调用计为一步。展开轮次，点击步骤查看工具结果和文件改动。底部可切换最新或累计上下文，并显示合计、事件和上下文增量。',
+    'Stats','.tw-stats');
+  note(board,'新增','文件 · 追踪文件操作',
     '按文件名或路径搜索，结合文件类型、操作 Agent 和 read、write、edit 等操作筛选记录。点击「打开文件」查看对应内容。',
     'File','.tw-file-filters');
 
@@ -156,14 +159,18 @@
       if (document.querySelector('.obs-drill')) action('twObsBack');
       else action('page','obs');
     } else {
+      const showView = () => {
+        if (n.view === 'Trace' || n.view === 'Stats') action('twTraceView',n.view === 'Stats' ? 'stats' : 'list');
+        else action('twObsTab',n.view);
+      };
       if (document.querySelector('.tw-observation')) {
-        action('twObsTab',n.view);
+        showView();
         if (target(n)) return;
       }
       if (!example) return;
       if (S.page !== 'obs') action('page','obs');
       action('twObsDrill',example.id);
-      if (n.view !== 'Overview') action('twObsTab',n.view);
+      if (n.view !== 'Overview') showView();
     }
   }
 

@@ -42,6 +42,14 @@ html[data-mode="dark"] {
   --gc-outline-weight: 6.5%;
   --gc-tile-bg: var(--gc-card);
 }
+html[data-theme="as2"][data-mode="dark"] {
+  --seg-track: color-mix(in srgb, var(--gc-bg) 72%, black);
+  --seg-chip: color-mix(in srgb, var(--gc-fg) 4%, var(--gc-card));
+}
+html[data-theme="as2"][data-mode="dark"] .ui-segc[data-variant="tray"] {
+  --ui-segc-track: var(--seg-track);
+  --ui-segc-card: var(--seg-chip);
+}
 
 /* Display text uses the active theme's UI face. Code and identifiers keep monospace. */
 html[data-theme="as2"] :is(h1,h2,h3,h4,.as-display,.devui-card-title,.t-11) {
@@ -127,12 +135,9 @@ html[data-theme="as2"] .rule-create > .split-action + .split-action {
   box-shadow: inset 1px 0 color-mix(in srgb,var(--gc-bg) 24%,transparent);
 }
 html[data-theme="as2"] .btn.sec {
-  background: var(--gc-card) !important;
-  border: 1px solid var(--gc-bd-2) !important;
   color: var(--gc-fg-2) !important;
 }
 html[data-theme="as2"] .btn.sec:hover:not(:disabled) {
-  background: var(--gc-subtle) !important;
   color: var(--gc-fg) !important;
 }
 html[data-theme="as2"] .iconbtn {
@@ -163,16 +168,24 @@ html[data-theme="as2"] .aui-action-host button[data-variant="primary"]:hover,
 html[data-theme="as2"] .aui-action-host .ui-btn--primary:hover {
   background: var(--gc-primary-2) !important;
 }
-html[data-theme="as2"] .aui-action-host button[data-variant="secondary"],
-html[data-theme="as2"] .aui-action-host .ui-btn--secondary {
-  background: var(--gc-card) !important;
-  color: var(--gc-fg) !important;
-  border: 1px solid var(--gc-bd-2) !important;
-}
-html[data-theme="as2"] .aui-action-host button[data-variant="secondary"]:hover,
-html[data-theme="as2"] .aui-action-host .ui-btn--secondary:hover {
-  background: var(--gc-subtle) !important;
-  border-color: var(--gc-primary-bd) !important;
+/* Keep secondary actions consistent before and after AffectUI mounts. */
+html[data-theme="as2"] :is(
+  .btn:not(.acc,.pri,.ter,.des,.pb-delete),
+  .ui-buttonc[data-variant="secondary"],
+  .aui-action-host .ui-btn--secondary,
+  .tw-pill-btn:not(.on),
+  .ig-toggle:not([aria-expanded="true"])
+) {
+  border: 0;
+  box-shadow: none !important;
+  background: color-mix(in srgb, var(--gc-fg) 5%, transparent);
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--gc-fg) 9%, transparent);
+  }
+  &:active:not(:disabled) {
+    background: color-mix(in srgb, var(--gc-fg) 13%, transparent);
+  }
 }
 
 /* ==========================================================================
@@ -268,10 +281,9 @@ html[data-theme="as2"] .task-management-tabs .tab.on::after {
 html[data-theme="as2"] .integration-tabs {
   display: inline-flex;
   gap: 4px;
-  padding: 3px;
+  padding: 4px;
   border-radius: var(--gc-r-md);
-  background: var(--gc-tray);
-  border: 1px solid var(--gc-bd);
+  background: var(--seg-track);
 }
 html[data-theme="as2"] .integration-tabs button {
   height: 26px;
@@ -287,22 +299,23 @@ html[data-theme="as2"] .integration-tabs button:hover {
   color: var(--gc-fg);
 }
 html[data-theme="as2"] .integration-tabs button.on {
-  background: var(--gc-card) !important;
+  background: var(--seg-chip) !important;
   color: var(--gc-fg) !important;
   box-shadow: var(--gc-sh-sm);
 }
 
 html[data-theme="as2"] .system-view-toggle {
   border-radius: var(--gc-r-md) !important;
-  background: var(--gc-tray) !important;
-  border: 1px solid var(--gc-bd) !important;
+  background: var(--seg-track) !important;
+  border: 0;
+  padding: 4px;
 }
 html[data-theme="as2"] .system-view-toggle button {
   border-radius: var(--gc-r-sm) !important;
   color: var(--gc-fg-3);
 }
 html[data-theme="as2"] .system-view-toggle button.on {
-  background: var(--gc-card) !important;
+  background: var(--seg-chip) !important;
   color: var(--gc-fg) !important;
   box-shadow: var(--gc-sh-sm);
 }
