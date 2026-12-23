@@ -2146,16 +2146,18 @@
     // Reserve both endpoints and sample actual request timestamps at each panel width.
     function ticks(gap) {
       const indices = new Set([0, xs.length-1]);
+      // The two edge labels extend inward, so leave extra room beside them.
+      const edgeGap = gap * 1.4;
       let last = xs[0];
       xs.forEach((pos,i)=>{
-        if (pos-last>=gap && 100-pos>=gap) {
+        if (pos>=edgeGap && pos-last>=gap && 100-pos>=edgeGap) {
           indices.add(i);
           last=pos;
         }
       });
       return indices;
     }
-    const tickSets=[ticks(30),ticks(17),ticks(10),ticks(7)];
+    const tickSets=[ticks(32),ticks(20),ticks(12),ticks(8)];
 
     const icons = {tokens:['spark','down','send'],latency:['event-trigger','clock','reload'],cache:['doc','folder','check']};
     function panel(title, metrics, chart, series, unit, max, color) {
@@ -2579,7 +2581,10 @@
       ${timeline}
       <div class="tw-trace-split">
         <div class="tw-trace-list scroll">${rows}</div>
-        ${TW.traceInspOpen ? `<aside class="tw-trace-insp">
+        ${TW.traceInspOpen ? `<div class="rz tw-tr-resize" data-rz="traceInspW" data-target=".tw-trace-insp" data-min="216" data-inv="1"
+          role="separator" tabindex="0" aria-orientation="vertical" aria-controls="twTraceInspector"
+          aria-label="调整轨迹详情宽度" aria-description="左右拖动调整宽度，双击恢复默认"></div>
+        <aside id="twTraceInspector" class="tw-trace-insp" ${S.traceInspW ? 'style="flex-basis:'+S.traceInspW+'px"' : ''}>
           <div class="tw-tr-insp-head">
             <span class="tw-tr-badge ${sel.role === 'user' ? 'user' : sel.role === 'assistant' ? 'asst' : 'tool'}">${traceTypes[sel.role]}</span>
             <span class="t-11 ter">第 ${sel.turn} 轮 · 步骤 ${sel.step}</span>
@@ -5034,6 +5039,28 @@
     render();
   };
 
+  // Pointer resizing uses the same .rz splitter as the task panel.
+  function resizeTraceInspector(handle, delta) {
+    const pane = handle.nextElementSibling;
+    pane.style.removeProperty('width');
+    if (delta == null) {
+      S.traceInspW = null;
+      pane.style.removeProperty('flex-basis');
+    } else {
+      pane.style.flexBasis = (pane.offsetWidth + delta) + 'px';
+      S.traceInspW = pane.offsetWidth;
+      pane.style.flexBasis = S.traceInspW + 'px';
+    }
+  }
+  document.addEventListener('dblclick', e=>{
+    if (e.target.matches('.tw-tr-resize')) resizeTraceInspector(e.target, null);
+  });
+  document.addEventListener('keydown', e=>{
+    if (!e.target.matches('.tw-tr-resize') || !['ArrowLeft','ArrowRight','Home'].includes(e.key)) return;
+    e.preventDefault();
+    resizeTraceInspector(e.target, e.key==='Home' ? null : e.key==='ArrowLeft' ? 16 : -16);
+  });
+
   // The timeline and waterfall share a normalized viewport, independent of the brush.
   function syncTracePan(viewport) {
     if (!viewport.isConnected || !viewport.clientWidth) return;
@@ -5442,9 +5469,16 @@
     syncStepControls();
   }
   let traceViewport;
-  const traceViewportObserver = new ResizeObserver(([entry])=>{
-    const view=entry.target;
-    view.scrollLeft=TW.traceStart*TW.traceZoom*view.clientWidth;
+  const traceViewportObserver = new ResizeObserver(entries=>{
+    for (const {target} of entries) {
+      if (target===traceViewport) {
+        target.scrollLeft=TW.traceStart*TW.traceZoom*target.clientWidth;
+      } else if (target.offsetWidth) {
+        const handle=target.previousElementSibling;
+        handle.setAttribute('aria-valuenow',Math.round(100*target.offsetWidth/target.parentElement.clientWidth));
+        handle.setAttribute('aria-valuetext',target.offsetWidth+' 像素');
+      }
+    }
   });
   function syncTraceViewport() {
     const viewport = document.querySelector('.tw-tr-viewport');
@@ -5454,6 +5488,8 @@
       if (viewport) {
         viewport.scrollLeft = TW.traceStart*TW.traceZoom*viewport.clientWidth;
         traceViewportObserver.observe(viewport);
+        const pane = viewport.closest('.tw-tr-network').querySelector('.tw-trace-insp');
+        if (pane) traceViewportObserver.observe(pane);
         viewport.addEventListener('scroll',()=>syncTracePan(viewport),{passive:true});
       }
     }

@@ -1676,7 +1676,7 @@ html[data-theme="as2"] .launch-stack { gap: clamp(40px, 5.5vh, 64px) !important;
 .personal-row .rs-fail {background:var(--fail-bg);color:var(--fail-solid)}
 @keyframes task-running-turn {to {transform:rotate(1turn)}}
 @media (prefers-reduced-motion:no-preference) {.task-running-ring {animation:task-running-turn 1.2s linear infinite}}
-.task-running-ring {flex:none;width:13px;height:13px;border-radius:50%;border:1.5px solid var(--border-strong);border-right-color:var(--run-solid)}
+.task-running-ring {flex:none;width:13px;height:13px;border-radius:50%;border:1.5px solid var(--border-strong);border-right-color:var(--text-2)}
 .rail-team,.rail-empty {padding:6px;font-size:11px;color:var(--text-3)}
 .rail-fly[popover] {position:fixed;position-anchor:auto;inset:auto;margin:0;width:236px;padding:6px;border:1px solid var(--border-subtle);border-radius:14px;background:var(--surface-1);color:var(--text-1);box-shadow:0 8px 25px #0002}
 .rail-fly button {width:100%;padding:8px 10px;gap:8px;border-radius:8px;text-align:left;font-size:13px}
@@ -2106,7 +2106,7 @@ html[data-theme="as2"] .workspace-folder .folder-art[data-tinted] .folder-front 
 .task-more-btn {display:inline-grid;place-items:center;flex:none;width:26px;height:26px;color:var(--text-2);border-radius:6px}
 .task-more-btn:hover,.task-more-btn[aria-expanded=true] {color:var(--text-1);background:var(--int-subtle)}
 .personal-line:is(:hover,:focus-within) .personal-row {padding-right:34px}
-.personal-line[data-unread] .personal-row>span::before,.task-popover-item[data-unread] b::before {content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:6px;vertical-align:middle;background:var(--gc-accent,var(--devui-brand))}
+.personal-line[data-unread] .rail-entry-label::before,.task-popover-item[data-unread] b::before {content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:6px;vertical-align:middle;background:var(--gc-accent,var(--devui-brand))}
 .session-header h1:has(+.task-more-btn) {flex:0 1 auto;min-width:0}
 :is(#taskActions,#taskExtraMenu,#railContext)[popover] {inset:auto;margin:0;min-width:172px;max-height:min(530px,90vh);overflow:auto;padding:5px;z-index:auto}
 .task-menu button {width:100%;text-align:start;white-space:nowrap;gap:8px;border-radius:6px}
