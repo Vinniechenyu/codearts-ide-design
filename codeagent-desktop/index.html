@@ -2602,8 +2602,8 @@ html:is([data-codearts-theme="light"],[data-prism-mode="light"]) .lc-tab.on{
 <link rel="stylesheet" href="assets/affect-refinement.css?v=3">
 <link rel="stylesheet" href="assets/dumate-skin.css?v=1">
 <link rel="stylesheet" href="assets/knowledge-center.css?v=2">
-<link rel="stylesheet" href="assets/obsidian-prism.css?v=49">
-<link rel="stylesheet" href="assets/task-workspace.css?v=142">
+<link rel="stylesheet" href="assets/obsidian-prism.css?v=50">
+<link rel="stylesheet" href="assets/task-workspace.css?v=148">
 <link rel="stylesheet" href="assets/editorial-art/series.css?v=3">
 <link rel="stylesheet" href="assets/global-components.css?v=32">
 <link rel="stylesheet" href="assets/personal-workbenches.css?v=6">
@@ -2675,6 +2675,10 @@ html:is([data-codearts-theme="light"],[data-prism-mode="light"]) .lc-tab.on{
 <g id="i-trash"><path d="M3 6h18M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 6l1 14a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7"/></g>
 <g id="i-event-trigger"><path d="m13 2-9 12h7l-1 8 10-13h-7l1-7Z"/></g>
 <g id="i-running"><circle cx="12" cy="12" r="9" opacity=".26"/><path d="M12 3a9 9 0 0 1 6.36 15.36" stroke-width="3"/></g>
+<g id="i-step-done"><circle cx="12" cy="12" r="9.5"/><path d="m8 12 2.7 2.7 5.4-5.4"/></g>
+<g id="i-step-fail"><circle cx="12" cy="12" r="9.5"/><path d="m9 9 6 6m0-6-6 6"/></g>
+<g id="i-step-idle"><circle cx="12" cy="12" r="9.5"/><rect x="9" y="9" width="6" height="6" rx="1.5" fill="currentColor" stroke="none"/></g>
+<g id="i-step-stop"><circle cx="12" cy="12" r="9.5"/><path d="M5.3 5.3l13.4 13.4"/></g>
 <g id="i-play" data-lucide="play"><polygon points="6 3 20 12 6 21 6 3"/></g>
 <g id="i-pause" data-lucide="pause"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></g>
 <g id="i-camera" data-lucide="camera"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></g>
@@ -2814,6 +2818,7 @@ const S = {
 
 const STATUS = {
   pending:{k:'neutral',t:'待开始'}, queued:{k:'run',t:'排队中'}, cancelled:{k:'neutral',t:'已取消'},
+  stopped:{k:'neutral',t:'已停止'}, blocked:{k:'wait',t:'运行受阻'},
   run:  { k: 'run',  t: '运行中' },
   wait: { k: 'wait', t: '待确认' },
   verify:{ k: 'review', t: '待验收' },
@@ -3957,6 +3962,7 @@ function railEntryRow(entry,compact=false) {
   return `<button class="${compact?'popover-item':'personal-row'} rail-rule-row" data-act="autoEntry" data-preview-rule="${entry.id}" data-v="${entry.id}">${railEntryTitle(entry)}${entry.env==='cloud'?`<span class="rail-rule-cloud" role="img" aria-label="云端">${ic('cloud',14)}</span>`:''}${railTriggerMark(entry)}</button>`;
 }
 const collapsedWorkflows=new Set();
+const workflowTreeArrow = `<i class="wf-tree-arrow" aria-hidden="true">${ic('chev',13)}</i>`;
 function workflowTaskGroups(entries) {
   const children=new Map();
   const ids=new Set(entries.map(entry=>entry.id));
@@ -3975,8 +3981,7 @@ function railTaskTree(entries,compact=false) {
     const branches=children.get(entry.id);
     if(!branches)return railEntryRow(entry,compact);
     const open=!collapsedWorkflows.has(entry.id);
-    const toggle=`<button class="wf-tree-toggle" data-act="toggleWorkflowTree" data-v="${entry.id}" aria-label="${open?'收起':'展开'} ${branches.length} 个子任务" aria-expanded="${open}">${ic(open?'chevd':'chev',13)}</button>`;
-    const item=compact||entry.trig ? railEntryRow(entry,compact)+toggle : railTaskRow(entry,toggle);
+    const item=compact ? compactTaskRow(entry,open) : railTaskRow(entry,open);
     return `<div class="wf-tree">
       <div class="wf-tree-head">${item}</div>
       <div class="wf-tree-children" role="group" aria-label="并行子任务" ${open?'':'hidden'}>${branches.map(child=>`<div class="wf-tree-branch">${row(child)}</div>`).join('')}</div>
@@ -4016,11 +4021,11 @@ function compactProjectTasks(project) {
         ${railTaskTree(railEntriesFor(project.n),true)}
       </section>`;
 }
-function compactTaskRow(task) {
+function compactTaskRow(task,open) {
   const current=S.page==='task' && S.taskId===task.id;
-  return `<div class="task-popover-line" data-preview="${task.id}"><button class="popover-item task-popover-item ${current?'on':''}" ${current?'aria-current="page"':''} data-act="task" data-v="${task.id}" ${task.unread?'data-unread':''}>
+  return `<div class="task-popover-line" data-preview="${task.id}"><button class="popover-item task-popover-item ${current?'on':''}" ${current?'aria-current="page"':''} data-act="task" data-v="${task.id}" ${task.unread?'data-unread':''} ${open==null?'':`aria-expanded="${open}"`}>
           ${task.st==='run'?'<span class="task-running-ring" aria-hidden="true"></span>':`<span class="task-status-dot" style="background:var(--${STATUS[taskListState(task.st)].k}-solid)"></span>`}
-          <span class="compact-task-name"><b>${railEntryTitle(task)}</b><small>${taskListLabel(task.st)}</small></span>${railTriggerMark(task)}
+          <span class="compact-task-name"><b>${railEntryTitle(task)}</b><small>${taskListLabel(task.st)}</small></span>${open==null?'':workflowTreeArrow}${railTriggerMark(task)}
         </button>${taskMoreButton(task)}</div>`;
 }
 
@@ -4054,16 +4059,14 @@ function sideGlyph(name) {
   const path=name==='pin'?'m13 3 4 4-2 1-3 4v2l-2 1-2-2-5 5 4-6-2-2 1-2h2l4-3z':'M3 4h14v3H3z M4 7v9h12V7 M8 10h4';
   return `<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="${path}"/></svg>`;
 }
-function railTaskRow(t,toggle='') {
+function railTaskRow(t,open) {
   const state=taskListState(t.st);
   const badge={wait:'待确认',fail:'失败'};
   const status=badge[state]||state==='run'?`<small class="rs-${state}${state==='run'?' task-running-ring':''}" aria-label="${taskListLabel(state)}">${esc(badge[state]||'')}</small>`:'';
   const current=S.page==='task' && S.taskId===t.id;
   const cls=`personal-row ${current?'on':''}`;
   const action=`data-act="task" data-v="${t.id}" ${current?'aria-current="page"':''}`;
-  const row=toggle
-    ? `<div class="${cls} wf-parent-row"><button class="wf-parent-title" ${action}>${railEntryTitle(t)}</button>${toggle}${status}${railTriggerMark(t)}</div>`
-    : `<button class="${cls}" ${action}>${railEntryTitle(t)}${status}${railTriggerMark(t)}</button>`;
+  const row=`<button class="${cls}" ${action} ${open==null?'':`aria-expanded="${open}"`}>${railEntryTitle(t)}${open==null?'':workflowTreeArrow}${status}${railTriggerMark(t)}</button>`;
   return `<div class="personal-line" data-preview="${t.id}" ${t.unread?'data-unread':''}>${row}
     <span class="task-quick">${taskMoreButton(t)}</span></div>`;
 }
@@ -4415,7 +4418,7 @@ function boardContent() {
   return S.boardArchived || S.boardView==='list'?bList(tasks):bKanban(tasks);
 }
 const boardStates = {pending:'待开始',queued:'排队中',run:'运行中',wait:'待确认',done:'已完成',cancelled:'已取消'};
-const boardState = st => ['verify','fail'].includes(st) ? 'wait' : st;
+const boardState = st => ['verify','fail','blocked','stopped'].includes(st) ? 'wait' : st;
 const statusChoices=[['wait','需要我'],['run','运行中'],['verify','待验收'],['done','已完成'],['fail','失败']];
 function activeFilters() {
   return S.page==='auto' ? S.ruleSearch[S.autoTab].filters : S.boardFilters;
@@ -5699,7 +5702,25 @@ function pNew() {
 /* =====================================================================
    渲染与事件
    ===================================================================== */
+// Keep the workflow axis centered below the stage headings as the canvas shrinks.
+const workflowRowObserver=new ResizeObserver(entries=>{
+  for(const {target:view} of entries){
+    const height=view.clientHeight;
+    const clipped=view.scrollHeight>height;
+    view.classList.toggle('tw-clipped',clipped);
+    const header=view.querySelector('.tw-stage-head').offsetHeight;
+    const tight=clipped && height<header+view.querySelector('.tw-chain-node').offsetHeight+8;
+    view.classList.toggle('tw-tight',tight);
+    if(!clipped)continue;
+    // A deliberately focused step takes precedence over the default middle row.
+    const focus=view.querySelector('.tw-chain-node.on:focus');
+    const axis=focus ? focus.getBoundingClientRect().top-view.getBoundingClientRect().top
+      -view.clientTop+view.scrollTop+focus.offsetHeight/2 : (view.scrollHeight+header)/2;
+    view.scrollTop=axis-(height+(tight?0:header))/2;
+  }
+});
 function render() {
+  workflowRowObserver.disconnect();
   document.getElementById('taskActions')?.dispose?.();
   hideTaskPreview();
   document.documentElement.dataset.theme = 'as2';
@@ -5760,10 +5781,13 @@ function render() {
     const bounds=viewport.getBoundingClientRect();
     const target=current.getBoundingClientRect();
     if(target.right>bounds.right-4)viewport.scrollLeft=(target.left+target.right-bounds.left-bounds.right)/2;
-    const step=node.getBoundingClientRect();
-    if(step.bottom>bounds.bottom-4)viewport.scrollTop=step.bottom-bounds.bottom+4;
+    if(!viewport.querySelector('.tw-chain-group')){
+      const step=node.getBoundingClientRect();
+      if(step.bottom>bounds.bottom-4)viewport.scrollTop=step.bottom-bounds.bottom+4;
+    }
     pinStageHeadings();
   }
+  document.querySelectorAll('.tw-chain-scroll:has(.tw-chain-group)').forEach(view=>workflowRowObserver.observe(view));
   S.launchWorkspace=null;
   const ta = document.getElementById('cmtIn'); if (ta) ta.focus();
 }
@@ -5898,8 +5922,8 @@ function hideTaskPreview(){document.getElementById('taskPeek')?.remove();}
 function showTaskPreview(e) {
   const row=e.target.closest?.('[data-preview],[data-preview-rule]');
   if(!row)return;
-  if(e.target.closest('.wf-parent-row .wf-tree-toggle'))return hideTaskPreview();
-  if((row.contains(e.relatedTarget) && !e.relatedTarget?.closest?.('.wf-tree-toggle')) ||
+  if(e.target.closest('.wf-tree-arrow'))return hideTaskPreview();
+  if((row.contains(e.relatedTarget) && !e.relatedTarget?.closest?.('.wf-tree-arrow')) ||
      document.getElementById('taskActions') || e.target.closest('.task-quick'))return;
   const rule=DATA.autos.find(a=>a.id===row.dataset.previewRule);
   const task=rule?null:T(row.dataset.preview);
@@ -6046,21 +6070,19 @@ document.addEventListener('click', e => {
       el.setAttribute('aria-expanded',String(S.workspaceGroupOpen));
       document.getElementById('railProjectRows').hidden=!S.workspaceGroupOpen;
       return;
-    case 'toggleWorkflowTree': {
-      const open=collapsedWorkflows.has(v);
-      if(open)collapsedWorkflows.delete(v);else collapsedWorkflows.add(v);
-      const list=el.closest('.wf-tree-head').nextElementSibling;
-      list.hidden=!open;
-      el.setAttribute('aria-expanded',String(open));
-      el.setAttribute('aria-label',(open?'收起':'展开')+' '+list.childElementCount+' 个子任务');
-      el.innerHTML=ic(open?'chevd':'chev',13);
-      return;
-    }
     case 'railSpace': S.projOpen.has(v)?S.projOpen.delete(v):S.projOpen.add(v); refreshRailRows(); return;
     case 'railSearch': S.railSearch=!S.railSearch;  S.railQuery=''; render(); document.getElementById('railQuery')?.focus(); return;
     case 'railReset': Object.assign(S,{railScope:'all',railStatus:'all',railSort:'priority',railQuery:'',railSearch:false}); break;
     case 'task':
       if (!T(v) || T(v).deleted) return;
+      if(el.matches('.wf-tree-head [aria-expanded]')){
+        const open=collapsedWorkflows.has(v);
+        if(open)collapsedWorkflows.delete(v);else collapsedWorkflows.add(v);
+        el.closest('.wf-tree-head').nextElementSibling.hidden=!open;
+        el.setAttribute('aria-expanded',String(open));
+        // Keep the current view intact when just disclosing its branches.
+        if(el.hasAttribute('aria-current') || e.target.closest('.wf-tree-arrow'))return;
+      }
       if(T(v).launchConfig?.parallelStepId)collapsedWorkflows.delete(T(v).launchConfig.parentTaskId);
       if(T(v).unread)changeTask(T(v),{unread:false});
       S.taskView='summary'; S.page = 'task'; S.taskId = v; S.rTab = 'progress'; S.cmtLine = null; S.trStep = null; S.mode = T(v).kind; S.projOpen.add(railWorkspaceId(T(v))); break;
@@ -8478,7 +8500,7 @@ let a=document.querySelector(".cbox")||document.querySelector(".wb-shell");if(!a
 </script>
 <script src="assets/knowledge-center.js?v=2"></script>
 <script src="assets/vendor/prism/prism.min.js" data-manual></script>
-<script src="assets/task-workspace.js?v=113"></script>
+<script src="assets/task-workspace.js?v=117"></script>
 <script src="assets/obsidian-prism.js?v=22"></script>
 <script src="assets/global-search.js"></script>
 </body>
