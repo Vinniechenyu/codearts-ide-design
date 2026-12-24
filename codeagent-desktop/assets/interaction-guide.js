@@ -4,30 +4,65 @@
   const board = '观测看板';
   const notes = [];
   function note(group, kind, title, detail, view, selector) {
-    notes.push({id:notes.length + 1, group, kind, title, detail, view, selector});
+    const content=document.createElement('span');
+    content.innerHTML=detail;
+    const keywords=(group+title+content.textContent).toLowerCase();
+    notes.push({id:notes.length + 1, group, kind, title, detail, view, selector, keywords});
+  }
+
+  function parallelDetails() {
+    function example(label,counts) {
+      const group=Object.entries(counts).flatMap(([st,n])=>Array.from({length:n},()=>({st})));
+      return `<span class="ig-example"><span>${label}</span>${window.parallelStepStatus(group).tag}</span>`;
+    }
+    return `<span class="ig-parallel">
+      <span>阶段标题显示整体状态。并行步骤的标签显示「进行中数量 / 子任务总数」。每步最多 ${parallelLimits.total} 个子任务，同时最多运行 ${parallelLimits.running} 个，空出名额后按排队顺序自动补位。</span>
+      <span class="ig-example-group">
+        ${example('尚未进入该步骤<span>仅显示待执行图标，开始并行后才出现菜单</span>',{pend:1})}
+        ${example('全部进行中',{run:3})}
+        ${example('部分已完成，仍有排队<span>3 进行中 · 4 已完成 · 9 排队中</span>',{run:3,done:4,queued:9})}
+        ${example('部分已完成，其余进行中<span>2 进行中 · 14 已完成</span>',{done:14,run:2})}
+        ${example('全部已完成',{done:16})}
+      </span>
+      <strong>运行中有异常或待处理项</strong>
+      <span>出现下列情况时，标签隐藏运行数量，只显示优先级最高的状态。优先级从高到低为失败、运行受阻、待确认。</span>
+      <span class="ig-example-group">
+        ${example('1 进行中 · 1 待确认 · 1 失败',{run:1,wait:1,fail:1})}
+        ${example('2 进行中 · 1 受阻',{run:2,blocked:1})}
+        ${example('2 进行中 · 1 待确认',{run:2,wait:1})}
+      </span>
+      <strong>只剩一个子任务未完成</strong>
+      <span>步骤显示该子任务的状态。所有子任务都完成后，步骤才显示「已完成」。</span>
+      <span class="ig-example-group">
+        ${example('最后一个已停止',{done:2,stopped:1})}
+        ${example('最后一个已取消',{done:2,cancelled:1})}
+      </span>
+      <strong>查看子任务</strong>
+      <span>点击步骤卡片查看子任务，进行中的排在最前。菜单最多显示 8 项，超出后滚动列表，顶部统计保持固定。悬停已完成的子任务，右侧对勾会换成完成时间。</span>
+      <span>左侧任务树只列进行中和已完成的子任务。超过 5 条时，点击「查看更多」展开，点击「收起」折叠。</span>
+    </span>`;
   }
 
   note(flow,'新增','分支并行，完成后汇合',
     '搭建原型后，3.1、3.2 和 3.3 同时执行。三条分支都完成后，主流程才进入 4.1 汇总评审意见。点击分支卡片可进入对应子任务。',
     'flow','#twWorkflowGraph .tw-chain-group');
-  note(flow,'改动','方案 1 · 紧凑步骤',
+  note(flow,'新增','方案 1 · 子任务列表与状态',parallelDetails(),
+    'menu','#twWorkflowGraph :is(.tw-subtask-trigger,.tw-subtask-pending .tw-chain-node)');
+  note(flow,'改动','分岔版 · 紧凑步骤',
     '左上角是步骤编号，右侧图标表示执行状态。悬停进行中的步骤可停止执行，停止或失败后可重试。选中边框只表示当前查看的步骤。',
-    'compact','.tw-step-flow #twWorkflowGraph .tw-chain-node.on');
+    'compact','.tw-step-flow #twWorkflowGraph:has(.tw-chain-group) .tw-chain-node.on');
   note(flow,'改动','方案 2 · 详细卡片',
     '卡片顶部显示步骤编号和名称，底部显示执行 Agent 和状态。可用同一编号在观测看板中核对耗时和 Token 消耗。',
     'cards','#twWorkflowGraph.tw-card-flow .tw-chain-node.on');
   note(flow,'新增','从索引条定位步骤',
-    '圆点对应串行步骤，数字表示同组的并行分支数。悬停可预览每条分支的状态，选择其中一步可在主任务里查看进展。',
+    '圆点对应串行步骤，数字表示同组的子任务数。方案 1 点击数字打开全部子任务，分岔版悬停可预览各分支的状态。',
     'flow','.dom-c .tw-wf-dots');
   note(flow,'改动','调整流程图高度',
-    '拖动流程图底边调整高度，缩小时优先显示中间一行。双击底边恢复默认高度，点击标题栏右侧的箭头可收起流程图。',
+    '拖动流程图底边调整高度，缩小时优先显示中间一行。双击底边恢复默认高度。点击右侧箭头收起流程图后，只保留标题、进度索引和展开箭头。',
     'flow','.dom-c .tw-wf-resize');
   note(flow,'新增','从任务树切换分支',
     '点击主任务行展开或收起分支。每个并行子任务都有独立的 Workflow，打开后可通过顶部的「主任务」返回。',
     'tree','.rail:not(.collapsed) .wf-tree:has(.personal-row.on)');
-  note(flow,'改动','按步骤查看待办',
-    '在索引条切换步骤，任务摘要会显示该步骤的待办和完成数。整个 Workflow 的进度可在上方流程图查看。',
-    'summary','.dom-r .tw-sec-block:has(.tw-todo-scope)');
 
   note(board,'新增','查看 Session 概览',
     '按工作空间和时间范围统计 Session 数、成功率和 Token 总消耗。成功率只计算已完成和失败的任务，运行中、待确认等状态不计入分母。',
@@ -45,10 +80,10 @@
     '流程图与任务对话使用相同的编号和状态。点击节点可选中步骤并展开对应阶段，点击步骤明细中有执行记录的行可直接查看该步骤的轨迹。',
     'Overview','.tw-flow-summary');
   note(board,'改动','概览 · 排查模型耗时',
-    '分别查看 Token 用量、模型调用性能和上下文缓存。悬停曲线查看单次请求的数据，点击数据点可在轨迹中定位这次请求。',
+    '按请求序号对照输入 Token、响应耗时和缓存命中率。红点标出超过虚线阈值的请求。悬停查看时间和指标，点击可定位到对应轨迹。',
     'Overview','.tw-overview .tw-analytics.latency');
   note(board,'新增','智能体 · 查看主子会话',
-    '展开主会话，对比各子 Agent 的耗时、工具调用和 Token 消耗。打开单行详情，可查看模型调用和异常记录。',
+    '点击「查看详情」，可对比主会话和子 Agent 的请求次数、Token 消耗与缓存命中率。点击趋势图上的请求点或工具调用列表里的「查看轨迹」，可定位到对应的执行记录。',
     'Agent','.tw-obs-table.agents');
   note(board,'改动','轨迹 · 框选时间范围',
     '按步骤、轨迹类型或执行 Agent 筛选。拖动时间线框选区间，列表同步收窄。用滑杆放大时间轴，点击百分比恢复全貌。',
@@ -142,7 +177,8 @@
   function navigate(n) {
     if (target(n)?.getClientRects().length) return;
     const demos = activeTasks().filter(t => t.launchConfig?.workflowId === 'parallel-design' && t.workflow);
-    const example = demos.find(t => !!t.workflow.cards === (n.view === 'cards')) || demos[0];
+    const example = n.view==='menu' || n.view==='tree' ? activeTasks().find(t=>t.workflow?.parallelMenu)
+      : demos.find(t => !!t.workflow.cards === (n.view === 'cards')) || demos[0];
     const action = (act, value) => window.codeagentBridge.action(act,value);
     if (n.group === flow) {
       if (!example) return;
@@ -151,9 +187,7 @@
         S.railOpen = S.pinnedGroupOpen = true;
         collapsedWorkflows.delete(example.id);
       }
-      const here = S.page === 'task' && T(S.taskId)?.workflow;
-      if (!here || ['compact','cards','flow','tree'].includes(n.view)) action('task',example.id);
-      if (n.view === 'summary') action('twOpenTool','summary');
+      action('task',example.id);
       document.querySelector('.dom-c .tw-wf-toggle[aria-expanded="false"]')?.click();
     } else if (n.view === 'dashboard') {
       if (document.querySelector('.obs-drill')) action('twObsBack');
@@ -205,7 +239,7 @@
   function update() {
     const q = search.value.trim().toLowerCase();
     matches = (currentOnly ? current : notes).filter(n =>
-      (filter === '全部' || filter === n.kind) && (n.group+n.title+n.detail).toLowerCase().includes(q));
+      (filter === '全部' || filter === n.kind) && n.keywords.includes(q));
     if (!matches.includes(selected)) selected = null;
     const index = matches.indexOf(selected);
     el('[data-ig="current"] span').textContent = current.length;
@@ -274,12 +308,18 @@
     }
     if (!selected || !dir.hidden || (!focus && target(selected))) return;
     tip.hidden = false;
-    const {offsetWidth:w,offsetHeight:h} = tip;
     const limit = toolbar.getBoundingClientRect().top - 12;
+    const w = tip.offsetWidth;
+    const right = focus && focus.right+w+22 < innerWidth && focus.height>36;
+    const left = focus && selected.view==='menu' && !right && focus.left>w+22;
+    // On narrow screens keep the annotated step visible above the scrollable examples.
+    const below = focus && selected.view==='menu' && !right && !left && limit-focus.bottom>175;
+    tip.style.maxHeight=below ? (limit-focus.bottom-15)+'px' : '';
+    const h = tip.offsetHeight;
     let x = focus ? focus.left : (innerWidth-w)/2;
     let y = focus ? focus.bottom+15 : limit-h;
-    if (focus && focus.right+w+22 < innerWidth && focus.height > 36) {
-      x=focus.right+16;
+    if (right || left) {
+      x=right ? focus.right+16 : focus.left-w-16;
       y=Math.min(focus.top,limit-h);
     } else if (focus && y+h>limit) {
       if (focus.top>h+60) y=focus.top-h-15;

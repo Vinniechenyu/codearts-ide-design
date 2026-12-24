@@ -2601,12 +2601,12 @@ html:is([data-codearts-theme="light"],[data-prism-mode="light"]) .lc-tab.on{
 <link rel="stylesheet" href="assets/dumate-skin.css?v=1">
 <link rel="stylesheet" href="assets/knowledge-center.css?v=2">
 <link rel="stylesheet" href="assets/obsidian-prism.css?v=52">
-<link rel="stylesheet" href="assets/task-workspace.css?v=171">
+<link rel="stylesheet" href="assets/task-workspace.css?v=188">
 <link rel="stylesheet" href="assets/session-stats.css?v=4">
 <link rel="stylesheet" href="assets/editorial-art/series.css?v=3">
 <link rel="stylesheet" href="assets/global-components.css?v=36">
 <link rel="stylesheet" href="assets/personal-workbenches.css?v=6">
-<link rel="stylesheet" href="assets/interaction-guide.css?v=2">
+<link rel="stylesheet" href="assets/interaction-guide.css?v=4">
 <script src="assets/workbench-canvas.js?v=1"></script>
 <script src="assets/model-catalog.js?v=3"></script>
 <script src="assets/workbench-refresh.js?v=2"></script>
@@ -3673,7 +3673,8 @@ function workflowColumns(steps) {
     if(!steps[start].parallel){columns.push([steps[start]]);continue;}
     while(steps[i]?.parallel)i++;
     const group=steps.slice(start,i);
-    if(group.length===1){
+    // A numbered menu step keeps its own column even with a single subtask left.
+    if(group.length===1 && !group[0].number){
       const prev=columns.at(-1);
       const sameStage=prev?.[0].stageId===group[0].stageId;
       if(prev && (sameStage || !steps[i]))group.unshift(...columns.pop());
@@ -3724,46 +3725,140 @@ function branchWorkflow(step,title,id) {
 function workflowOptions(task) {
   return task?.branchFlow ? [task.branchFlow,...launchWorkflows] : launchWorkflows;
 }
+// Number visible nodes, keeping the original IDs for navigation and trace lookup.
+function numberListSteps(workflow) {
+  const columns=workflowColumns(workflow.stages.flatMap(stage=>stage.steps));
+  columns.forEach((group,i)=>group.forEach(step=>{
+    step.number=i+1;
+    const name=step.label.slice(step.id.length).trim();
+    step.label=step.parallel?name:step.number+' '+name;
+  }));
+}
 function launchParallelTasks(parent) {
   const steps=parent.workflow.stages.flatMap(stage=>stage.steps);
   const branches=steps.filter(step=>step.parallel);
   if(!branches.length)return;
   for(const step of branches){
     const id=nextTaskId();
-    const title=step.label.slice(step.id.length).trim();
+    const title=parent.workflow.parallelMenu?step.label:step.label.slice(step.id.length).trim();
     const {workflowId,workflowStepIds,...base}=parent.launchConfig;
     const pending=step.st==='pend';
     const template=launchWorkflows.find(f=>f.id===step.childWorkflowId);
     const flow=template || branchWorkflow(step,title,id);
     const workflow=newWorkflowRun(flow,title,null,new Map(),pending,parent.workflow.cards);
+    if(parent.workflow.parallelMenu)numberListSteps(workflow);
     step.childWorkflowId=flow.id;
     const config={...base,parentTaskId:parent.id,parallelStepId:step.id,prompt:step.prompt===base.prompt?title:step.prompt,
       stack:base.stack||'Workflow',mode:'Workflow',workflowId:flow.id};
     const childSteps=workflow.stages.flatMap(stage=>stage.steps);
+    let now=pending?'等待前置步骤完成':childSteps[0].label;
+    if(parent.workflow.parallelMenu && step.st==='done'){
+      childSteps.forEach(s=>{s.st='done';s.dur=STATUS.done.t;});
+      now=STATUS.done.t;
+    }else if(parent.workflow.parallelMenu && step.st==='run'){
+      childSteps[0].st='queued';
+      childSteps[0].dur=now=STATUS.queued.t;
+      parent.workflow.parallelMenu.queue.push(id);
+    }
     DATA.tasks.push({id,proj:parent.proj,kind:parent.kind,team:parent.team,branch:parent.branch,
-      title:workflow.name,trigger:'并行步骤 · '+step.label,ts:'刚刚',updatedAt:parent.updatedAt,
-      createdAt:parent.createdAt,st:pending?'pending':'run',now:pending?'等待前置步骤完成':childSteps[0].label,launchConfig:config,workflow,
+      title:workflow.name,trigger:'并行步骤 · '+step.label,ts:'刚刚',updatedAt:step.completedAt||parent.updatedAt,
+      ...(step.completedAt?{completedAt:step.completedAt}:{}),
+      createdAt:parent.createdAt,st:pending?'pending':childSteps[0].st,now,launchConfig:config,workflow,
       ...(!template?{branchFlow:flow}:{}),stages:childSteps.map(s=>[s.st,s.label,s.prompt]),arts:[],ev:[]});
     step.childTaskId=id;
     step.summary=(pending?'待执行':'并行执行')+' · '+workflow.name;
   }
+  if(parent.workflow.parallelMenu)fillParallelSlots(parent);
   parent.now=steps.filter(step=>step.st==='run').map(step=>step.label).join('、')+' 正在并行执行';
   parent.stages=steps.map(step=>[step.st,step.label,step.summary||step.prompt]);
 }
-function seedParallelDesign(cards=false) {
-  const flow=launchWorkflows.find(item=>item.id==='parallel-design');
-  const prompt='设计 Workflow 的并行交互。搭建原型后，步骤 3.1 和 3.2 并行执行，步骤 3.3 并行运行「代码评审」Workflow。全部完成后汇总评审意见并交付设计稿。';
+// The menu demo owns its template and queue. The two forked examples keep their original steps.
+const parallelLimits={total:16,running:3};
+const runningFirst=(a,b)=>Number(b.st==='run')-Number(a.st==='run');
+function menuDesignFlow(template) {
+  const flow=structuredClone(template);
+  flow.id='parallel-menu';
+  const validation=flow.stages.find(stage=>stage.id==='validation');
+  validation.steps=[
+    ['验证子任务菜单','交互测试','检查全部子任务的顺序、状态和详情入口。'],
+    ['检查任务树跳转','导航测试','验证任务树展开、收起和返回主任务的路径。'],
+    ['评审原型代码','代码评审','核对任务状态与菜单计数是否同步。'],
+    ['检查并发上限','交互测试','确认同时执行的子任务不超过三个。'],
+    ['验证排队顺序','交互测试','释放执行名额，核对下一个启动的子任务。'],
+    ['核对停止与重试','交互测试','检查停止、重试后的状态和执行顺序。'],
+    ['验证进度索引','导航测试','核对顶部索引中的任务数与当前状态。'],
+    ['检查步骤待办','交互测试','对照当前子任务检查待办清单。'],
+    ['验证键盘操作','导航测试','使用方向键选择子任务并按回车打开。'],
+    ['检查窄屏布局','原型设计','缩窄会话区域，检查菜单定位与滚动范围。'],
+    ['检查深色主题','原型设计','核对深色背景下的文字和状态对比度。'],
+    ['检查浅色主题','原型设计','核对浅色模式下的选中态和连线。'],
+    ['核对会话指标','需求分析','比对主任务与子任务的用时和 Token 用量。'],
+    ['验证轨迹定位','导航测试','确认步骤明细能定位到对应的执行轨迹。'],
+    ['检查异常提示','交互测试','复核执行失败时的提示和恢复入口。'],
+    ['核对验收条件','设计交付','确认全部子任务完成后才能进入汇总阶段。']
+  ].slice(0,parallelLimits.total).map(([name,agent,desc],i)=>{
+    const id='3.'+(i+1);
+    return {id,label:id+' '+name,agent,desc,parallel:true,required:i===0,todos:[desc,'记录验证结果','回传评审意见']};
+  });
+  const next='3.'+(validation.steps.length+1);
+  validation.steps.push({id:next,label:next+' 复核交互流程',agent:'交互测试',desc:'全部子任务完成后，复核从主流程进入子任务再返回的完整路径。'});
+  flow.stages.find(stage=>stage.id==='review').steps[0].desc='合并全部子任务的验证结果。';
+  return flow;
+}
+function fillParallelSlots(parent) {
+  const steps=parent.workflow.stages.flatMap(stage=>stage.steps);
+  const branches=steps.filter(s=>s.parallel).map(step=>[step,T(step.childTaskId)]).filter(([,child])=>child && !child.deleted);
+  const menu=parent.workflow.parallelMenu;
+  menu.queue=menu.queue.filter(id=>T(id)?.st==='queued' && !T(id).deleted);
+  const free=parallelLimits.running-branches.filter(([,child])=>child.st==='run').length;
+  for(const id of menu.queue.splice(0,Math.max(0,free))){
+    const child=T(id);
+    const first=child.workflow.stages.flatMap(stage=>stage.steps).find(s=>s.st==='queued');
+    first.st=child.st='run';
+    first.dur='进行中';
+    child.now=first.label;
+  }
+  for(const [step,child] of branches){
+    step.st=child.st;
+    step.dur=STATUS[child.st].t;
+    step.summary=child.title+' · '+step.dur;
+    child.stages=child.workflow.stages.flatMap(stage=>stage.steps.map(s=>[s.st,s.label,s.prompt]));
+  }
+  parent.stages=steps.map(s=>[s.st,s.label,s.summary||s.prompt]);
+}
+function seedParallelDesign(layout='branches') {
+  const cards=layout==='cards', menu=layout==='menu';
+  const template=launchWorkflows.find(item=>item.id==='parallel-design');
+  const flow=menu?menuDesignFlow(template):template;
+  const prompt=menu?'搭建交互原型后，并行验证子任务菜单、任务树和执行状态。每次最多同时执行 3 项，全部完成后复核交互流程，汇总评审意见并交付设计稿。'
+    :'设计 Workflow 的并行交互。搭建原型后，步骤 3.1 和 3.2 并行执行，步骤 3.3 并行运行「代码评审」Workflow。全部完成后汇总评审意见并交付设计稿。';
+  const parallel=menu?new Map(flow.stages.find(stage=>stage.id==='validation').steps.filter(s=>s.parallel).map(s=>[s.id,{}])):parallelWorkflowSteps(flow,prompt);
+  const workflow=newWorkflowRun(flow,prompt,null,parallel,false,cards);
+  if(menu){
+    const step=template.stages.find(stage=>stage.id==='validation').steps[0];
+    workflow.parallelMenu={queue:[],step};
+    numberListSteps(workflow);
+    // Open the demo mid-run with enough finished tasks to exercise the rail's five-row limit.
+    const now=Date.now();
+    workflow.stages.find(stage=>stage.id==='validation').steps.slice(0,4).forEach((s,i,done)=>{
+      s.st='done';
+      s.completedAt=now-(done.length-i)*60000;
+    });
+  }
   const parent={
-    id:nextTaskId(),proj:'codeagent-desktop',kind:'code',title:cards?'方案 2 · Workflow 卡片式':'Workflow 并行交互设计',globalPin:true,
+    id:nextTaskId(),proj:'codeagent-desktop',kind:'code',title:menu?'Workflow并行交互设计方案':cards?'方案 2 · Workflow 卡片式':'Workflow 并行交互设计',globalPin:true,
+    ...(menu?{branchFlow:flow,pinned:true}:{railHidden:true}),
     branch:'feat/workflow-parallel',ts:'刚刚',st:'run',trigger:'你 · 手动发起',team:[['V','c2'],['码','c1']],
     launchConfig:{prompt,workflowId:flow.id,workspaceId:'codeagent-desktop',target:'本地',stack:'GLM-5 · Workflow'},
-    workflow:newWorkflowRun(flow.id,prompt,null,parallelWorkflowSteps(flow,prompt),false,cards),arts:[],ev:[]
+    workflow,arts:[],ev:[]
   };
   DATA.tasks.push(parent);
   launchParallelTasks(parent);
+  return parent;
 }
 seedParallelDesign();
-seedParallelDesign(true);
+seedParallelDesign('cards');
+const menuDesignTask=seedParallelDesign('menu');
 // 编程任务用分支表达位置；通用任务用产物表达，不把 git 概念顶到通用用户面前
 const where = (t, full) => t.kind === 'code'
   ? `<span class="branch">${ic('branch', 11)}${full ? t.branch : t.branch.split('/')[1]}</span>`
@@ -3772,6 +3867,7 @@ const where = (t, full) => t.kind === 'code'
 // 任务统一展示，代码仓页面只列出代码项目。
 DATA.projects.forEach(loadWorkspaceAppearance);
 DATA.tasks.forEach(loadTaskNavigation);
+fillParallelSlots(menuDesignTask);
 const activeTasks = () => DATA.tasks.filter(t => !t.deleted && !t.railArchived);
 const visible = () => activeTasks().filter(t => S.projF === 'all' || t.proj === S.projF);
 const modeProjects = () => DATA.projects.filter(p => S.page !== 'proj' || p.kind === 'code');
@@ -3926,6 +4022,13 @@ function railOwner(task) {
   const parent=T(task.launchConfig.parentTaskId);
   return parent && !parent.deleted && !parent.railArchived ? parent : task;
 }
+function railVisibleTasks() {
+  return activeTasks().filter(t=>{
+    const parent=t.launchConfig?.parallelStepId && T(t.launchConfig.parentTaskId);
+    if(t.railHidden || parent?.railHidden)return false;
+    return !parent?.workflow?.parallelMenu || t.st==='run' || t.st==='done';
+  });
+}
 function railEntriesFor(group) {
   const tasks=railTasks().filter(t=>{
     const owner=railOwner(t),custom=assignedSection(owner.id);
@@ -3961,7 +4064,9 @@ function railEntryRow(entry,compact=false) {
   if(!entry.trig)return compact?compactTaskRow(entry):railTaskRow(entry);
   return `<button class="${compact?'popover-item':'personal-row'} rail-rule-row" data-act="autoEntry" data-preview-rule="${entry.id}" data-v="${entry.id}">${railEntryTitle(entry)}${entry.env==='cloud'?`<span class="rail-rule-cloud" role="img" aria-label="云端">${ic('cloud',14)}</span>`:''}${railTriggerMark(entry)}</button>`;
 }
-const collapsedWorkflows=new Set();
+const collapsedWorkflows=new Set([menuDesignTask.id]);
+const expandedSubtaskLists=new Set();
+const railSubtaskLimit=5;
 const workflowTreeArrow = `<i class="wf-tree-arrow" aria-hidden="true">${ic('chev',13)}</i>`;
 function workflowTaskGroups(entries) {
   const children=new Map();
@@ -3982,9 +4087,20 @@ function railTaskTree(entries,compact=false) {
     if(!branches)return railEntryRow(entry,compact);
     const open=!collapsedWorkflows.has(entry.id);
     const item=compact ? compactTaskRow(entry,open) : railTaskRow(entry,open);
+    if(compact && entry.workflow?.parallelMenu)branches.sort(runningFirst);
+    const limited=entry.workflow?.parallelMenu && branches.length>railSubtaskLimit;
+    const expanded=expandedSubtaskLists.has(entry.id);
+    const rows=branches.map((child,i)=>{
+      const extra=limited && i>=railSubtaskLimit;
+      return `<div class="wf-tree-branch${extra?' wf-tree-extra':''}" ${extra && !expanded?'hidden':''}>${row(child)}</div>`;
+    }).join('');
+    const more=limited?`<div class="wf-tree-branch">
+      <button type="button" class="wf-tree-more" data-act="railSubtasks" data-v="${entry.id}" aria-expanded="${expanded}">
+        <span>${expanded?'收起':'查看更多'}</span>${ic('chevd',13)}
+      </button></div>`:'';
     return `<div class="wf-tree">
       <div class="wf-tree-head">${item}</div>
-      <div class="wf-tree-children" role="group" aria-label="并行子任务" ${open?'':'hidden'}>${branches.map(child=>`<div class="wf-tree-branch">${row(child)}</div>`).join('')}</div>
+      <div class="wf-tree-children" role="group" aria-label="并行子任务" ${open?'':'hidden'}>${rows}${more}</div>
     </div>`;
   }
   return roots.map(row).join('');
@@ -4002,17 +4118,18 @@ function extraRailGroups(compact=false) {
 function taskListState(st) { return st === 'verify' ? 'wait' : st; }
 function taskListLabel(st) { return taskListState(st) === 'wait' ? '待确认' : STATUS[st].t; }
 function compactTasks() {
+  const tasks=railVisibleTasks();
   return `<div class="rail-popover-wrap compact-tasks">
     <button class="nav-item" aria-label="任务列表" aria-haspopup="dialog" aria-controls="compact-tasks">${ic('list')}</button>
     <div class="rail-popover task-popover" id="compact-tasks" role="dialog" aria-label="任务列表">
-      <div class="popover-heading">任务列表<span class="ter">${activeTasks().length}</span></div>
-      <div class="popover-scroll">${compactPinnedTasks()}${railProjects(DATA.projects).filter(p=>!p.pin).map(project => compactProjectTasks(project)).join('')}${extraRailGroups(true)}</div>
+      <div class="popover-heading">任务列表<span class="ter">${tasks.length}</span></div>
+      <div class="popover-scroll">${compactPinnedTasks(tasks)}${railProjects(DATA.projects).filter(p=>!p.pin).map(project => compactProjectTasks(project)).join('')}${extraRailGroups(true)}</div>
     </div>
   </div>`;
 }
-function compactPinnedTasks() {
+function compactPinnedTasks(entries) {
   const spaces=railProjects(DATA.projects).filter(p=>p.pin);
-  const tasks=activeTasks().filter(t=>railOwner(t).globalPin);
+  const tasks=entries.filter(t=>railOwner(t).globalPin);
   return spaces.length||tasks.length?`<section aria-label="置顶"><div class="popover-heading">置顶</div>${spaces.map(compactProjectTasks).join('')}${railTaskTree(tasks,true)}</section>`:'';
 }
 function compactProjectTasks(project) {
@@ -4021,11 +4138,18 @@ function compactProjectTasks(project) {
         ${railTaskTree(railEntriesFor(project.n),true)}
       </section>`;
 }
+function railCompletionTime(task) {
+  if(task.st!=='done' || !task.completedAt)return '';
+  const date=new Date(task.completedAt);
+  const time=date.toTimeString().slice(0,5);
+  return `<time datetime="${date.toISOString()}" aria-label="完成于 ${time}">${time}</time>`;
+}
 function compactTaskRow(task,open) {
   const current=S.page==='task' && S.taskId===task.id;
+  const completed=railCompletionTime(task);
   return `<div class="task-popover-line" data-preview="${task.id}"><button class="popover-item task-popover-item ${current?'on':''}" ${current?'aria-current="page"':''} data-act="task" data-v="${task.id}" ${task.unread?'data-unread':''} ${open==null?'':`aria-expanded="${open}"`}>
-          ${task.st==='run'?'<span class="task-running-ring" aria-hidden="true"></span>':`<span class="task-status-dot" style="background:var(--${STATUS[taskListState(task.st)].k}-solid)"></span>`}
-          <span class="compact-task-name"><b>${railEntryTitle(task)}</b><small>${taskListLabel(task.st)}</small></span>${open==null?'':workflowTreeArrow}${railTriggerMark(task)}
+          ${task.st==='run'?'<span class="task-running-ring" aria-hidden="true"></span>':`<span class="task-status-dot" style="background:${completed?'transparent':'var(--'+STATUS[taskListState(task.st)].k+'-solid)'}"></span>`}
+          <span class="compact-task-name"><b>${railEntryTitle(task)}</b><small>${completed||taskListLabel(task.st)}</small></span>${open==null?'':workflowTreeArrow}${railTriggerMark(task)}
         </button>${taskMoreButton(task)}</div>`;
 }
 
@@ -4037,7 +4161,7 @@ const railOptions = {
 const railLabel = key => railOptions[key].find(([value])=>value===S[key])[1];
 function railTasks() {
   if(S.railScope.startsWith('ssh-')&&!remoteRailWorkspaces().some(p=>p.n===S.railScope))S.railScope='all';
-  const tasks=activeTasks().filter(t=>(S.railScope==='all'||railWorkspaceId(t)===S.railScope) &&
+  const tasks=railVisibleTasks().filter(t=>(S.railScope==='all'||railWorkspaceId(t)===S.railScope) &&
     (S.railStatus==='all'||taskListState(t.st)===S.railStatus) && taskMatches(t,S.railQuery,'all'));
   if(S.railQuery || S.railStatus!=='all'){
     for(const task of tasks){
@@ -4045,7 +4169,7 @@ function railTasks() {
       if(!tasks.includes(owner))tasks.push(owner);
     }
   }
-  const priority=['wait','fail','verify','run','done'];
+  const priority=['wait','fail','verify','run','queued','done'];
   function age(t) {
     const digits=(t.ts.match(/\d+/g)||[]).map(Number);
     if(t.ts.includes('昨天'))return 2880-(digits[0]||0)*60-(digits[1]||0);
@@ -4062,7 +4186,9 @@ function sideGlyph(name) {
 function railTaskRow(t,open) {
   const state=taskListState(t.st);
   const badge={wait:'待确认',fail:'失败'};
-  const status=badge[state]||state==='run'?`<small class="rs-${state}${state==='run'?' task-running-ring':''}" aria-label="${taskListLabel(state)}">${esc(badge[state]||'')}</small>`:'';
+  const completed=railCompletionTime(t);
+  const status=completed?`<small class="rs-done">${completed}</small>`:
+    badge[state]||state==='run'?`<small class="rs-${state}${state==='run'?' task-running-ring':''}" aria-label="${taskListLabel(state)}">${esc(badge[state]||'')}</small>`:'';
   const current=S.page==='task' && S.taskId===t.id;
   const cls=`personal-row ${current?'on':''}`;
   const action=`data-act="task" data-v="${t.id}" ${current?'aria-current="page"':''}`;
@@ -6062,9 +6188,13 @@ document.addEventListener('click', e => {
     case 'togglePinnedGroup': S.pinnedGroupOpen=!S.pinnedGroupOpen;break;
     case 'boardArchiveView': S.boardArchived=!S.boardArchived;break;
     case 'boardRestore': changeTask(T(v),{railArchived:false});break;
-    case 'boardDelete':
+    case 'boardDelete': {
       if(!confirm('永久删除任务「'+T(v).title+'」？'))return;
-      changeTask(T(v),{deleted:true});leaveArchivedTask();break;
+      changeTask(T(v),{deleted:true});
+      const parent=T(T(v).launchConfig?.parentTaskId);
+      if(parent?.workflow?.parallelMenu)fillParallelSlots(parent);
+      leaveArchivedTask();break;
+    }
     case 'railArchive': changeTask(T(v),{railArchived:true});leaveArchivedTask();break;
     case 'toggleWorkspaceGroup':
       S.workspaceGroupOpen=!S.workspaceGroupOpen;
@@ -6072,11 +6202,20 @@ document.addEventListener('click', e => {
       document.getElementById('railProjectRows').hidden=!S.workspaceGroupOpen;
       return;
     case 'railSpace': S.projOpen.has(v)?S.projOpen.delete(v):S.projOpen.add(v); refreshRailRows(); return;
+    case 'railSubtasks': {
+      const expanded=!expandedSubtaskLists.has(v);
+      if(expanded)expandedSubtaskLists.add(v);else expandedSubtaskLists.delete(v);
+      const group=el.closest('.wf-tree-children');
+      group.querySelectorAll(':scope > .wf-tree-extra').forEach(row=>row.hidden=!expanded);
+      el.setAttribute('aria-expanded',String(expanded));
+      el.querySelector('span').textContent=expanded?'收起':'查看更多';
+      return;
+    }
     case 'railSearch': S.railSearch=!S.railSearch;  S.railQuery=''; render(); document.getElementById('railQuery')?.focus(); return;
     case 'railReset': Object.assign(S,{railScope:'all',railStatus:'all',railSort:'priority',railQuery:'',railSearch:false}); break;
     case 'task':
       if (!T(v) || T(v).deleted) return;
-      if(el.matches('.wf-tree-head [aria-expanded]')){
+      if(el.matches('.wf-tree-head [aria-expanded]') && (!T(v).workflow?.parallelMenu || el.hasAttribute('aria-current') || e.target.closest('.wf-tree-arrow'))){
         const open=collapsedWorkflows.has(v);
         if(open)collapsedWorkflows.delete(v);else collapsedWorkflows.add(v);
         el.closest('.wf-tree-head').nextElementSibling.hidden=!open;
@@ -6084,6 +6223,7 @@ document.addEventListener('click', e => {
         // Keep the current view intact when just disclosing its branches.
         if(el.hasAttribute('aria-current') || e.target.closest('.wf-tree-arrow'))return;
       }
+      if(T(v).workflow?.parallelMenu)collapsedWorkflows.delete(v);
       if(T(v).launchConfig?.parallelStepId)collapsedWorkflows.delete(T(v).launchConfig.parentTaskId);
       if(T(v).unread)changeTask(T(v),{unread:false});
       S.taskView='summary'; S.page = 'task'; S.taskId = v; S.rTab = 'progress'; S.cmtLine = null; S.trStep = null; S.mode = T(v).kind; S.projOpen.add(railWorkspaceId(T(v))); break;
@@ -8502,10 +8642,10 @@ let a=document.querySelector(".cbox")||document.querySelector(".wb-shell");if(!a
 <script src="assets/knowledge-center.js?v=2"></script>
 <script src="assets/vendor/prism/prism.min.js" data-manual></script>
 <script src="assets/session-stats.js?v=3"></script>
-<script src="assets/task-workspace.js?v=128"></script>
+<script src="assets/task-workspace.js?v=142"></script>
 <script src="assets/obsidian-prism.js?v=22"></script>
 <script src="assets/global-search.js"></script>
-<script src="assets/interaction-guide.js?v=4"></script>
+<script src="assets/interaction-guide.js?v=17"></script>
 </body>
 </html>
 
