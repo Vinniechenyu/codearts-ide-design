@@ -2189,13 +2189,16 @@
     const environment = t.launchConfig?.target?.startsWith(sshTargetPrefix) ? taskRuntimeIndicator(t,14)
       : ic(runtime==='云端'?'cloud':runtime==='CLI'?'term':'monitor',14)+esc(runtime);
     return `<section class="tw-obs-info" aria-label="任务信息">
-      <div><strong title="${esc(t.title).replaceAll('"','&quot;')}">${esc(t.title)}</strong>${chip(t.st)}</div>
+      <div>
+        <strong title="${obsAttr(t.title)}">${esc(t.title)}</strong>${chip(t.st)}
+        ${S.page==='obs' ? `<button type="button" class="btn sm" data-act="twObsOpenTask" data-v="${obsAttr(t.id)}">查看对话 ›</button>` : ''}
+      </div>
       <dl class="tw-obs-meta">
-        <div><dt>工作空间</dt><dd>${workspaceGlyph(workspace,14,'folder')}${esc(workspace.label)}</dd></div>
-        <div><dt>执行类型</dt><dd>${t.workflow?'Workflow':'Agent'}</dd></div>
-        <div><dt>运行环境</dt><dd>${environment}</dd></div>
-        <div><dt>Session ID</dt><dd>${esc(sessionId)}</dd></div>
-        <div><dt>开始时间</dt><dd>${['pending','queued'].includes(t.st) ? '—' : `<time datetime="${time.toISOString()}">${time.getFullYear()}/${sessionTime(time)}</time>`}</dd></div>
+        <div><dt>工作空间：</dt><dd>${workspaceGlyph(workspace,14,'folder')}${esc(workspace.label)}</dd></div>
+        <div><dt>执行类型：</dt><dd>${t.workflow?'Workflow':'Agent'}</dd></div>
+        <div><dt>运行环境：</dt><dd>${environment}</dd></div>
+        <div><dt>Session ID：</dt><dd>${esc(sessionId)}</dd></div>
+        <div><dt>开始时间：</dt><dd>${['pending','queued'].includes(t.st) ? '—' : `<time datetime="${time.toISOString()}">${time.getFullYear()}/${sessionTime(time)}</time>`}</dd></div>
       </dl>
     </section>`;
   }
@@ -3166,7 +3169,6 @@
               <span class="gc-crumb-sep" aria-hidden="true"></span>
               <span aria-current="page" title="${obsAttr(t.title)}">${esc(t.title)}</span>
             </nav>
-            <button type="button" class="btn sm" data-act="twObsOpenTask" data-v="${esc(t.id)}">进入任务对话 ›</button>
           </div>
           <div class="obs-drill-trace">${renderTaskObservation(t)}</div>
         </div>`;
