@@ -259,14 +259,13 @@
     // Terminal tool
     termLogs: {},            // { [taskId]: string[] }
     // Diff tool
-    diffScope: 'round',      // 'round' | 'all' | 'unread' | 'read'
-    diffScopeMenu: false,
-    diffMoreMenu: false,
+    diffScope: 'round',
+    diffSearch: false,
     diffQuery: '',
     diffActiveFile: null,
     diffSplit: false,
-    diffWrap: false,
-    diffTreeOpen: true,
+    diffWrap: true,
+    diffTreeOpen: null,
     diffFoldersClosed: {},
     diffHunkOpen: {},
     diffCollapsed: {},
@@ -478,6 +477,10 @@
         TW.wfStep[parent.id]=t.launchConfig.parallelStepId;
       }
       TW.lastTaskId = t.id;
+      Object.assign(TW, {
+        diffScope:'round', diffSearch:false, diffQuery:'', diffActiveFile:null,
+        diffFoldersClosed:{}, diffHunkOpen:{}, diffCollapsed:{}, diffRead:{}
+      });
       resetObservation();
       S.messageDraft = '';
       TW.openTools = t.workbenchId ? ['browser','summary'] : ['summary'];
@@ -572,19 +575,27 @@
     dialog.showModal();
   }
 
-  function highlightedLines(text, language) {
+  function highlightedLines(text, language, highlight) {
     const aliases = { htm:'markup', mjs:'javascript', cjs:'javascript', py:'python', sh:'bash', yml:'yaml' };
     const key = Object.hasOwn(aliases, language) ? aliases[language] : language;
     const grammar = Object.hasOwn(Prism.languages, key) && Prism.languages[key];
     if (!grammar || typeof grammar !== 'object') return text.split('\n').map(esc);
     const lines = [''];
+    let offset = 0;
     function append(token, classes) {
       if (Array.isArray(token)) {
         token.forEach(item => append(item, classes));
       } else if (typeof token === 'string') {
         token.split('\n').forEach((part, i) => {
           if (i) lines.push('');
-          if (part) lines[lines.length - 1] += classes ? `<span class="${classes}">${esc(part)}</span>` : esc(part);
+          if (!part) return;
+          let content = esc(part);
+          if (highlight) {
+            const start = Math.max(0,highlight[0]-offset), end = Math.min(part.length,highlight[1]-offset);
+            if (start < end) content = esc(part.slice(0,start)) + '<mark>' + esc(part.slice(start,end)) + '</mark>' + esc(part.slice(end));
+            offset += part.length;
+          }
+          lines[lines.length - 1] += classes ? `<span class="${classes}">${content}</span>` : content;
         });
       } else {
         append(token.content, [classes, ...[token.type].concat(token.alias || []).map(type => 'tw-syn-' + type)].filter(Boolean).join(' '));
@@ -1416,137 +1427,446 @@
     </div>`;
   }
 
-  function renderToolDiff(t) {
-    const files = getDiffFiles(t);
-    const totalAdd = files.reduce((s, f) => s + f.add, 0);
-    const totalDel = files.reduce((s, f) => s + f.del, 0);
-    const q = TW.diffQuery.trim().toLowerCase();
-    const visibleFiles = files.filter((f) => {
-      if (TW.diffScope === 'unread' && TW.diffRead[f.path]) return false;
-      if (TW.diffScope === 'read' && !TW.diffRead[f.path]) return false;
-      return true;
-    });
-    const treeFiles = visibleFiles.filter((f) => !q || f.path.toLowerCase().includes(q));
-    const allCollapsed = visibleFiles.length > 0 && visibleFiles.every((f) => TW.diffCollapsed[f.path]);
-    const scopeLabels = { round: '本轮变更', all: '全部变更', unread: '未查看', read: '已查看' };
-    const activePath = TW.diffActiveFile || (visibleFiles[0] && visibleFiles[0].path);
+  // Git actions in this prototype only affect the current task's in-memory demo.
+  const diffRepos = new WeakMap();
+  function diffRepo(task) {
+    if (!diffRepos.has(task)) {
+      const branch = task.branch || 'main';
+      const remote = obsWorkspace(task).repo || '';
+      diffRepos.set(task, {
+        branch, branches: new Set([branch, 'main']), remote: /^(https?:\/\/|git@|[\w.-]+\.\w+\/)/.test(remote) ? remote : '',
+        staged: new Set(), commits: [], draft: ''
+      });
+    }
+    return diffRepos.get(task);
+  }
 
-    // Group tree files by directory
-    const dirMap = new Map();
-    treeFiles.forEach((f) => {
-      const segs = f.path.split('/');
-      const dir = segs.length > 1 ? segs.slice(0, -1).join('/') : '';
-      if (!dirMap.has(dir)) dirMap.set(dir, []);
-      dirMap.get(dir).push(f);
-    });
-    const treeHtml = [...dirMap.entries()].map(([dir, items]) => {
-      const closed = !q && !!TW.diffFoldersClosed[dir];
-      const rows = items.map((f) => `
-        <button type="button" class="tw-dtree-item ${f.path === activePath ? 'on' : ''}" data-act="twDiffJumpFile" data-v="${esc(f.path)}">
-          ${fileTypeBadge(f.path)}
-          <span class="tw-dtree-name">${esc(f.name)}</span>
-          <span class="tw-dtree-stat"><i class="a">+${f.add}</i> <i class="d">−${f.del}</i></span>
-        </button>`).join('');
-      if (!dir) return rows;
-      return `<div class="tw-tree-group">
-        <button type="button" class="tw-tree-dir" data-act="twDiffToggleDir" data-v="${esc(dir)}" aria-expanded="${!closed}">
-          ${ic(closed ? 'chev' : 'chevd', 11)}
-          ${ic('folder', 12)}
-          <span>${esc(dir)}</span>
-        </button>
-        ${closed ? '' : `<div class="tw-tree-children">${rows}</div>`}
-      </div>`;
-    }).join('') || '<div class="t-11 ter" style="padding:10px 6px">无匹配文件</div>';
+  function diffTotals(files) {
+    const added = files.reduce((n, f) => n + f.add, 0);
+    const removed = files.reduce((n, f) => n + f.del, 0);
+    return `<span class="tw-diff-counts"><span class="tw-diff-stat-add">+${added}</span>${removed ? `<span class="tw-diff-stat-del">−${removed}</span>` : ''}</span>`;
+  }
 
-    return `<div class="tw-diff-wrap">
-      <div class="tw-diff-toolbar">
-        <div class="tw-diff-scope-wrap">
-          <button type="button" class="tw-diff-scope-pill" data-act="twDiffScopeMenu">
-            <span>${scopeLabels[TW.diffScope] || '本轮变更'}</span>
-            ${ic('chevd', 11)}
-            <span class="tw-diff-stat-add">+${totalAdd}</span>
-            <span class="tw-diff-stat-del">−${totalDel}</span>
+  const diffScopes = { round:'上一轮', all:'未提交', unstaged:'未暂存', staged:'已暂存', committed:'已提交', branch:'分支', unread:'未查看', read:'已查看' };
+  function scopedDiff(t, scope = TW.diffScope) {
+    const repo = diffRepo(t);
+    const selected = scope.startsWith('commit-') && repo.commits[Number(scope.slice(7))];
+    return getDiffFiles(t).filter(({path}) => {
+      if (selected) return selected.paths.includes(path);
+      const committed = repo.commits.some(c => c.paths.includes(path));
+      switch (scope) {
+        case 'all': return !committed;
+        case 'unstaged': return !committed && !repo.staged.has(path);
+        case 'staged': return !committed && repo.staged.has(path);
+        case 'committed': return committed;
+        case 'branch': return repo.commits.some(c => c.branch === repo.branch && c.paths.includes(path));
+        case 'unread': return !TW.diffRead[path];
+        case 'read': return TW.diffRead[path];
+        default: return true;
+      }
+    });
+  }
+
+  const diffFolderClosed = key => TW.diffFoldersClosed[key] ?? (key.startsWith('workspace/') && !TW.diffQuery);
+
+  function diffTree(files, changed, active) {
+    const group = changed ? 'changes' : 'workspace';
+    const root = { folders:new Map(), files:[] };
+    files.forEach(file => {
+      let node = root;
+      for (const name of file.path.split('/').slice(0,-1)) {
+        if (!node.folders.has(name)) node.folders.set(name,{ folders:new Map(), files:[] });
+        node = node.folders.get(name);
+      }
+      node.files.push(file);
+    });
+    function folder(node, name, key, depth) {
+      const closed = diffFolderClosed(key);
+      const childRows = [...node.folders].map(([dir, sub]) => folder(sub,dir,key+'/'+dir,depth + 1)).join('');
+      const rows = node.files.map(f => {
+        const path = obsAttr(f.path), read = !!TW.diffRead[f.path];
+        return `<div class="tw-dtree-row ${changed && active === f.path ? 'on' : ''}" style="--depth:${depth + 1}">
+          <button type="button" title="${path}" data-act="${changed ? 'twDiffJumpFile' : 'twOpenFile'}" data-v="${path}">
+            ${fileTypeBadge(f.path)}<span class="tw-dtree-name">${esc(f.name)}</span>${changed ? diffTotals([f]) : ''}
           </button>
-          ${TW.diffScopeMenu ? `<div class="tw-menu tw-menu-left" data-stop>
-            ${Object.entries(scopeLabels).map(([k, lbl]) => `
-              <button type="button" class="${TW.diffScope === k ? 'on' : ''}" data-act="twDiffScope" data-v="${k}">
-                <span>${lbl}</span>
-              </button>`).join('')}
-          </div>` : ''}
-        </div>
+          ${changed ? `<button type="button" class="tw-dtree-read" data-act="twDiffMarkRead" data-v="${path}" aria-pressed="${read}" title="标为${read ? '未查看' : '已查看'}" aria-label="${path} 标为${read ? '未查看' : '已查看'}"><span>${read ? ic('check',11) : ''}</span></button>` : ''}
+        </div>`;
+      }).join('');
+      return `<div class="tw-dtree-group" style="--depth:${depth}">
+        <button type="button" class="tw-dtree-dir" data-act="twDiffToggleDir" data-v="${obsAttr(key)}" aria-expanded="${!closed}">
+          ${ic(closed ? 'chev' : 'chevd', 12)}<span class="tw-dtree-name">${esc(name)}</span>
+        </button>
+        ${closed ? '' : `<div class="tw-dtree-children">${childRows || rows ? childRows + rows : '<div class="tw-dtree-empty">没有匹配的文件</div>'}</div>`}
+      </div>`;
+    }
+    return folder(root,changed ? '已更改的文件' : '所有文件',group,0);
+  }
 
-        <div class="tw-file-actions">
-          <div class="tw-diff-more-wrap">
-            <button type="button" class="tw-icon-btn" data-act="twDiffMoreMenu" title="更多变更操作">${ic('more', 14)}</button>
-            ${TW.diffMoreMenu ? `<div class="tw-menu" data-stop>
-              <button type="button" data-act="twDiffCopyPatch">${twIc('copy', 13)}<span>复制全部补丁</span></button>
-              <button type="button" data-act="twDiffMarkAllRead">${ic('check', 13)}<span>全部标为已查看</span></button>
-            </div>` : ''}
-          </div>
-          <button type="button" class="tw-icon-btn" data-act="toast" data-v="已刷新变更列表" title="刷新变更">${twIc('refresh', 13)}</button>
-          <button type="button" class="tw-icon-btn" aria-pressed="${TW.diffWrap}" data-act="twDiffWrap" title="${TW.diffWrap ? '取消自动换行' : '自动换行'}">${ic('list', 13)}</button>
-          <button type="button" class="tw-icon-btn" data-act="twDiffCollapseAll" title="${allCollapsed ? '展开全部文件' : '折叠全部文件'}">${ic(allCollapsed ? 'chevd' : 'chev', 13)}</button>
-          <button type="button" class="tw-icon-btn" aria-pressed="${TW.diffSplit}" data-act="twDiffSplit" title="${TW.diffSplit ? '切换为统一视图' : '切换为并排对比'}">${twIc('sideR', 13)}</button>
-          <button type="button" class="tw-icon-btn" aria-expanded="${TW.diffTreeOpen}" data-act="twDiffTree" title="${TW.diffTreeOpen ? '收起已更改文件树' : '展开已更改文件树'}">${twIc(TW.diffTreeOpen ? 'folderOpen' : 'folder', 15)}</button>
+  // Align replacement blocks before drawing the unified or side-by-side view.
+  function diffCode(file, showContext) {
+    const lines = showContext ? (file.ctxLines || []).map(([n,s]) => ['ctx',n,s]).concat(file.lines) : file.lines;
+    const ext = file.path.split('.').pop();
+    function line(item, other) {
+      if (!item) return '<div class="tw-diff-line blank"></div>';
+      const [type,n,code] = item;
+      let highlight;
+      if (other && type !== 'ctx') {
+        const before = other[2];
+        let first = 0, end = 0;
+        while (first < code.length && code[first] === before[first]) first++;
+        while (end < Math.min(code.length,before.length)-first && code.at(-end-1) === before.at(-end-1)) end++;
+        if (first+end > 0 && first+end < code.length && (code.slice(0,first)+code.slice(code.length-end)).trim().length >= 2) {
+          highlight = [first,code.length-end];
+        }
+      }
+      const html = highlightedLines(code,ext,highlight)[0];
+      const label = type === 'ctx' ? '' : type === 'add' ? '新增' : '删除';
+      return `<div class="tw-diff-line ${type}"><span class="tw-dl-no" aria-label="${label}第 ${n} 行">${n}</span><span class="tw-dl-code tw-highlight">${html}</span></div>`;
+    }
+    let html = '';
+    for (let i = 0; i < lines.length;) {
+      if (lines[i][0] === 'ctx') {
+        const row = line(lines[i++]);
+        html += TW.diffSplit ? row + row : row;
+        continue;
+      }
+      const old = [], next = [];
+      while (i < lines.length && lines[i][0] !== 'ctx') {
+        const item = lines[i++];
+        (item[0] === 'del' ? old : next).push(item);
+      }
+      if (TW.diffSplit) {
+        for (let j = 0; j < Math.max(old.length,next.length); j++) html += line(old[j],next[j]) + line(next[j],old[j]);
+      } else {
+        html += old.map((item,j)=>line(item,next[j])).join('') + next.map((item,j)=>line(item,old[j])).join('');
+      }
+    }
+    return `<div class="tw-diff-code ${TW.diffWrap ? 'wrap' : ''} ${TW.diffSplit ? 'split' : ''}"><div class="tw-diff-lines">${html}</div></div>`;
+  }
+
+  function diffIcon(act, title, icon, attrs = '') {
+    return `<button type="button" class="tw-icon-btn" ${act ? `data-act="${act}"` : ''} title="${title}" aria-label="${title}" ${attrs}>${twIc(icon,16)}</button>`;
+  }
+
+  function diffSection(f, idx, repo) {
+    const path = obsAttr(f.path), collapsed = !!TW.diffCollapsed[f.path], open = !!TW.diffHunkOpen[f.path];
+    const staged = repo.staged.has(f.path), committed = repo.commits.some(c => c.paths.includes(f.path));
+    return `<section class="tw-diff-section" id="tw-diff-sec-${idx}">
+      <div class="tw-diff-fh">
+        <button type="button" class="tw-diff-fh-title" title="${path}" data-act="twDiffToggleFile" data-v="${path}" aria-expanded="${!collapsed}">
+          ${fileTypeBadge(f.path)}
+          <span class="tw-diff-path"><span>${esc(f.path.slice(0, -f.name.length))}</span><b>${esc(f.name)}</b></span>
+        </button>
+        ${diffTotals([f])}
+        ${diffIcon('twOpenFile','打开文件','doc',`data-v="${path}"`)}
+        ${diffIcon('','更多文件操作','more',`popovertarget="twDiffOptions${idx}"`)}
+        <div popover class="tw-menu tw-diff-menu end" id="twDiffOptions${idx}">
+          ${committed ? '' : `<button type="button" data-act="twDiffStage" data-v="${path}">${staged ? '取消暂存' : '暂存更改'}</button>`}
+          <button type="button" data-act="twDiffMarkRead" data-v="${path}">标为${TW.diffRead[f.path] ? '未查看' : '已查看'}</button>
+          <button type="button" data-act="twDiffCopyPath" data-v="${path}">复制文件路径</button>
         </div>
       </div>
+      ${collapsed ? '' : `${f.hiddenCtx ? `<button type="button" class="tw-hunk-toggle" aria-expanded="${open}" data-act="twDiffHunk" data-v="${path}">${open ? '收起 ' : ''}${f.hiddenCtx} 行未修改</button>` : ''}
+      ${diffCode(f,open)}`}
+    </section>`;
+  }
 
-      <div class="tw-diff-split-body">
-        <div class="tw-diff-stream scroll">
-          ${files.length ? '' : '<p class="tw-art-empty">已撤销本轮变更</p>'}
-          ${visibleFiles.map((f, idx) => {
-            const collapsed = !!TW.diffCollapsed[f.path];
-            const hunkOpen = !!TW.diffHunkOpen[f.path];
-            const read = !!TW.diffRead[f.path];
-            return `<section class="tw-diff-section ${f.path === activePath ? 'is-active' : ''}" id="tw-diff-sec-${idx}">
-              <div class="tw-diff-fh">
-                <button type="button" class="tw-diff-fh-title" data-act="twDiffToggleFile" data-v="${esc(f.path)}">
-                  ${ic(collapsed ? 'chev' : 'chevd', 11)}
-                  ${fileTypeBadge(f.path)}
-                  <span>${esc(f.path)}</span>
-                  ${read ? '<em class="tw-diff-read-tag">已看</em>' : ''}
-                </button>
-                <span class="tw-diff-stat-add">+${f.add}</span>
-                <span class="tw-diff-stat-del">−${f.del}</span>
-                <button type="button" class="tw-icon-btn" data-act="twOpenFile" data-v="${esc(f.path)}" title="在文件面板打开">${ic('doc', 13)}</button>
-                <button type="button" class="tw-icon-btn" data-act="twDiffCopyPath" data-v="${esc(f.path)}" title="复制文件路径">${twIc('copy', 13)}</button>
-              </div>
-              ${collapsed ? '' : `
-                ${f.hiddenCtx ? `<div class="tw-hunk-row">
-                  <button type="button" class="tw-hunk-toggle" data-act="twDiffHunk" data-v="${esc(f.path)}">
-                    ${ic(hunkOpen ? 'chevd' : 'chev', 11)}
-                    <span>${f.hiddenCtx} 行未修改</span>
-                  </button>
-                  <button type="button" class="tw-hunk-link" data-act="twDiffHunk" data-v="${esc(f.path)}">${hunkOpen ? '收起' : '展开'}</button>
-                </div>` : ''}
-                ${hunkOpen && f.ctxLines ? `<div class="tw-diff-code ${TW.diffWrap ? 'wrap' : ''}">
-                  ${f.ctxLines.map(([ln, code]) => `<div class="tw-diff-line ctx"><span class="tw-dl-no">${ln}</span><span class="tw-dl-sign"></span><span class="tw-dl-code tw-highlight">${highlightedLines(code, f.path.split('.').pop())[0]}</span></div>`).join('')}
-                </div>` : ''}
-                ${TW.diffSplit
-                  ? `<div class="tw-diff-split">
-                      <div class="tw-diff-code ${TW.diffWrap ? 'wrap' : ''}">${f.lines.filter((l) => l[0] !== 'add').map(([tp, ln, code]) => `<div class="tw-diff-line ${tp}"><span class="tw-dl-no">${ln}</span><span class="tw-dl-sign">${tp === 'del' ? '−' : ''}</span><span class="tw-dl-code tw-highlight">${highlightedLines(code, f.path.split('.').pop())[0]}</span></div>`).join('')}</div>
-                      <div class="tw-diff-code ${TW.diffWrap ? 'wrap' : ''}">${f.lines.filter((l) => l[0] !== 'del').map(([tp, ln, code]) => `<div class="tw-diff-line ${tp}"><span class="tw-dl-no">${ln}</span><span class="tw-dl-sign">${tp === 'add' ? '+' : ''}</span><span class="tw-dl-code tw-highlight">${highlightedLines(code, f.path.split('.').pop())[0]}</span></div>`).join('')}</div>
-                    </div>`
-                  : `<div class="tw-diff-code ${TW.diffWrap ? 'wrap' : ''}">
-                      ${f.lines.map(([tp, ln, code]) => `<div class="tw-diff-line ${tp}"><span class="tw-dl-no">${ln}</span><span class="tw-dl-sign">${tp === 'add' ? '+' : tp === 'del' ? '−' : ''}</span><span class="tw-dl-code tw-highlight">${highlightedLines(code, f.path.split('.').pop())[0]}</span></div>`).join('')}
-                    </div>`}`}
-            </section>`;
-          }).join('') || '<div class="t-12 ter" style="padding:28px;text-align:center">当前筛选下没有变更文件</div>'}
+  function renderToolDiff(t) {
+    const repo = diffRepo(t);
+    const q = TW.diffQuery.trim().toLowerCase();
+    const matches = f => f.path.toLowerCase().includes(q);
+    const files = scopedDiff(t);
+    const visible = files.filter(matches);
+    const treeOpen = TW.diffTreeOpen ?? !TW.diffSplit;
+    const treeMode = TW.diffTreeOpen === null ? 'auto' : '';
+    const active = visible.find(f => f.path === TW.diffActiveFile) || visible[0];
+    const collapsed = visible.length && visible.every(f => TW.diffCollapsed[f.path]);
+    const scope = (key,label = diffScopes[key]) => `<button type="button" data-act="twDiffScope" data-v="${key}" aria-pressed="${key===TW.diffScope}">
+      <span>${esc(label)}</span>${key==='branch' ? `<small>${esc(repo.branch)}</small>` : ''}${key===TW.diffScope ? ic('check',15) : ''}
+    </button>`;
+    const history = repo.commits.length ? `<button type="button" popovertarget="twDiffCommits">已提交${ic('chev',13)}</button>
+      <div class="tw-menu tw-diff-menu" popover id="twDiffCommits">
+        ${scope('committed','全部提交')}<hr>
+        ${repo.commits.map((c,i) => scope('commit-'+i,c.message)).reverse().join('')}
+      </div>` : scope('committed');
+    return `<div class="tw-diff-wrap">
+      <div class="tw-diff-top">
+        <button type="button" class="tw-diff-scope-pill" popovertarget="twDiffScopes">
+          <span>${diffScopes[TW.diffScope] || '已提交'}${ic('chevd',12)}</span>${diffTotals(files)}
+        </button>
+        <div class="tw-menu tw-diff-menu" id="twDiffScopes" popover>
+          ${scope('round')}<hr>${scope('all')}${scope('unstaged')}${scope('staged')}<hr>${history}${scope('branch')}
         </div>
-
-        ${TW.diffTreeOpen ? `<aside class="tw-diff-tree-pane">
-          <div class="tw-search" style="height:28px;border-radius:999px;margin-bottom:8px">
-            ${ic('search', 12)}
-            <input type="search" id="twDiffSearch" placeholder="筛选文件…" value="${esc(TW.diffQuery)}">
-          </div>
-          <div class="tw-dtree-head">
-            <span>▾ 已更改的文件</span>
-            <b>${treeFiles.length}</b>
-          </div>
-          <div class="tw-files-tree-list">${treeHtml}</div>
-        </aside>` : ''}
+        <button type="button" class="tw-diff-commit" data-act="twDiffCommit" aria-haspopup="dialog">${ic('branch',15)}Commit or Push</button>
+      </div>
+      <div class="tw-diff-toolbar">
+        ${diffIcon('twDiffRefresh','刷新变更','refresh')}
+        ${diffIcon('twDiffSplit',TW.diffSplit ? '切换为统一视图' : '切换为并排对比','change-summary',`aria-pressed="${TW.diffSplit}"`)}
+        ${diffIcon('twDiffCollapseAll',collapsed ? '展开全部文件' : '折叠全部文件',collapsed ? 'unfold' : 'fold')}
+        ${diffIcon('','更多变更操作','more','popovertarget="twDiffMore"')}
+        <div class="tw-menu tw-diff-menu" popover id="twDiffMore">
+          <button type="button" data-act="twDiffWrap" aria-pressed="${TW.diffWrap}">自动换行${TW.diffWrap ? ic('check',15) : ''}</button>
+          <button type="button" data-act="twDiffCopyPatch">复制全部补丁</button>
+          <hr>${scope('unread')}${scope('read')}
+          <button type="button" data-act="twDiffMarkAllRead">全部标为已查看</button>
+        </div>
+        <div class="tw-diff-tools-end">
+          ${TW.diffSearch ? `<div class="tw-diff-find">${ic('search',14)}<input type="text" id="twDiffSearch" aria-label="筛选文件" placeholder="筛选文件…" value="${obsAttr(TW.diffQuery)}">${diffIcon('twDiffFind','关闭筛选','x')}</div>` : diffIcon('twDiffFind','筛选文件','search')}
+          ${diffIcon('twDiffTree','切换文件树','sideR',`aria-controls="twDiffTree" aria-expanded="${treeOpen}"`)}
+        </div>
+      </div>
+      <div class="tw-diff-split-body ${treeMode}">
+        <div class="tw-diff-stream scroll">
+          ${visible.map((f,idx)=>diffSection(f,idx,repo)).join('') || `<div class="tw-art-empty">${roundReverted(t) ? '已撤销本轮变更' : q ? '没有匹配的文件' : '当前范围没有变更'}</div>`}
+        </div>
+        ${treeOpen ? `<button class="tw-diff-dismiss" type="button" aria-label="收起文件树" data-act="twDiffTree"></button>
+          <aside class="tw-diff-tree-pane scroll" id="twDiffTree">
+            ${diffTree(visible,true,active?.path)}
+            ${diffTree(getWorkspaceFiles(t).filter(matches),false)}
+          </aside>` : ''}
       </div>
     </div>`;
+  }
+
+  function updateDiff(t, jump = '') {
+    const root = document.querySelector('.tw-diff-wrap');
+    if (!root) return;
+    const scroll = root.querySelector('.tw-diff-stream').scrollTop;
+    const treeScroll = root.querySelector('.tw-diff-tree-pane')?.scrollTop || 0;
+    const focused = document.activeElement;
+    const trigger = focused.closest('.tw-diff-menu')?.previousElementSibling || focused;
+    const identity = el => [el.dataset.act, el.dataset.v, el.getAttribute('popovertarget')].join('|');
+    const key = identity(trigger);
+    root.outerHTML = renderToolDiff(t);
+    const next = document.querySelector('.tw-diff-wrap');
+    const stream = next.querySelector('.tw-diff-stream');
+    const tree = next.querySelector('.tw-diff-tree-pane');
+    if (tree) tree.scrollTop = treeScroll;
+    stream.scrollTop = scroll;
+    const target = [...next.querySelectorAll('.tw-diff-fh-title')].find(b => b.dataset.v === jump);
+    if (target) {
+      target.closest('section').scrollIntoView({block:'start'});
+      target.focus({preventScroll:true});
+    } else if (key !== '||') {
+      [...next.querySelectorAll('button')].find(b => identity(b) === key && b.offsetWidth)?.focus({preventScroll:true});
+    }
+  }
+
+  function openDiffCommit(t) {
+    const repo = diffRepo(t);
+    const dialog = document.createElement('dialog');
+    dialog.className = 'tw-commit';
+    dialog.setAttribute('aria-labelledby','twCommitTitle');
+    dialog.innerHTML = `<form>
+      <header><h2 id="twCommitTitle">Commit or Push</h2>
+        <button type="button" class="tw-icon-btn" aria-label="Close" data-close>${ic('x',16)}</button>
+      </header>
+      <div class="tw-commit-branch">
+        <button type="button" class="tw-commit-select" aria-expanded="false" aria-controls="twCommitBranches">
+          ${ic('branch',17)}<span>Current branch<strong></strong></span>${ic('chevd',14)}
+        </button>
+        <div id="twCommitBranches" hidden></div>
+      </div>
+      <div class="tw-commit-new" hidden>
+        <input type="text" aria-label="New branch name" placeholder="new-branch-name" autocomplete="off">
+        <button type="button" class="primary" disabled>Create</button>
+      </div>
+      <div class="tw-commit-fields">
+        <div class="tw-commit-label"><label for="twCommitMessage">Commit message</label>
+          <button type="button" data-generate>${ic('spark',14)}Generate</button>
+        </div>
+        <textarea id="twCommitMessage" autofocus placeholder="Leave empty to generate automatically…" rows="4"></textarea>
+        <div class="tw-commit-meta">
+          <label><input type="checkbox" checked>Include unstaged changes</label>
+          <span class="tw-commit-stats"></span>
+          <button type="button" class="tw-icon-btn" data-refresh aria-label="Refresh statistics">${twIc('refresh',14)}</button>
+        </div>
+      </div>
+      <div class="tw-commit-status" role="status"></div>
+      <footer>
+        <div class="tw-commit-actions">
+          <button type="submit" class="primary" name="commit">Commit</button>
+          <button type="button" class="primary" data-options aria-label="More actions" aria-expanded="false" aria-controls="twCommitOptions" hidden>${ic('chevd',14)}</button>
+          <div id="twCommitOptions" hidden>
+            <button type="submit" name="both">Commit &amp; Push</button>
+            <button type="submit" name="push" hidden>Push</button>
+          </div>
+        </div>
+      </footer>
+    </form>`;
+    document.body.append(dialog);
+    const $ = selector => dialog.querySelector(selector);
+    const message = $('textarea'), include = $('input[type=checkbox]'), stats = $('.tw-commit-stats');
+    const menu = $('#twCommitBranches'), select = $('.tw-commit-select'), create = $('.tw-commit-new');
+    const name = create.querySelector('input'), add = create.querySelector('button');
+    const status = $('.tw-commit-status'), generate = $('[data-generate]'), refresh = $('[data-refresh]');
+    const actions = $('.tw-commit-actions'), primary = actions.querySelector('[type=submit]');
+    const more = $('[data-options]'), options = $('#twCommitOptions'), pushOnly = options.querySelector('[name=push]');
+    function showOptions(open) {
+      options.hidden = !open;
+      more.setAttribute('aria-expanded',String(open));
+      if (open) options.querySelector('button').focus();
+    }
+    more.onclick = () => showOptions(options.hidden);
+    actions.onfocusout = e => {
+      if (e.relatedTarget && !actions.contains(e.relatedTarget)) showOptions(false);
+    };
+    actions.onkeydown = e => {
+      if (more.hidden || !['ArrowUp','ArrowDown','Escape'].includes(e.key)) return;
+      if (e.key === 'Escape') {
+        if (options.hidden) return;
+        e.preventDefault();
+        showOptions(false);
+        more.focus();
+      } else {
+        e.preventDefault();
+        if (options.hidden) showOptions(true);
+        else {
+          const items = [...options.querySelectorAll('button:not([hidden])')];
+          const next = items.indexOf(e.target) + (e.key === 'ArrowDown' ? 1 : -1);
+          items[(next + items.length) % items.length].focus();
+        }
+      }
+    };
+    const files = () => scopedDiff(t,include.checked ? 'all' : 'staged');
+    const pending = () => repo.commits.filter(c => c.branch === repo.branch && !c.pushed);
+    const summary = () => {
+      const list = files();
+      if (list.length === 1) return `Update ${list[0].name}`;
+      return list.some(f => f.path.startsWith('src/task/')) ? 'Batch resource status requests for the task list' : 'Update task list tests and documentation';
+    };
+    message.value = repo.draft;
+    let loading;
+    function update(busy = '') {
+      const list = files();
+      const waiting = repo.remote ? pending().length : 0;
+      const push = !list.length && waiting > 0;
+      const hasChanges = !!list.length || (!include.checked && scopedDiff(t,'all').length > 0);
+      const empty = !hasChanges && !push;
+      $('.tw-commit-fields').hidden = !hasChanges;
+      const locked = !!busy || !create.hidden;
+      refresh.disabled = !!busy;
+      stats.innerHTML = busy === 'stats' ? 'Calculating…' : `${list.length} File${list.length === 1 ? '' : 's'} ${diffTotals(list)}`;
+      generate.disabled = locked || !list.length;
+      showOptions(false);
+      primary.name = push ? 'push' : empty ? 'close' : 'commit';
+      primary.textContent = push ? 'Push' : empty ? 'Close' : 'Commit';
+      primary.disabled = locked || (!list.length && !push && !empty);
+      more.hidden = !repo.remote || !list.length;
+      more.disabled = locked;
+      pushOnly.hidden = !waiting;
+      pushOnly.textContent = `Push ${waiting} commit${waiting === 1 ? '' : 's'}`;
+      status.className = 'tw-commit-status';
+      if (busy) {
+        status.innerHTML = twIc('refresh',14) + (busy === 'stats' ? 'Loading commit statistics…' : 'Loading repository…');
+        status.classList.add('loading');
+      } else if (empty) {
+        status.textContent = repo.remote ? 'No changes to commit or push.' : 'No changes to commit.';
+      } else if (!repo.remote) {
+        status.innerHTML = ic('alert',15) + 'No remote configured. Commit will be created locally.';
+        status.classList.add('warning');
+      } else if (!list.length && !waiting) {
+        status.textContent = 'No staged changes.';
+      } else {
+        if (waiting) status.textContent = `${waiting} local commit${waiting === 1 ? '' : 's'} ready to push.`;
+        else status.innerHTML = ic('cloud',15) + esc(repo.remote);
+      }
+    }
+    function load(key) {
+      clearTimeout(loading);
+      update(key);
+      loading = setTimeout(() => { loading = null; update(); }, 450);
+    }
+    function showBranches(open) {
+      select.setAttribute('aria-expanded',String(open));
+      menu.hidden = !open;
+      if (open) {
+        menu.innerHTML = [...repo.branches].map(branch => `<button type="button" data-branch="${obsAttr(branch)}">${esc(branch)}${branch === repo.branch ? ic('check',14) : ''}</button>`).join('') +
+          '<button type="button">New branch…</button>';
+        menu.querySelector('button').focus();
+      }
+    }
+    function choose(branch) {
+      name.value = '';
+      name.setCustomValidity('');
+      name.removeAttribute('aria-invalid');
+      repo.branch = branch;
+      repo.branches.add(branch);
+      $('strong').textContent = branch;
+      showBranches(false);
+      create.hidden = true;
+      load('repo');
+    }
+    select.onclick = () => showBranches(menu.hidden);
+    menu.onclick = e => {
+      const option = e.target.closest('button');
+      if (!option) return;
+      if (option.dataset.branch) {
+        choose(option.dataset.branch);
+        select.focus();
+      } else {
+        showBranches(false);
+        create.hidden = false;
+        name.value = '';
+        add.disabled = true;
+        name.focus();
+        update();
+      }
+    };
+    name.oninput = () => {
+      const invalid = !/^[\p{L}\p{N}_][\p{L}\p{N}_.\/-]*$/u.test(name.value) || /(\.\.|\/\/|\/\.|[./]$|\.lock$)/.test(name.value);
+      const reason = invalid ? 'Enter a valid branch name.' : repo.branches.has(name.value) ? 'Branch already exists.' : '';
+      add.disabled = !!reason;
+      name.setCustomValidity(reason);
+      name.setAttribute('aria-invalid',String(!!name.value && !!reason));
+      name.title = reason;
+    };
+    name.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); add.click(); } };
+    add.onclick = () => { choose(name.value); message.focus(); };
+    dialog.onkeydown = e => {
+      if (e.key === 'Escape' && (!menu.hidden || !create.hidden)) {
+        e.preventDefault();
+        showBranches(false);
+        create.hidden = true;
+        name.value = '';
+        name.setCustomValidity('');
+        update();
+        select.focus();
+      }
+    };
+    dialog.onclick = e => {
+      if (!actions.contains(e.target)) showOptions(false);
+      if (e.target === dialog || e.target.closest('[data-close]')) dialog.close();
+      else if (!e.target.closest('.tw-commit-branch')) showBranches(false);
+    };
+    refresh.onclick = include.onchange = () => load('stats');
+    generate.onclick = () => { message.value = summary(); message.focus(); };
+    dialog.onclose = () => {
+      clearTimeout(loading);
+      if (TW.diffScope === 'branch') updateDiff(t);
+      repo.draft = message.value;
+      dialog.remove();
+    };
+    $('form').onsubmit = e => {
+      e.preventDefault();
+      const action = e.submitter?.name;
+      if (!action || e.submitter.disabled || loading || !create.hidden) return;
+      if (action === 'close') { dialog.close(); return; }
+      if ((action === 'push' || action === 'both') && !repo.remote) return;
+      if (action === 'push' ? !pending().length : !files().length) return;
+      if (action !== 'push') {
+        const paths = files().map(f => f.path);
+        repo.commits.push({ branch:repo.branch, paths, message:message.value.trim() || summary(), pushed:false });
+        paths.forEach(path => repo.staged.delete(path));
+        message.value = '';
+      }
+      if (action !== 'commit') pending().forEach(c => { c.pushed = true; });
+      dialog.close();
+      updateDiff(t);
+      toast(({commit:'已提交到本地',both:'已提交并推送',push:'已推送'})[action] + ' · ' + repo.branch);
+    };
+    choose(repo.branch);
+    dialog.showModal();
   }
 
   /* ---------------------- Workflow Fixed Header ---------------------- */
@@ -5106,17 +5426,6 @@
         if (act === 'twUndoRound') localStorage.setItem(undoKey(t), '1');
         else localStorage.removeItem(undoKey(t));
         break;
-      case 'twDiffTree':
-        TW.diffTreeOpen = !TW.diffTreeOpen;
-        break;
-      case 'twDiffHunk':
-        TW.diffHunkOpen[v] = !TW.diffHunkOpen[v];
-        break;
-      case 'twDiffCopyPatch': {
-        const patch = getDiffFiles(t).map((f) => `--- a/${f.path}\n+++ b/${f.path}\n` + f.lines.map((l) => l[2]).join('\n')).join('\n\n');
-        copyText(patch, '已复制全部变更补丁');
-        break;
-      }
       case 'twToggleSummary': {
         const key = t.id + '/' + v;
         if (collapsedSummarySections.has(key)) collapsedSummarySections.delete(key);
@@ -5203,45 +5512,65 @@
         document.querySelector('.tw-trace-wf-pill.on')?.focus({preventScroll:true});
         return;
       }
-      case 'twDiffScopeMenu':
-        TW.diffScopeMenu = !TW.diffScopeMenu;
-        TW.diffMoreMenu = false;
+      case 'twDiffCommit':
+        openDiffCommit(t);
+        return;
+      case 'twDiffRefresh':
+        toast('已刷新变更列表');
         break;
-      case 'twDiffMoreMenu':
-        TW.diffMoreMenu = !TW.diffMoreMenu;
-        TW.diffScopeMenu = false;
+      case 'twDiffTree':
+        TW.diffTreeOpen = !document.getElementById('twDiffTree')?.offsetWidth;
         break;
+      case 'twDiffHunk':
+        TW.diffHunkOpen[v] = !TW.diffHunkOpen[v];
+        break;
+      case 'twDiffFind':
+        TW.diffSearch = !TW.diffSearch;
+        TW.diffQuery = '';
+        updateDiff(t);
+        document.querySelector(TW.diffSearch ? '#twDiffSearch' : '[data-act=twDiffFind]')?.focus();
+        return;
+      case 'twDiffCopyPatch': {
+        const patch = getDiffFiles(t).map(f => {
+          const lines = (f.ctxLines || []).map(([n,s]) => ['ctx',n,s]).concat(f.lines);
+          const old = lines.filter(l => l[0] !== 'add').length;
+          const next = lines.filter(l => l[0] !== 'del').length;
+          return `--- ${old ? 'a/'+f.path : '/dev/null'}\n+++ b/${f.path}\n@@ -${old ? 1 : 0},${old} +1,${next} @@\n` +
+            lines.map(([type,n,code]) => ({ctx:' ',add:'+',del:'-'})[type]+code).join('\n') + '\n';
+        }).join('');
+        if (patch) copyText(patch, '已复制全部变更补丁');
+        else toast('没有可复制的变更');
+        break;
+      }
       case 'twDiffScope':
         TW.diffScope = v;
-        TW.diffScopeMenu = false;
+        TW.diffActiveFile = null;
+        document.querySelector('.tw-diff-stream').scrollTop = 0;
         break;
+      case 'twDiffStage': {
+        const {staged} = diffRepo(t);
+        if (staged.has(v)) staged.delete(v);
+        else staged.add(v);
+        toast(staged.has(v) ? '已暂存更改' : '已取消暂存');
+        break;
+      }
       case 'twDiffMarkAllRead':
         getDiffFiles(t).forEach((f) => { TW.diffRead[f.path] = true; });
-        TW.diffMoreMenu = false;
         toast('已将全部变更文件标为已查看');
         break;
       case 'twDiffCopyPath':
+        document.querySelector('.tw-diff-menu:popover-open')?.hidePopover();
         copyText(v, `已复制路径：${v}`);
-        break;
+        return;
       case 'twDiffToggleDir':
-        TW.diffFoldersClosed[v] = !TW.diffFoldersClosed[v];
+        TW.diffFoldersClosed[v] = !diffFolderClosed(v);
         break;
-      case 'twDiffJumpFile': {
+      case 'twDiffJumpFile':
         TW.diffActiveFile = v;
         TW.diffCollapsed[v] = false;
-        render();
-        const files = getDiffFiles(t).filter((f) => {
-          if (TW.diffScope === 'unread' && TW.diffRead[f.path]) return false;
-          if (TW.diffScope === 'read' && !TW.diffRead[f.path]) return false;
-          return true;
-        });
-        const idx = files.findIndex((f) => f.path === v);
-        if (idx >= 0) {
-          const sec = document.getElementById(`tw-diff-sec-${idx}`);
-          if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
+        if (document.querySelector('.tw-diff-dismiss')?.offsetWidth) TW.diffTreeOpen = null;
+        updateDiff(t,v);
         return;
-      }
       case 'twDiffSplit':
         TW.diffSplit = !TW.diffSplit;
         break;
@@ -5249,7 +5578,7 @@
         TW.diffWrap = !TW.diffWrap;
         break;
       case 'twDiffCollapseAll': {
-        const files = getDiffFiles(t);
+        const files = scopedDiff(t).filter(f=>f.path.toLowerCase().includes(TW.diffQuery.trim().toLowerCase()));
         const allCol = files.every((f) => TW.diffCollapsed[f.path]);
         files.forEach((f) => { TW.diffCollapsed[f.path] = !allCol; });
         break;
@@ -5295,7 +5624,8 @@
         break;
       }
     }
-    render();
+    if (act.startsWith('twDiff')) updateDiff(t);
+    else render();
   };
 
   // Pointer resizing uses the same .rz splitter as the task panel.
@@ -5449,6 +5779,20 @@
   /* ---------------------- Input & Form Listeners ---------------------- */
   document.addEventListener('toggle', e=>{
     const menu=e.target;
+    if (menu.matches('.tw-diff-menu:popover-open')) {
+      const rect = menu.previousElementSibling.getBoundingClientRect();
+      const nested = menu.id === 'twDiffCommits';
+      let left = menu.classList.contains('end') ? rect.right - menu.offsetWidth : rect.left;
+      let top = rect.bottom+menu.offsetHeight+12 < innerHeight ? rect.bottom+5 : rect.top-menu.offsetHeight-5;
+      if (nested) {
+        left = rect.right+menu.offsetWidth+15 < innerWidth ? rect.right+8 : rect.left-menu.offsetWidth-8;
+        top = Math.min(rect.top-6,innerHeight-menu.offsetHeight-8);
+      }
+      menu.style.left = Math.max(8,Math.min(left,innerWidth-menu.offsetWidth-8)) + 'px';
+      menu.style.top = Math.max(8,top) + 'px';
+      if (menu.previousElementSibling.matches(':focus-visible')) menu.querySelector(':scope > button')?.focus();
+      return;
+    }
     if (!menu.matches('.tw-filter-menu:popover-open')) return;
     const rect=menu.previousElementSibling.getBoundingClientRect();
     menu.style.minWidth=Math.max(144,rect.width)+'px';
@@ -5483,13 +5827,23 @@
   });
 
   document.addEventListener('keydown', e=>{
-    const trigger=e.target.closest('.tw-filter-select');
+    if (e.key === 'Escape' && e.target.closest('.tw-diff-wrap') && !document.querySelector('.tw-diff-menu:popover-open') &&
+        document.querySelector('.tw-diff-dismiss')?.offsetWidth && e.target.id !== 'twDiffSearch') {
+      window.taskWorkspaceAction('twDiffTree');
+      document.querySelector('[data-act=twDiffTree]')?.focus();
+      return;
+    }
+    if (e.target.id === 'twDiffSearch' && e.key === 'Escape' && !e.isComposing) {
+      window.taskWorkspaceAction('twDiffFind');
+      return;
+    }
+    const trigger=e.target.closest('.tw-filter-select,.tw-diff-wrap [popovertarget]');
     if (trigger && ['ArrowDown','ArrowUp'].includes(e.key)) {
       e.preventDefault();
       trigger.click();
       return;
     }
-    const menu=e.target.closest('.tw-filter-menu');
+    const menu=e.target.closest('.tw-filter-menu,.tw-diff-menu');
     if (!menu) return;
     if (e.key==='Tab' || e.key==='Escape') {
       if (e.key==='Escape') e.preventDefault();
@@ -5499,7 +5853,7 @@
     }
     if (!['ArrowDown','ArrowUp','Home','End'].includes(e.key)) return;
     e.preventDefault();
-    const items=Array.from(menu.children), delta=e.key==='ArrowDown'?1:-1;
+    const items=Array.from(menu.querySelectorAll(':scope > button')), delta=e.key==='ArrowDown'?1:-1;
     const index=(items.indexOf(e.target)+delta+items.length)%items.length;
     items[e.key==='Home'?0:e.key==='End'?items.length-1:index].focus();
   });
@@ -5544,10 +5898,12 @@
       const el = document.getElementById('twFileSearch');
       if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
     } else if (e.target && e.target.id === 'twDiffSearch') {
+      if (e.isComposing) return;
       TW.diffQuery = e.target.value;
-      render();
-      const el = document.getElementById('twDiffSearch');
-      if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+      TW.diffFoldersClosed = {};
+      const template = document.createElement('template');
+      template.innerHTML = renderToolDiff(T(S.taskId));
+      document.querySelector('.tw-diff-split-body').replaceWith(template.content.querySelector('.tw-diff-split-body'));
     } else if (e.target && e.target.id === 'twTraceSearch') {
       TW.traceRange = null;
       TW.traceQuery = e.target.value;
@@ -5653,14 +6009,6 @@
       TW.addMenuOpen = false;
       changed = true;
     }
-    if (TW.diffScopeMenu && !e.target.closest('.tw-diff-scope-wrap')) {
-      TW.diffScopeMenu = false;
-      changed = true;
-    }
-    if (TW.diffMoreMenu && !e.target.closest('.tw-diff-more-wrap')) {
-      TW.diffMoreMenu = false;
-      changed = true;
-    }
     if (TW.sitesCreateMenu && !e.target.closest('.sites-create-wrap')) {
       TW.sitesCreateMenu = false;
       changed = true;
@@ -5751,7 +6099,20 @@
       }
     }
   }
+  // The conversation can shrink the panel below its requested width.
+  let observedTree;
+  const diffTreeObserver = new ResizeObserver(() => {
+    if (!observedTree?.isConnected) return;
+    const toggle = observedTree.closest('.tw-diff-wrap').querySelector('[data-act=twDiffTree]');
+    toggle.setAttribute('aria-expanded', String(!!observedTree.offsetWidth));
+  });
   function syncAllTwScrollBottom() {
+    const tree = document.querySelector('.tw-diff-split-body.auto .tw-diff-tree-pane');
+    if (tree !== observedTree) {
+      diffTreeObserver.disconnect();
+      observedTree = tree;
+      if (tree) diffTreeObserver.observe(tree);
+    }
     syncTraceStrip();
     syncTraceViewport();
     document.querySelectorAll('.tw-stream').forEach(syncTwScrollBottom);
