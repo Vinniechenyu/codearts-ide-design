@@ -1,4 +1,9 @@
 const logLevels=['debug','info','warn','error'];
+const sessionLimits=Array.from({length:10},(_,i)=>i+1);
+function parallelSessionLimit() {
+  const limit=Number(localStorage.getItem('codeagent.parallelSessionLimit'));
+  return sessionLimits.includes(limit)?limit:3;
+}
 function clientLogLevel() {
   const level=localStorage.getItem('codeagent.logLevel');
   return logLevels.includes(level)?level:'info';
@@ -29,6 +34,7 @@ function openDesktopSettings(initial, {addSsh=false,fromModelMenu=false}={}) {
     disposeRemote?.();
     disposeRemote=undefined;
     dialog.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===current)));
+    if(dialog.open)dialog.querySelector('[aria-pressed=true][data-tab]')?.scrollIntoView({block:'nearest',inline:'nearest'});
     let body='';
     if(current==='profile') {
       const color=localStorage.getItem('codeagent.avatarColor');
@@ -45,7 +51,17 @@ function openDesktopSettings(initial, {addSsh=false,fromModelMenu=false}={}) {
           <label class="settings-pair settings-pair-copy"><span><b>任务完成后下一步推荐</b><small>任务交付后推荐相关技能、专家或后续指令，点击自动开启新会话</small></span><input type="checkbox" role="switch" data-rec-posttask ${isPostTaskRecEnabled()?'checked':''}></label>
         </div>`;
     } else if(current==='general') {
-      body=`<h3>高级设置</h3><div class="settings-block"><label class="settings-pair">最小日志等级（log level）<select data-log-level>${logLevels.map(level=>`<option${level===clientLogLevel()?' selected':''}>${level}</option>`).join('')}</select></label></div>`;
+      const limit=parallelSessionLimit();
+      body=`<h3>会话</h3>
+        <div class="settings-block">
+          <label class="settings-pair settings-pair-copy">
+            <span><b>并行运行会话数量</b><small id="session-limit-hint">最多可设为 ${sessionLimits.length} 个。达到上限后，新会话将排队，有空位时自动开始。</small></span>
+            <select data-session-limit aria-label="并行运行会话数量" aria-describedby="session-limit-hint">
+              ${sessionLimits.map(n=>`<option value="${n}"${n===limit?' selected':''}>${n} 个</option>`).join('')}
+            </select>
+          </label>
+        </div>
+        <h3>高级设置</h3><div class="settings-block"><label class="settings-pair">最小日志等级（log level）<select data-log-level>${logLevels.map(level=>`<option${level===clientLogLevel()?' selected':''}>${level}</option>`).join('')}</select></label></div>`;
     } else if(current==='models') {
       const models=desktopModels;
       const options=(selected,vision)=>models.endpoints.filter(e=>!vision || e.multimodal).map(e=>
@@ -104,6 +120,10 @@ function openDesktopSettings(initial, {addSsh=false,fromModelMenu=false}={}) {
     if(target.dataset.visibleModel)desktopModels.write('visible.'+target.dataset.visibleModel,String(target.checked));
     if(target.dataset.modelPref)desktopModels.write(target.dataset.modelPref,target.value);
     if(target.matches('[data-log-level]')&&logLevels.includes(target.value))localStorage.setItem('codeagent.logLevel',target.value);
+    if(target.matches('[data-session-limit]')&&sessionLimits.includes(Number(target.value))){
+      localStorage.setItem('codeagent.parallelSessionLimit',target.value);
+      render();
+    }
     if(target.matches('[data-palette]'))window.obsidianPrism.setPalette(target.value);
     if(target.matches('[data-glyph]')){
       localStorage.setItem('codeagent.glyphs',target.checked?'on':'off');
@@ -130,6 +150,7 @@ function openDesktopSettings(initial, {addSsh=false,fromModelMenu=false}={}) {
   },{once:true});
   draw();
   document.body.append(dialog);
+  dialog.querySelector('[aria-pressed=true][data-tab]')?.setAttribute('autofocus','');
   dialog.showModal();
   if(addSsh)panel.querySelector('[name=host]')?.focus();
 }

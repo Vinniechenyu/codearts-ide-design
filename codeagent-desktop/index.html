@@ -2601,10 +2601,10 @@ html:is([data-codearts-theme="light"],[data-prism-mode="light"]) .lc-tab.on{
 <link rel="stylesheet" href="assets/dumate-skin.css?v=1">
 <link rel="stylesheet" href="assets/knowledge-center.css?v=2">
 <link rel="stylesheet" href="assets/obsidian-prism.css?v=52">
-<link rel="stylesheet" href="assets/task-workspace.css?v=193">
+<link rel="stylesheet" href="assets/task-workspace.css?v=195">
 <link rel="stylesheet" href="assets/session-stats.css?v=4">
 <link rel="stylesheet" href="assets/editorial-art/series.css?v=3">
-<link rel="stylesheet" href="assets/global-components.css?v=36">
+<link rel="stylesheet" href="assets/global-components.css?v=37">
 <link rel="stylesheet" href="assets/personal-workbenches.css?v=6">
 <link rel="stylesheet" href="assets/interaction-guide.css?v=4">
 <script src="assets/workbench-canvas.js?v=1"></script>
@@ -2613,7 +2613,7 @@ html:is([data-codearts-theme="light"],[data-prism-mode="light"]) .lc-tab.on{
 <script src="assets/personal-workbenches.js?v=5"></script>
 <script src="assets/build-info.js"></script>
 <script src="assets/remote-devices.js?v=2"></script>
-<script src="assets/desktop-settings.js?v=6"></script>
+<script src="assets/desktop-settings.js?v=7"></script>
 <link rel="stylesheet" href="assets/cover-art.css?v=4">
 <script src="assets/cover-art.js?v=2"></script>
 <script src="assets/workspace-appearance.js?v=3"></script>
@@ -3882,6 +3882,36 @@ function isCloudTask(task) {
 const sshTargetPrefix='SSH · ';
 let railDevices=remoteDevices.list();
 const initialRailItems=new Set([...DATA.tasks,...DATA.autos].map(item=>item.id));
+// Preview fixtures and Workflow branches don't occupy user session slots.
+const sessionSlots=new Set(), sessionQueue=new Set();
+function fillSessionSlots() {
+  for(const task of DATA.tasks){
+    if(initialRailItems.has(task.id) || !task.launchConfig || task.launchConfig.parallelStepId)continue;
+    if(task.deleted || task.railArchived || !['run','queued'].includes(task.st)){
+      sessionSlots.delete(task);
+      sessionQueue.delete(task);
+    }else if(!sessionSlots.has(task)){
+      // Restored and retried sessions also wait for an available slot.
+      task.st='queued';
+      sessionQueue.add(task);
+    }
+  }
+  if(!sessionQueue.size)return;
+  const limit=parallelSessionLimit();
+  for(const task of sessionQueue){
+    if(sessionSlots.size>=limit)break;
+    sessionQueue.delete(task);
+    sessionSlots.add(task);
+    const config=task.launchConfig;
+    task.st='run';
+    if(task.now===STATUS.queued.t)task.now='已保存构建配置，等待环境准备';
+    const flow=launchWorkflows.find(item=>item.id===config.workflowId);
+    if(flow && !task.workflow){
+      task.workflow=newWorkflowRun(flow.id,config.prompt,config.workflowStepIds,parallelWorkflowSteps(flow,config.prompt));
+      launchParallelTasks(task);
+    }
+  }
+}
 function taskRuntimeIndicator(task,size) {
   const target=task.launchConfig?.target;
   if(target?.startsWith(sshTargetPrefix)) return ic('remote-machine',size)+'<span class="runtime-host-label">'+esc(target)+'</span>';
@@ -4185,7 +4215,7 @@ function sideGlyph(name) {
 }
 function railTaskRow(t,open) {
   const state=taskListState(t.st);
-  const badge={wait:'待确认',fail:'失败'};
+  const badge={wait:'待确认',fail:'失败',queued:'排队中'};
   const completed=railCompletionTime(t);
   const status=completed?`<small class="rs-done">${completed}</small>`:
     badge[state]||state==='run'?`<small class="rs-${state}${state==='run'?' task-running-ring':''}" aria-label="${taskListLabel(state)}">${esc(badge[state]||'')}</small>`:'';
@@ -5846,6 +5876,7 @@ const workflowRowObserver=new ResizeObserver(entries=>{
   }
 });
 function render() {
+  fillSessionSlots();
   workflowRowObserver.disconnect();
   document.getElementById('taskActions')?.dispose?.();
   hideTaskPreview();
@@ -6312,11 +6343,8 @@ document.addEventListener('click', e => {
       const workbench=buildWorkbench ? personalWorkbenches.buildFromTask(config,id) : null;
       if (buildWorkbench && !workbench) return;
       clientLog('info','已创建任务');
-      const flow=launchWorkflows.find(item=>item.id===config.workflowId);
-      const workflow=flow?newWorkflowRun(flow.id,config.prompt,config.workflowStepIds,parallelWorkflowSteps(flow,config.prompt)):null;
-      if (!workbench) DATA.tasks.unshift({id,...(workflow?{workflow}:{}),updatedAt:Date.now(),createdAt:new Date().toLocaleString('zh-CN',{hour12:false}),proj:config.workspaceId,kind:config.type==='general'&&config.source!=='local'?'gen':'code',title:config.prompt.slice(0,100),st:'run',branch:'feat/'+id.toLowerCase(),ts:'刚刚',trigger:'你 · 刚刚发起',now:'已保存构建配置，等待环境准备',team:[['码','c1']],stages:[['pend','准备项目环境','等待运行时执行']],arts:[],ev:[],launchConfig:config});
-      if(workflow){
-        launchParallelTasks(T(id));
+      if (!workbench) DATA.tasks.unshift({id,updatedAt:Date.now(),createdAt:new Date().toLocaleString('zh-CN',{hour12:false}),proj:config.workspaceId,kind:config.type==='general'&&config.source!=='local'?'gen':'code',title:config.prompt.slice(0,100),st:'queued',branch:'feat/'+id.toLowerCase(),ts:'刚刚',trigger:'你 · 刚刚发起',now:STATUS.queued.t,team:[['码','c1']],stages:[['pend','准备项目环境','等待运行时执行']],arts:[],ev:[],launchConfig:config});
+      if(config.workflowId){
         closedRailSections.delete(railWorkspaceId(T(id)));
         S.workspaceGroupOpen=true;
       }
@@ -8642,7 +8670,7 @@ let a=document.querySelector(".cbox")||document.querySelector(".wb-shell");if(!a
 <script src="assets/knowledge-center.js?v=2"></script>
 <script src="assets/vendor/prism/prism.min.js" data-manual></script>
 <script src="assets/session-stats.js?v=3"></script>
-<script src="assets/task-workspace.js?v=147"></script>
+<script src="assets/task-workspace.js?v=148"></script>
 <script src="assets/obsidian-prism.js?v=22"></script>
 <script src="assets/global-search.js"></script>
 <script src="assets/interaction-guide.js?v=17"></script>

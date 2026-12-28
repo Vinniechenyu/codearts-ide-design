@@ -867,12 +867,13 @@
     ];
 
     const activeWf = t.workflow ? getActiveWfStep(t) : null;
-    const queue=T(t.launchConfig?.parentTaskId)?.workflow?.parallelMenu?.queue;
-    if(t.st==='queued' && queue?.includes(t.id)){
-      const position=queue.indexOf(t.id)+1;
-      return `<div class="tw-user-bubble">${esc(t.launchConfig.prompt)}</div>
+    if(t.st==='queued'){
+      const queue=t.launchConfig?.parallelStepId && T(t.launchConfig.parentTaskId)?.workflow?.parallelMenu?.queue;
+      const position=(queue?queue.indexOf(t.id):[...sessionQueue].indexOf(t))+1;
+      const limit=queue?`执行 ${parallelLimits.running} 个子任务`:`运行 ${parallelSessionLimit()} 个会话`;
+      return `<div class="tw-user-bubble">${esc(t.launchConfig?.prompt || t.title)}</div>
         <div class="tw-wf-pend-card">${ic('clock',16)}
-          <div><b>排队中 · 第 ${position} 位</b><p>最多同时执行 ${parallelLimits.running} 个子任务，有空位后将按顺序自动开始。</p></div>
+          <div><b>排队中${position?' · 第 '+position+' 位':''}</b><p>最多同时${limit}，有空位后将按顺序自动开始。</p></div>
         </div>`;
     }
     if (activeWf?.st === 'pend' || (t.workflow && t.st === 'pending')) {
