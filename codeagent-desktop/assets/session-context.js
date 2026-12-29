@@ -243,8 +243,12 @@ const taskSessionContext = (() => {
       const w=Math.min(4,dx*.76);
       return `<g ${attr}>${range.map(([a,b],i)=>a===b?'':`<rect x="${x(i)-w/2}" y="${Math.min(a,b)}" width="${w}" height="${Math.abs(b-a)}"/>`).join('')}</g>`;
     }).join('')).join('');
-    const line=state.duration ? `<polyline points="${rows.map((r,i)=>`${x(i)},${100-100*spanTime(r)/maxTime}`).join(' ')}"
-      fill="none" stroke="var(--cx-line)" stroke-linejoin="round" stroke-width="1.5" vector-effect="non-scaling-stroke"/>` : '';
+    // Separate the duration curve from both light and dark bands as it crosses them.
+    const points=state.duration && rows.map((r,i)=>`${x(i)},${100-100*spanTime(r)/maxTime}`).join(' ');
+    const line=state.duration ? `<g class="cx-duration" fill="none" stroke-linejoin="round">
+      <polyline points="${points}" stroke="var(--cx-panel)" stroke-opacity=".8" stroke-width="3.5" vector-effect="non-scaling-stroke"/>
+      <polyline points="${points}" stroke="var(--cx-line)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+    </g>` : '';
     const stride=Math.max(1,Math.ceil(n/10));
     const hits=rows.map((r,i)=>{
       const caption=`${stamp(r)}，${num(r.call.inputTok)} Token，增量 ${signed(total(r.delta))}，模型用时 ${time(spanTime(r))}`;

@@ -3684,8 +3684,8 @@
     }
     const items = [...grouped.values()].sort((a,b)=>b.sum-a.sum);
     const total = items.reduce((n,item)=>n+item.sum,0);
-    const colors = ['var(--obs-violet)','var(--obs-teal)','#868be6','#e1ab61','#bf84cf','#8694ab'];
-    const color = i=>colors[i%colors.length];
+    const colors = ['violet','blue','aqua','lilac','sky','indigo'];
+    const color = i=>`var(--obs-${colors[i%colors.length]})`;
     return `<aside class="obs-breakdown" aria-label="工作空间 Token 消耗">${header}
       <div class="obs-shares" aria-hidden="true">${items.map(({sum},i)=>sum ?
         `<i style="flex:${sum};background:${color(i)}"></i>` : '').join('')}</div>
