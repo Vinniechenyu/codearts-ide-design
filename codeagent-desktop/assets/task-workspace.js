@@ -1097,10 +1097,7 @@
     const stages = step ? stepTodos(step) : t.stages || [];
     const doneCnt = stages.filter((s) => s[0] === 'done').length;
     const compressed = !!TW.ctxCompressed[t.id];
-    const pct = compressed ? 18 : 34;
-    const segRules = compressed ? 5 : 8;
-    const segFiles = compressed ? 9 : 19;
-    const segOther = compressed ? 4 : 7;
+    const {pct,segRules,segFiles,segOther} = taskSessionContext.budget(compressed);
 
     const ctxList =
       TW.ctxSubTab === 'rules'
@@ -2349,6 +2346,25 @@
     review:{name:'变更分析',avatar:'team-dev',task:'核对改动范围和上下游依赖',status:'done'},
     checks:{name:'质量检查',avatar:'team-qa',task:'核对验收项与边界用例',status:'done'}
   };
+  // One extended verification turn for the smart recommendation demo.
+  function recommendationChecks() {
+    const scenarios = [
+      ['输入触发','composer','空输入不触发推荐','输入关键词后展示匹配项'],
+      ['推荐排序','ranking','优先展示匹配技能','相同专家只出现一次'],
+      ['键盘切换','keyboard','左右键循环切换','按 Esc 关闭推荐'],
+      ['提示词填充','completion','Tab 采纳当前推荐','保留光标后的文本'],
+      ['偏好设置','preferences','关闭推荐后不再提示','重启后保留设置'],
+      ['任务完成','delivery','成功后显示下一步','失败时隐藏推荐气泡'],
+      ['会话衔接','handoff','点击建议填入提示词','新会话沿用原工作空间']
+    ];
+    return scenarios.flatMap(([name,key,first,second])=>[
+      ['checks',`定位${name}相关的实现和用例。`,'repo.search',{query:key},`找到 tests/recommend/${key}.spec.ts`],
+      ...[first,second].map(label=>['checks',label,'bash',
+        {command:`pnpm test -t "${label}"`},`PASS  tests/recommend/${key}.spec.ts\n✓ ${label}`]),
+      ['checks',`汇总${name}的验证结果。`,'task.check',{scope:name},`通过 2 项：${first}、${second}。`]
+    ]);
+  }
+
   function sampleTrace(t) {
     const source=baseTrace(t);
     if(!source.length)return [];
@@ -2386,24 +2402,31 @@
           ['checks',`按任务说明逐项核对「${step.label}」的验收范围。`,'task.check',{scope:step.label},'已关联验收项：结果完整性、来源追溯、首屏与异常处理']
         ];
         if(!steps.length || seed%2)rounds.push(['checks','检查首次加载时数据为空的边界用例。','read',{file_path:'tests/task-list.spec.ts'},'normalizeTaskList(undefined) 的预期结果为空数组']);
-        for(const [i,[agent,description,tool,params,result]] of rounds.entries()){
-          if(i && i!==3)turn++;
-          const id='ctx-'+index+'-'+i;
-          const slow=i===1 && (index<=1 || seed%3===0);
-          const retry=i===0 && (index<=1 || seed%5===0);
-          const inputTok=2300+(seed*139+i*1729)%8500;
+        function emitRequest([agent,description,tool,params,result],i,id,slow=false,retry=false,context) {
+          const inputTok=context?.total ?? 2300+(seed*139+i*1729)%8500;
           const ttft=slow?1.84:+(.36+(seed+i*23)%65/100).toFixed(2);
           const gen=+(1.45+(seed*3+i*47)%300/100).toFixed(2);
           const tps=65+(seed+i*13)%48;
           const outTok=Math.round(gen*tps),reasonTok=130+(seed+i*59)%310;
           const args=JSON.stringify(params);
-          emit({id,agent,role:'assistant',lane:'model',status:'ok',dur:+(ttft+gen).toFixed(2),
+          emit({id,agent,role:'assistant',lane:'model',status:'ok',dur:+(ttft+gen).toFixed(2),context,
             text:description,tool,args,ttft:ttft+' s',gen:gen+' s',tps:tps+' tok/s',
             inputTok,cacheRead:Math.round(inputTok*(54+(seed+i*7)%38)/100),outTok,reasonTok,tok:outTok+reasonTok,
             ...(slow?{inefficient:'首 Token 等待超过 1.4 秒'}:{})});
           const call={id:id+'-tool',agent,role:'tool',lane:'tools',tool,args,tok:0};
           if(retry)emit({...call,id:id+'-retry',status:'warn',dur:2,result:'检索超时，正在重试'});
           emit({...call,status:'ok',dur:+(.14+(seed+i*31)%64/100).toFixed(2),result});
+        }
+        for (const [i,request] of rounds.entries()) {
+          if (i && i!==3) turn++;
+          const slow=i===1 && (index<=1 || seed%3===0);
+          const retry=i===0 && (index<=1 || seed%5===0);
+          const extended = t.id==='T-2110' && request[2]==='task.check';
+          const snapshots = extended ? taskSessionContext.checkSnapshots() : null;
+          emitRequest(request,i,'ctx-'+index+'-'+i,slow,retry,snapshots?.[0]);
+          if (extended) {
+            recommendationChecks().forEach((check,n)=>emitRequest(check,rounds.length+n,'recommend-'+n,false,false,snapshots[n+1]));
+          }
         }
         let previous;
         for(const event of base){
@@ -2482,11 +2505,12 @@
     return steps.map((s,i)=>({agent:'main', ...s, step:i+1}));
   }
 
-  const observationLabels = {Overview:'概览', Agent:'智能体', Trace:'轨迹', File:'文件'};
+  const observationLabels = {Overview:'概览', Agent:'智能体', Trace:'轨迹', Context:'上下文', File:'文件'};
   const observationTabs = Object.keys(observationLabels);
   function resetObservation() {
     TW.obsTab = 'Overview';
     taskSessionStats.reset();
+    taskSessionContext.reset();
     TW.obsAgentDetail = null;
     TW.obsAgentsFolded = false;
     TW.obsGraphStep = null;
@@ -2905,6 +2929,9 @@
   function renderObservationSummary(t) {
     const steps = getTraceSteps(t);
     if (TW.obsTab === 'Overview') return renderObservationOverview(t,steps);
+    if (TW.obsTab === 'Context') {
+      return taskSessionContext.render(steps, executionAgents(t), !!TW.ctxCompressed[t.id]);
+    }
     return `<div class="tw-obs-summary scroll">
       ${TW.obsTab === 'File' ? renderFileRecords(t,steps) : renderAgentRecords(t,steps)}
     </div>`;
@@ -3251,6 +3278,25 @@
     const pair = (key,value)=>`<div class="tw-tr-kv"><span>${key}</span><span>${value}</span></div>`;
     const link = (event,label,act='twTraceSelect')=>`<button type="button" class="tw-log-link" data-act="${act}" data-v="${obsAttr(event.id)}">${esc(label)}${ic('chev',12)}</button>`;
     const text = value=>`<pre>${esc(value)}</pre>`;
+    const children = records.filter(r=>r.parentId===s.id);
+    function rawContent() {
+      const blocks = [];
+      function add(type,value,target) {
+        if (!value) return;
+        const label = `块 #${blocks.length+1} ${type}`;
+        blocks.push(`<section class="tw-log-block">
+          <div>${target?link(target,label):label}</div>${text(value)}</section>`);
+      }
+      add('thinking',s.thinking);
+      add('text',s.text);
+      if (assistant && children.length) {
+        for (const call of children) add('tool-call',call.args,call);
+      } else if (s.tool) {
+        add('tool-call',s.args);
+      }
+      if (isTool) add('tool-result',s.content ?? s.result);
+      return blocks.join('');
+    }
     let meta = '';
     if (s.role==='system') {
       tabs.set('prompt',['系统提示词',text(s.text)]);
@@ -3296,7 +3342,6 @@
       } else {
         meta+=text(s.text);
       }
-      const children = records.filter(r=>r.parentId===s.id);
       if (children.length) {
         const links = children.map(r=>link(r,`${r.tool} · ${{warn:'失败',ok:'已完成',wait:'待确认'}[r.status]}`)).join('');
         tabs.set('calls',[assistant?'工具调用':'子调用',`<div class="tw-log-links">${links}</div>`]);
@@ -3306,14 +3351,16 @@
           (assistant?pair('首 Token',s.ttft)+pair('生成',s.gen)+pair('吞吐量',s.tps):'')]);
       }
     }
-    const current = TW.traceInspTab==='raw' || tabs.has(TW.traceInspTab)?TW.traceInspTab:tabs.keys().next().value;
-    const body = current==='raw' ? traceJson(s) : current==='summary' ? meta+[...tabs].slice(1).map(([id,[label,content,preview]])=>`
+    tabs.set('raw',['原始内容']);
+    const current = tabs.has(TW.traceInspTab)?TW.traceInspTab:tabs.keys().next().value;
+    const body = current==='raw' ? rawContent() : current==='summary' ? meta+[...tabs]
+      .filter(([id])=>id!=='summary' && id!=='raw')
+      .map(([id,[label,content,preview]])=>`
       <section><button type="button" class="tw-log-section" data-act="twTraceInspTab" data-v="${id}">${label}${ic('chev',12)}</button>
         ${preview || content}</section>`).join('') : tabs.get(current)[1];
     return `<div class="tw-tr-insp-head">
       ${request?`<b>请求 ${s.requestNo}</b>`:traceBadge(s.role)}
       <span class="t-11 ter">${s.role==='system'?'初始系统提示词':`第 ${s.turn} 轮${s.request?' · 第 '+s.request+' 步':''}`}</span>
-      <button type="button" class="tw-icon-btn" data-act="twTraceInspTab" data-v="${current==='raw'?'summary':'raw'}" aria-pressed="${current==='raw'}" aria-label="原始数据" title="原始数据">${ic('code',15)}</button>
       <button type="button" class="tw-icon-btn" data-act="twTraceCloseInsp" aria-label="关闭详情" title="关闭详情">${ic('x',14)}</button>
     </div>
     <div class="tw-tr-insp-tabs" role="group" aria-label="详情视图">
@@ -5149,7 +5196,7 @@
         const list = document.querySelector('.tw-trace-list');
         if (list) list.scrollTop = top;
         if (!TW.traceInspOpen) list?.querySelector('.tw-tr-row[data-v="'+CSS.escape(TW.traceSelectedId)+'"]')?.focus({preventScroll:true});
-        else document.querySelector('.tw-tr-insp-tabs .on,.tw-tr-insp-head [aria-pressed=true]')?.focus({preventScroll:true});
+        else document.querySelector('.tw-tr-insp-tabs .on')?.focus({preventScroll:true});
         return;
       }
       case 'twTraceExport':
@@ -6491,4 +6538,17 @@
     if (document.body) obs.observe(document.body, { childList: true, subtree: true });
   }
   requestAnimationFrame(syncAllTwScrollBottom);
+
+  // Direct link to the long session in the interaction demo.
+  function previewContext() {
+    if (location.hash!=='#context' || !T('T-2110')) return;
+    S.page='obs';
+    TW.obsTaskId='T-2110';
+    TW.obsSession=null;
+    resetObservation();
+    TW.obsTab='Context';
+    render();
+  }
+  window.addEventListener('hashchange',previewContext);
+  window.addEventListener('load',previewContext);
 })();

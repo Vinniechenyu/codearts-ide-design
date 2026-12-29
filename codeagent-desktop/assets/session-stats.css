@@ -45,10 +45,12 @@
 .ts-foot button[role="switch"] {padding:0;}
 .ts-cut,.ts-tool,.ts-pills > span {display:block;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
 .ts-turn button,.ts-turn :is(.ts-metric,.ts-duration),.ts-total {font-weight:600;}
+.ts-turn button svg {color:var(--tw-fg-2);flex:none;}
+.ts-turn:hover button svg {color:var(--ts-accent);}
 .ts-turn time,.ts-step button span {font-weight:400;color:var(--tw-fg-2);white-space:nowrap;}
 .ts-turn time::before {content:"· ";}
 .tw-stats .ts-table tr:is(.ts-step,.ts-event) > td:first-child {
-  padding-left:calc(var(--ts-inset) + 12px);white-space:nowrap;color:var(--tw-fg-2);
+  padding-left:calc(var(--ts-inset) + 18px);white-space:nowrap;color:var(--tw-fg-2);
 }
 .ts-step button span {font-size:11px;}
 .ts-step:is(:hover,.is-open) button span {color:var(--ts-accent);}
@@ -73,6 +75,13 @@
 }
 .ts-pills > span {color:var(--tw-fg-2);background:var(--ts-muted);box-shadow:inset 0 0 0 1px var(--tw-bd);}
 .ts-pills > .ts-tool {color:var(--tw-fg);}
+.tw-stats .ts-table .ts-step-summary td {padding-block:4px;}
+.ts-step-summary .ts-pills {align-items:center;gap:5px 8px;}
+.ts-step-summary .ts-step-count {padding:0;background:none;box-shadow:none;font:inherit;color:var(--tw-fg-2);}
+.ts-step-summary button {
+  background:var(--ts-muted);border-radius:6px;padding:4px 9px;font-size:11.5px;color:var(--tw-fg);
+}
+.ts-step-summary button:hover {background:color-mix(in srgb,var(--tw-fg) 15%,var(--obs-surface));}
 .ts-pills .ts-tool::before {
   content:"";display:inline-block;width:6px;height:6px;vertical-align:1px;margin-right:5px;
   border-radius:50%;background:var(--tone);
@@ -135,7 +144,7 @@
 @container (max-width:1399px) {
   .tw-stats {--ts-inset:12px;}
   .tw-stats .ts-table :is(th,td) {padding-inline:4px;}
-  .ts-table th:nth-child(1) {width:clamp(108px,11cqw,154px);}
+  .ts-table th:nth-child(1) {width:clamp(112px,11cqw,154px);}
   .ts-table th:nth-child(2) {width:clamp(141px,14cqw,200px);}
   .ts-table th:nth-child(4) {width:clamp(55px,5.5cqw,76px);}
   .ts-table th:nth-child(5) {width:clamp(51px,5cqw,76px);}
@@ -145,24 +154,25 @@
   .ts-table th:nth-child(11) {width:clamp(126px,12.5cqw,182px);}
   .ts-duration > div {gap:5px;grid-template-columns:minmax(0,1fr) 51px;}
   .ts-pills {gap:4px;}
-  .ts-turn time {display:block;font-size:11px;}
+  .ts-turn time {display:block;padding-left:18px;font-size:11px;}
   .ts-turn time::before {content:none;}
   .ts-step time {font-size:11px;}
+  .ts-step button {gap:3px;font-size:11.5px;}
 }
 @container (max-width:963px) {
   .ts-pills > span,.ts-fail,.ts-warn {padding-inline:4px;}
-  .ts-table tr:not(.ts-detail) > :first-child {
+  .ts-table tr:not(.ts-detail,.ts-step-summary) > :first-child {
     position:sticky;left:0;z-index:1;background:var(--row-bg,var(--obs-surface));
   }
   .ts-table :is(thead,tfoot) tr > :first-child {--row-bg:var(--ts-head);}
   .ts-table :is(.ts-step,.ts-turn):hover {--row-bg:var(--ts-head);}
+  .ts-step-summary .ts-pills {position:sticky;left:var(--ts-inset);width:calc(100cqw - 2 * var(--ts-inset));}
   .tw-stats .ts-table .ts-detail-body {position:sticky;left:0;width:100cqw;padding:10px;}
   .ts-foot,.ts-options {gap:10px;}
 }
 /* Keep the last visible metric whole at either end of a narrow scrollport. */
 @container (min-width:796px) and (max-width:849px) {
   .ts-table {min-width:calc(100cqw + 168px);}
-  .ts-table th:nth-child(1) {width:102px;}
   .ts-table th:nth-child(2) {width:168px;}
   .ts-table th:nth-child(10) {width:60px;}
   .ts-table th:nth-child(11) {width:108px;}

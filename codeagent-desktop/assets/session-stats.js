@@ -2,6 +2,7 @@
    that follow it form one step; parallel turns must never share a tool. */
 const taskSessionStats = (() => {
   const pageSize = 10;
+  const previewSteps = 24;
   const prefKey = 'codeagent.sessionStats';
   const prefs = {total:false, events:false, delta:false, cumulative:false, expanded:null};
   try {
@@ -11,7 +12,7 @@ const taskSessionStats = (() => {
 
   let data, turns, state;
   function reset() {
-    state = {limit:pageSize, options:false, toggled:new Set(), details:new Set(), json:new Set(), wrap:new Set()};
+    state = {limit:pageSize, options:false, toggled:new Set(), fullTurns:new Set(), details:new Set(), json:new Set(), wrap:new Set()};
     data = turns = null;
   }
   reset();
@@ -23,17 +24,20 @@ const taskSessionStats = (() => {
   const chars = n => n<1000 ? String(n) : tokens(n);
   const duration = s => s>=60 ? (s/60).toFixed(1)+' min' : s<1 ? Math.round(s*1000)+' ms' : s.toFixed(2)+' s';
   const sum = (items,key) => items.reduce((n,item)=>n+item[key],0);
-  const expanded = turn => (prefs.expanded ?? turn===turns.at(-1)) !== state.toggled.has(turn.key);
+  const expanded = turn => (prefs.expanded ?? (turn.steps.length>previewSteps || turn===turns.at(-1))) !== state.toggled.has(turn.key);
   const toggle = (set,key) => set.has(key) ? set.delete(key) : set.add(key);
 
   function measure(steps) {
     const calls = steps.map(s=>s.model);
     const tools = steps.flatMap(s=>s.tools);
+    const counts = new Map();
+    for (const t of tools) counts.set(t.tool,(counts.get(t.tool)||0)+1);
     const model = sum(calls,'dur'), tool = sum(tools,'dur');
     const gen = calls.reduce((n,c)=>n+parseFloat(c.gen),0);
     const speed = gen ? calls.reduce((n,c)=>n+parseFloat(c.tps)*parseFloat(c.gen),0)/gen : 0;
     return {
-      answer:calls.at(-1).text,tools,model,tool,speed,total:model+tool, input:sum(calls,'inputTok'), output:sum(calls,'tok'),
+      answer:calls.at(-1).text,tools,toolCounts:[...counts].sort((a,b)=>b[1]-a[1]),
+      model,tool,speed,total:model+tool, input:sum(calls,'inputTok'), output:sum(calls,'tok'),
       cached:sum(calls,'cacheRead'), written:sum(calls,'cacheWrite'), ttft:calls.reduce((n,c)=>n+parseFloat(c.ttft),0),
       failed:tools.filter(t=>t.status==='warn').length, slow:calls.some(c=>c.inefficient),
       waiting:tools.some(t=>t.status==='wait')
@@ -84,15 +88,14 @@ const taskSessionStats = (() => {
   }
 
   function activity(m,step=false) {
-    const counts = new Map();
-    for (const tool of m.tools) counts.set(tool.tool,(counts.get(tool.tool)||0)+1);
-    const tools = [...counts].sort((a,b)=>b[1]-a[1]);
+    const tools = m.toolCounts;
     const badge = m.failed ? `<small class="ts-fail">失败 ${m.failed}</small>` : m.waiting ? '<small class="ts-warn">待确认</small>'
       : m.slow ? '<small class="ts-warn" title="首 Token 等待时间较长">低效</small>' : '';
     const size = m.tools.reduce((total,t)=>total+[...(t.content || t.result || '')].length,0);
     if (step || !tools.length) {
       const call = m.tools[0];
-      const label = call ? toolLabel(call) || call.result : m.answer;
+      const summary = call?.tool==='bash' && m.tools.length===1 ? m.answer : '';
+      const label = call ? summary || toolLabel(call) || call.result : m.answer;
       const hint = call ? m.tools.map(t=>t.tool+' '+toolLabel(t)).join('\n') : label;
       return `<div class="ts-activity" title="${attr(hint)}">${badge}${call?toolName(call.tool):'回答'}
         <span class="ts-cut">${esc(label)}${size?' · '+chars(size)+' 字符':''}</span></div>`;
@@ -170,10 +173,9 @@ const taskSessionStats = (() => {
       <td colspan="9"><div class="ts-cut" title="${attr(text)}">${esc(text)}</div></td></tr>`;
   }
 
-  function stepRow(step,index,steps) {
+  function stepRow(step,index,steps,scale) {
     const open = state.details.has(step.key);
     const {metrics:m,model} = step;
-    const scale = Math.max(...steps.map(s=>s.metrics.total));
     let events = '';
     if (prefs.events) {
       for (const [i,tool] of step.tools.entries()) {
@@ -183,7 +185,8 @@ const taskSessionStats = (() => {
         }
       }
     }
-    return `<tr class="ts-step ${m.failed?'failed':''} ${open?'is-open':''}">
+    const marker = prefs.events && model.context?.event;
+    return `${marker ? eventRow(marker.label, model.started, marker.text) : ''}<tr class="ts-step ${m.failed?'failed':''} ${open?'is-open':''}">
       <td><button type="button" data-stats="step" data-key="${attr(step.key)}" aria-expanded="${open}">
         第 ${index+1} 步 <span>· ${open?'收起':'详情'}</span></button></td>
       <td title="${step.time}"><time>${step.time.slice(5)}</time></td>
@@ -202,15 +205,28 @@ const taskSessionStats = (() => {
     const first = steps[0].model;
     const trigger = prompt?.text || first.text;
     const labels = {user:'用户输入',system:'系统提示词',context:'上下文'};
-    const event = prefs.events ? turn.events.map(e=>eventRow(labels[e.role],e.started,e.text)).join('') : '';
+    const stepScale = Math.max(...steps.map(s=>s.metrics.total));
+    const long = steps.length>previewSteps;
+    const full = state.fullTurns.has(turn.key);
+    const start = long && !full ? steps.length-previewSteps : 0;
+    const summary = open && long ? `<tr class="ts-step-summary"><td colspan="11">
+      <div class="ts-pills"><span class="ts-step-count">共 ${steps.length} 步</span>
+        ${m.toolCounts.map(([name,n])=>toolName(name,n)).join('')}
+        <button type="button" data-stats="steps" data-key="${turn.key}" aria-expanded="${full}">
+          ${full?'只显示最近 '+previewSteps+' 步':'显示全部 '+steps.length+' 步'}
+        </button>
+      </div>
+    </td></tr>` : '';
+    const event = open && prefs.events ? turn.events.map(e=>eventRow(labels[e.role],e.started,e.text)).join('') : '';
+    const rows = open ? steps.slice(start).map((step,i)=>stepRow(step,start+i,steps,stepScale)).join('') : '';
     return `<tr class="ts-turn">
       <td><button type="button" data-stats="turn" data-key="${turn.key}" aria-expanded="${open}"
-        title="${open?'收起':'展开'} ${steps.length} 步" aria-label="第 ${turn.key} 轮，${steps.length} 步">第 ${turn.key} 轮</button>
+        title="${open?'收起':'展开'} ${steps.length} 步" aria-label="第 ${turn.key} 轮，${steps.length} 步">${ic(open?'chevd':'chev',13)}第 ${turn.key} 轮</button>
         <time title="${turn.time}">${turn.time.slice(5,16)}</time></td>
       <td title="${attr(trigger)}"><div class="ts-cut">${esc(trigger)}</div></td>
       <td>${activity(m)}</td>
       ${metrics(m,contextOf(turn),previous && contextOf(previous),scale)}
-    </tr>${open ? event+steps.map(stepRow).join('') : ''}`;
+    </tr>${summary}${event}${rows}`;
   }
 
   function footer(total,allOpen) {
@@ -278,6 +294,7 @@ const taskSessionStats = (() => {
     switch (action) {
       case 'earlier': state.limit+=pageSize; break;
       case 'turn': toggle(state.toggled,key); break;
+      case 'steps': toggle(state.fullTurns,key); break;
       case 'step': toggle(state.details,key); break;
       case 'wrap': toggle(state.wrap,key); break;
       case 'json': toggle(state.json,key); break;
@@ -285,6 +302,10 @@ const taskSessionStats = (() => {
       case 'all':
         prefs.expanded=!turns.slice(-state.limit).every(expanded);
         state.toggled.clear();
+        state.fullTurns.clear();
+        if (prefs.expanded) {
+          for (const turn of turns) if (turn.steps.length>previewSteps) state.fullTurns.add(turn.key);
+        }
         state.details.clear();
         break;
       case 'context': prefs.cumulative=key==='1'; break;

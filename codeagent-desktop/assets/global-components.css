@@ -580,30 +580,55 @@ html[data-theme="as2"] .rwrap:hover .rcard { border-color:var(--gc-bd)!important
   max-height:78vh; padding:0; overflow:hidden; color:var(--gc-fg); background:var(--gc-card);
   border:1px solid var(--gc-bd); border-radius:16px; box-shadow:0 24px 64px rgba(0,0,0,.42);
 }
-.global-search-dialog[open] { display:flex; flex-direction:column; }
+.global-search-dialog[open] { display:flex; flex-direction:column; container-type:inline-size; }
 .global-search-dialog::backdrop { background:rgba(0,0,0,.56); backdrop-filter:blur(4px); }
-.global-search-dialog input { flex:none; width:100%; height:52px; padding:0 18px; border:0; border-bottom:1px solid var(--gc-bd); background:transparent; color:inherit; font:inherit; font-size:16px; outline:none; }
-.global-search-dialog [role=listbox] { padding:6px; overflow:auto; min-height:60px; max-height:48vh; }
-.global-search-dialog [role=option] { display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:8px; cursor:pointer; }
-.global-search-dialog [role=option]:is(:hover,[aria-selected=true]),.global-search-dialog button[aria-pressed=true] { background:var(--gc-hover); }
-.global-search-dialog [role=option] span,.global-search-dialog small { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
-.global-search-dialog [role=option] span { flex:1; }
-.global-search-dialog small { max-width:32%; color:var(--gc-fg-2); }
-.global-search-dialog footer { display:flex; flex-wrap:wrap; gap:3px; padding:6px 9px; border-top:1px solid var(--gc-bd); }
-.global-search-dialog footer button { color:inherit; padding:5px 9px; border-radius:7px; }
-.global-search-dialog p { padding:14px; color:var(--gc-fg-2); }
-
-html[data-theme="as2"] .global-search-dialog {
-  height:min(480px,75dvh); background:var(--gc-card); border-radius:14px;
+html[data-theme="as2"] .global-search-dialog {height:min(480px,75dvh);border-radius:14px;}
+.global-search-field {
+  display:flex;align-items:center;gap:9px;flex:none;margin:14px 14px 6px;height:38px;
+  padding:0 12px;border-radius:8px;background:var(--gc-subtle);color:var(--gc-fg-2);
 }
-html[data-theme="as2"] .global-search-dialog input:focus {
-  border-radius:0!important; outline:0!important; box-shadow:none!important; border-color:var(--gc-bd)!important;
+.global-search-field:focus-within {box-shadow:inset 0 0 0 1px var(--gc-bd-2);}
+.global-search-field input {
+  flex:1;min-width:0;height:100%;padding:0;border:0;color:var(--gc-fg);font:400 14px/20px var(--sans);
 }
-.global-group-title { flex:none; padding:8px 16px 3px; color:var(--gc-fg-2); font-size:12px; }
-.global-search-dialog [role=listbox] { flex:1; max-height:none; min-height:0; }
-.global-search-dialog [role=option] { padding:7px 10px; font-size:13px; }
-.global-search-dialog footer { flex:none; }
-.global-search-dialog [role=option][aria-selected=true],.global-search-dialog footer [aria-pressed=true] {background:color-mix(in srgb,var(--gc-fg) 9%,var(--gc-card));}
+html[data-theme="as2"] .global-search-field input:focus {outline:none!important;box-shadow:none!important;}
+.global-search-nav {
+  flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  margin:0 14px;border-bottom:1px solid var(--gc-bd);
+}
+.global-search-nav [role=tablist] {display:flex;gap:18px;}
+.global-search-nav [role=tab] {
+  position:relative;height:38px;padding:0 3px;color:var(--gc-fg-2);font-size:13px;white-space:nowrap;
+}
+.global-search-nav [role=tab]:hover {color:var(--gc-fg);}
+.global-search-nav [role=tab][aria-selected=true] {color:var(--gc-fg);font-weight:600;}
+.global-search-nav [role=tab][aria-selected=true]::after {
+  content:'';position:absolute;inset:auto 3px -1px;height:2px;background:var(--gc-primary);border-radius:2px;
+}
+.global-search-scope:not([hidden]) {
+  display:flex;align-items:center;position:relative;min-width:0;max-width:44%;color:var(--gc-fg-2);
+}
+.global-search-scope svg {position:absolute;left:7px;pointer-events:none;}
+.global-search-scope select {
+  min-width:0;max-width:100%;field-sizing:content;height:29px;padding-left:28px;
+  color:inherit;font:400 12.5px/20px var(--sans);background-color:transparent;cursor:pointer;
+  border:0;border-radius:6px;text-overflow:ellipsis;white-space:nowrap;
+}
+.global-search-scope select:is(:hover,:open) {background-color:var(--gc-hover);color:var(--gc-fg);}
+@container (max-width:380px) {
+  .global-search-nav [role=tablist] {gap:8px;}
+}
+.global-search-dialog [role=tabpanel] {min-height:0;flex:1;display:flex;flex-direction:column;}
+.global-search-dialog [role=listbox] {padding:6px;overflow:auto;min-height:0;flex:1;}
+.global-search-dialog [role=option] {
+  display:flex;align-items:center;gap:10px;padding:7px 10px;font-size:13px;border-radius:8px;cursor:pointer;
+}
+.global-search-dialog [role=option]:hover {background:var(--gc-hover);}
+.global-search-dialog [role=option][aria-selected=true] {background:color-mix(in srgb,var(--gc-fg) 9%,var(--gc-card));}
+.global-search-dialog [role=option] span,.global-search-dialog small {overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+.global-search-dialog [role=option] span {flex:1;}
+.global-search-dialog small {max-width:32%;color:var(--gc-fg-2);}
+.global-search-dialog p {padding:14px;color:var(--gc-fg-2);}
 
 /* Desktop settings */
 .desktop-settings {
@@ -657,27 +682,28 @@ html[data-theme="as2"] .desktop-settings :focus-visible {outline-color:var(--gc-
 .settings-pair button:hover,.settings-pair select:hover {border-color:var(--gc-bd-2);}
 @supports (appearance:base-select) {
   html[data-theme="as2"] .desktop-settings .settings-pair select,
-  .desktop-settings select::picker(select) {appearance:base-select;}
-  .desktop-settings select::picker-icon {display:none;}
+  html[data-theme="as2"] .global-search-dialog .global-search-scope select,
+  :is(.desktop-settings,.global-search-scope) select::picker(select) {appearance:base-select;}
+  :is(.desktop-settings,.global-search-scope) select::picker-icon {display:none;}
   html[data-theme="as2"] .desktop-settings select:is(:open,:focus-visible) {
     border-color:var(--gc-fg-3);outline:none !important;box-shadow:0 0 0 2px color-mix(in srgb,var(--gc-fg) 8%,transparent);
   }
-  .desktop-settings select::picker(select) {
+  :is(.desktop-settings,.global-search-scope) select::picker(select) {
     position-area:block-end span-inline-start;position-try-fallbacks:flip-block,flip-inline,flip-block flip-inline;
     width:max-content;min-width:max(144px,anchor-size(width));max-width:calc(100vw - 24px);
     max-height:min(332px,45dvh);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
     margin-block:5px;padding:5px;border:1px solid var(--gc-bd-2);border-radius:var(--gc-r-lg);
     background:var(--gc-popover);box-shadow:var(--gc-sh-lg);color:var(--gc-fg);
   }
-  .desktop-settings select option {
+  :is(.desktop-settings,.global-search-scope) select option {
     display:flex;align-items:center;gap:16px;min-height:32px;padding:6px 10px;
     border-radius:var(--gc-r-sm);font:400 13px/20px var(--sans);cursor:pointer;
   }
-  .desktop-settings select option::checkmark {order:1;margin-left:auto;font-size:14px;font-weight:600;color:var(--tw-primary-text,var(--gc-primary));}
-  .desktop-settings select option:hover {background:var(--gc-hover);}
-  .desktop-settings select option:checked {background:color-mix(in srgb,var(--gc-fg) 7%,transparent);font-weight:500;}
-  html[data-theme="as2"] .desktop-settings option:checked:focus-visible {outline:none !important;}
-  html[data-theme="as2"] .desktop-settings option:not(:checked):focus-visible {
+  :is(.desktop-settings,.global-search-scope) select option::checkmark {order:1;margin-left:auto;font-size:14px;font-weight:600;color:var(--tw-primary-text,var(--gc-primary));}
+  :is(.desktop-settings,.global-search-scope) select option:hover {background:var(--gc-hover);}
+  :is(.desktop-settings,.global-search-scope) select option:checked {background:color-mix(in srgb,var(--gc-fg) 7%,transparent);font-weight:500;}
+  html[data-theme="as2"] :is(.desktop-settings,.global-search-scope) option:checked:focus-visible {outline:none !important;}
+  html[data-theme="as2"] :is(.desktop-settings,.global-search-scope) option:not(:checked):focus-visible {
     outline:1px solid var(--gc-fg-3) !important;outline-offset:-1px !important;
   }
 }
