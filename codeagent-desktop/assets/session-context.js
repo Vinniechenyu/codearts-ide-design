@@ -27,8 +27,12 @@ const taskSessionContext = (() => {
     let reply=0,results=0;
     for(let i=0;i<29;i++){
       if(i){
-        reply+=58+i%5*6;
-        results+=i===16 ? 3490 : 75+i*31%91;
+        // The previous step's output first appears in this request.
+        const previous=out[i-1];
+        previous.replyCost=58+i%5*6;
+        previous.resultCost=i===16 ? 3490 : 75+i*31%91;
+        reply+=previous.replyCost;
+        results+=previous.resultCost;
       }
       let event;
       if(i===6)event={label:'技能注入',text:'加载交互回归检查，增加 420 Token'};
@@ -39,7 +43,8 @@ const taskSessionContext = (() => {
         results=205;
       }
       const parts=[640,780,240,i>=19?1060:360,i>=6?420:0,reply,results];
-      out.push({parts,total:total(parts),event});
+      out.push({parts,total:total(parts),event,retained:i>=19 ? i-17 : i,
+        summary:i>=19 ? '第 1–17 步已完成输入触发、推荐排序、键盘切换和提示词填充检查，8 项用例均通过。按 Tab 采纳推荐后，光标后的文字保持不变。后续检查偏好设置、任务完成与会话衔接。' : ''});
     }
     return out;
   }
@@ -48,15 +53,18 @@ const taskSessionContext = (() => {
     const base = [510,680,160,440,0];
     const rest = Math.min(input*.65,Math.max(0,input-total(base)));
     const fixed = base.map(n=>Math.floor((input-rest)*n/total(base)));
-    const reply=previous ? Math.min(Math.round(rest*.58),previous.parts[5]+previous.call.tok) : 0;
-    const tool=previous ? input-total(fixed)-reply : 0;
-    if(!previous)fixed[3]+=input-total(fixed);
-    return [...fixed,reply,tool];
+    const remaining=input-total(fixed);
+    if(!previous)fixed[3]+=remaining;
+    const history=previous ? remaining : 0;
+    const reply=previous?.tools.length ? Math.min(Math.round(rest*.58),previous.parts[5]+previous.call.tok) : history;
+    return [...fixed,reply,history-reply];
   }
 
   function requests(events,agents) {
-    const all=[], byTurn=new Map(), byAgent=new Map();
+    const all=[], byTurn=new Map(), byAgent=new Map(), byBranch=new Map();
+    let messages=[];
     for(const call of events) {
+      if(call.role==='user')messages=[...messages,call];
       if(call.role==='tool'){
         const owner=byTurn.get(call.turn);
         if(owner)owner.tools.push(call);
@@ -64,14 +72,20 @@ const taskSessionContext = (() => {
       }
       if(call.role!=='assistant')continue;
       const agent=call.agent||'main', prev=byAgent.get(agent);
-      const parts=call.context?.parts || estimate(call.inputTok,prev);
-      const row={call,agent,name:agents[agent]?.name||agent,parts,delta:difference(parts,prev?.parts),
+      // Parallel workflow steps can use the same agent. Keep their inputs separate.
+      const branch=JSON.stringify([agent,call.wfStep]);
+      const prior=byBranch.get(branch);
+      const parts=call.context?.parts || estimate(call.inputTok,prior);
+      const past=prior ? [prior,...prior.past] : [];
+      if(call.context?.retained!=null)past.splice(call.context.retained);
+      const row={call,agent,messages,past,name:agents[agent]?.name||agent,parts,delta:difference(parts,prev?.parts),
         index:all.length+1,step:(byTurn.get(call.turn)?.step||0)+1,tools:[],event:call.context?.event};
       if(!all.length)row.event={label:'初始输入',text:'加载系统提示词、工具定义与任务信息'};
       else if(!prev)row.event={label:'智能体启动',text:row.name+' 开始执行'};
       all.push(row);
       byTurn.set(call.turn,row);
       byAgent.set(agent,row);
+      byBranch.set(branch,row);
     }
     return all;
   }
@@ -106,7 +120,7 @@ const taskSessionContext = (() => {
     const legend=pick.map(i=>`<li data-slice="${i}" tabindex="0" data-amount="${format(values[i])}" data-name="${labels[i]}"
       title="${labels[i]} · ${unit==='Token'?num(values[i])+' Token':values[i].toFixed(2)+' s'}">
       ${dot(inks[i])}<span>${labels[i]}</span><b>${format(values[i])}</b><small>${pct(values[i],sum)}</small></li>`).join('');
-    return `<section class="cx-card cx-ring">
+    return `<section class="cx-card cx-ring ${unit==='Token'?'cx-token':'cx-time'}">
       <div class="cx-title"><h3>${title}</h3><small>${caption}</small></div>
       <div class="cx-ring-content">
         <div class="cx-pie">
@@ -129,9 +143,8 @@ const taskSessionContext = (() => {
     const types=[...names,'可用空间','压缩预留','输出预留'];
     const style=i=>`--ink:var(--cx-${i<7?i:'s'+i})`;
     const tip=i=>`${types[i]} · ${num(cells[i])} Token · ${pct(cells[i],b.capacity)}`;
-    return `<div class="cx-overview">
-      ${ring('Token 构成',[...names,'模型输出'],tokens,[0,1,2,3,4,5,6,7],short,'Token','会话累计 · 分类估算')}
-      ${ring('执行耗时',['首 Token 等待','模型生成','工具执行'],[waiting,generate,tools],[5,3,1],time,'累计用时',all.length+' 次模型请求 · '+all.reduce((n,r)=>n+r.tools.length,0)+' 次工具调用')}
+    return `${ring('Token 构成',[...names,'模型输出'],tokens,[0,1,2,3,4,5,6,7],short,'Token','会话累计 · 分类估算')}
+      ${ring('耗时构成',['首 Token 等待','模型生成','工具执行'],[waiting,generate,tools],[5,3,1],time,'累计用时',all[0].call.wfStep ? '并行调用分别计时' : all.length+' 次模型请求 · '+all.reduce((n,r)=>n+r.tools.length,0)+' 次工具调用')}
       <section class="cx-card cx-window">
         <div class="cx-title"><h3>当前上下文</h3><b>${b.pct}%</b><small>${short(b.used)} / ${short(b.capacity)} Token</small>
           <span class="cx-flex"></span><small>可用 ${short(cells[7])}</small></div>
@@ -140,8 +153,7 @@ const taskSessionContext = (() => {
         </div>
         <div class="cx-keys">${cells.map((n,i)=>i===7?'':`<span tabindex="0" data-slice="${i}" title="${tip(i)}">
           <i class="cx-dot" style="${style(i)}"></i>${types[i]} <b>${short(n)}</b></span>`).join('')}</div>
-      </section>
-    </div>`;
+      </section>`;
   }
 
   let data, state;
@@ -228,31 +240,121 @@ const taskSessionContext = (() => {
     </div>`;
   }
 
-  function detail(row) {
-    const {call,parts,delta}=row;
-    const change=total(delta);
-    const width=Math.max(...parts,1);
-    return `<div class="cx-title"><h3>${stamp(row)}</h3>
-      <button type="button" class="cx-link" data-act="twObsStep" data-v="${attr(call.id)}">查看轨迹${ic('chev',13)}</button></div>
-      <div class="cx-request"><span>${esc(row.name)}</span> · ${call.started.slice(0,8)} · ${time(call.dur)}</div>
-      <div class="cx-totals"><strong>${num(call.inputTok)}</strong> Token <span class="${change<0?'cx-down':'cx-up'}">${signed(change)}</span></div>
-      <div class="cx-metrics"><span>输入构成</span><span>Token</span><span>增量</span></div>
-      <div class="cx-breakdown">
-        ${parts.map((value,k)=>`<div title="${names[k]} · ${num(value)} Token · ${pct(value,call.inputTok)}">
-          <span>${names[k]}</span><i><b style="background:var(--cx-${k});width:${100*value/width}%"></b></i>
-          <span>${num(value)}</span><span class="${delta[k]<0?'cx-down':delta[k]>0?'cx-up':''}">${delta[k]?signed(delta[k]):'—'}</span></div>`).join('')}
-      </div>
-      <div class="cx-desc" title="${attr(call.text)}">${esc(call.text)}</div>`;
+  // Use the same prompts, schemas and tool outputs as Trace. Item sizes are
+  // estimates within the selected input, separate from tool execution costs.
+  function groups(row) {
+    const {call,past,parts}=row;
+    const inputs=data.inputs.map(s=>s.id==='runtime'
+      ? {title:'运行环境',text:s.text,weight:180}
+      : {title:'任务范围',text:call.scopeText||s.text,weight:180});
+    if(call.context?.summary)inputs.unshift({title:'前序对话摘要',text:call.context.summary,weight:700});
+    return [
+      data.system ? [{text:data.system.text}] : [],
+      data.tools,
+      row.messages.map(m=>({text:m.text,title:m.started,weight:m.text.length})),
+      inputs,
+      parts[4] ? [{title:'交互回归检查',text:'按场景定位实现和测试文件，分别执行正常与边界用例。\n\n检查输入触发、推荐排序、键盘切换和 Tab 填充。确认关闭推荐后不再提示，并验证任务完成后的推荐与会话衔接。记录失败用例、执行命令和返回结果。'}] : [],
+      past.map(r=>({title:stamp(r),text:r.call.text,source:r.call,weight:r.call.context?.replyCost||r.call.tok})),
+      past.flatMap(r=>r.tools.map(t=>({title:t.tool,text:t.content||t.result,source:t,origin:stamp(r),
+        weight:r.call.context?.resultCost||t.toolTokens})))
+    ];
   }
 
-  function history() {
+  function entryBody(item) {
+    const {text,schema,source,origin}=item;
+    const result=source?.role==='tool';
+    const lines=text ? text.split('\n').length : 0;
+    const args=source?.args && data.json(JSON.parse(source.args));
+    const status={ok:'成功',warn:'失败',wait:'待确认'};
+    const body=`<pre>${esc(text||'')}</pre>`;
+    if(schema)return body+data.json(schema);
+    if(!source)return body;
+    const link=`<button type="button" class="cx-source" data-act="twObsStep" data-v="${attr(source.id)}"
+      aria-label="查看轨迹 · ${attr(origin||item.title)}">${origin||'查看轨迹'}${ic('chev',12)}</button>`;
+    if(!result)return body+(args?`<small>${esc(source.tool)}</small>${args}`:'')+link;
+    return `<div class="cx-entry-meta"><span class="${source.status==='warn'?'err':source.status}">${status[source.status]}</span>${link}</div>
+      ${args||''}<small>结果 · ${lines} 行</small>${body}`;
+  }
+
+  function entries(row,k) {
+    const items=groups(row)[k];
+    if(!items.length)return `<div class="cx-empty">本次输入中没有${names[k]}</div>`;
+    if(items.length===1){
+      const item=items[0];
+      return `<div class="cx-body">${item.title && k!==2 ? `<b>${esc(item.title)}</b>` : ''}${entryBody(item)}</div>`;
+    }
+    const sum=total(items.map(item=>item.weight||1));
+    let used=0;
+    return `<label class="cx-search">${ic('search',13)}<input type="search" placeholder="搜索${names[k]}" aria-label="搜索${names[k]}"></label>
+      ${items.map(item=>{
+        const before=Math.round(used/sum*row.parts[k]);
+        used+=item.weight||1;
+        const count=Math.round(used/sum*row.parts[k])-before;
+        const hint=item.origin ? Object.values(JSON.parse(item.source.args)).join(' ') : item.text;
+        return `<details class="cx-entry" name="cx-entry">
+          <summary>${ic('chev',12)}<b>${esc(item.title)}</b><span title="${attr(hint)}">${esc(hint)}</span>
+          <small title="约 ${num(count)} Token">${num(count)}</small></summary>
+          <div class="cx-body">${entryBody(item)}</div>
+        </details>`;
+      }).join('')}<div class="cx-empty" hidden>没有匹配的内容</div>`;
+  }
+
+  function detail(row) {
+    const {call,parts,delta}=row;
+    const change=total(delta), width=Math.max(...parts,1);
+    const content=groups(row);
+    return `<div class="cx-title"><h3>上下文浏览器</h3>
+      <button type="button" class="cx-link" data-act="twObsStep" data-v="${attr(call.id)}">查看轨迹${ic('chev',13)}</button></div>
+      <div class="cx-request">${stamp(row)} · <span>${esc(row.name)}</span> · ${call.started.slice(0,8)} · ${time(call.dur)}</div>
+      <div class="cx-totals"><strong>${num(call.inputTok)}</strong> Token <span class="${change<0?'cx-down':'cx-up'}">${signed(change)}</span>
+        <div class="cx-desc" title="${attr(call.text)}">${esc(call.text)}</div></div>
+      <div class="cx-metrics"><span>输入构成</span><span>Token</span><span>增量</span></div>
+      <div class="cx-breakdown scroll">
+        ${parts.map((value,k)=>`<details class="cx-category" name="cx-category" data-category="${k}">
+          <summary title="${names[k]} · ${num(value)} Token · ${pct(value,call.inputTok)}">
+            ${ic('chev',13)}${dot(k)}<b>${names[k]}${content[k].length>1?` <small>(${content[k].length})</small>`:''}</b>
+            <i class="cx-mini"><i style="background:var(--cx-${k});width:${100*value/width}%"></i></i>
+            <span>${num(value)}</span><span class="${delta[k]<0?'cx-down':delta[k]>0?'cx-up':''}">${delta[k]?signed(delta[k]):'—'}</span>
+          </summary><div class="cx-items"></div>
+        </details>`).join('')}
+      </div>`;
+  }
+
+  document.addEventListener('toggle',e=>{
+    const el=e.target;
+    if(!el.matches('.cx-category,.cx-entry') || !data)return;
+    const list=el.closest('.cx-breakdown');
+    if(!list)return;
+    if(el.matches('.cx-category')){
+      el.querySelector('.cx-items').innerHTML=el.open ? entries(state.selected,+el.dataset.category) : '';
+      if(el.open)list.scrollTop=el.offsetTop;
+    }else if(el.open){
+      const category=el.closest('.cx-category');
+      el.dataset.returnTop=list.scrollTop;
+      list.scrollTop=category.offsetTop+el.offsetTop-category.querySelector('summary').offsetHeight;
+    }else if(!list.querySelector('.cx-entry[open]')){
+      list.scrollTop=Number(el.dataset.returnTop);
+    }
+  },true);
+
+  document.addEventListener('input',e=>{
+    if(!e.target.matches('.cx-search input'))return;
+    const items=e.target.closest('.cx-items'), q=e.target.value.trim().toLowerCase();
+    let matches=0;
+    for(const entry of items.querySelectorAll('.cx-entry')){
+      entry.hidden=!entry.textContent.toLowerCase().includes(q);
+      if(!entry.hidden)matches++;
+    }
+    items.querySelector('.cx-empty').hidden=matches>0;
+  });
+
+  function graph() {
     const {rows}=data;
     const {selected,duration,area}=state;
     const modes=segment('level','时间线粒度',[['step','步骤'],['turn','轮次']])+segment('mode','Token 统计方式',[['total','总量'],['delta','增量']]);
     const controls=`<button type="button" class="cx-toggle" data-cx="area" aria-pressed="${area}" title="以连续色带显示全程">${ic('expand',13)}全景</button>
       <button type="button" class="cx-toggle" data-cx="duration" aria-pressed="${duration}"><i class="cx-line-key"></i>用时</button>`;
-    return `<div class="cx-history">
-      <section class="cx-card cx-graph">
+    return `<section class="cx-card cx-graph">
         <div class="cx-bar"><h3>上下文时间线</h3><div class="cx-switches">${modes}${controls}</div></div>
         <div class="cx-keys">${names.map((name,k)=>`<span data-layer-key="${k}" tabindex="0">${dot(k)}${name}</span>`).join('')}</div>
         ${chart(rows)}
@@ -262,8 +364,14 @@ const taskSessionContext = (() => {
           <button type="button" data-cx="prev" aria-label="上一个数据点" ${selected===rows[0]?'disabled':''}>${ic('chev',13)}</button>
           <span class="cx-index">${label(selected)}</span>
           <button type="button" data-cx="next" aria-label="下一个数据点" ${selected===rows.at(-1)?'disabled':''}>${ic('chev',13)}</button></div>
-      </section>
-      <aside class="cx-card cx-inspect" aria-label="请求组成">${detail(selected)}</aside>
+      </section>`;
+  }
+
+  function history() {
+    const {selected}=state;
+    return `<div class="cx-history">
+      ${graph()}
+      <aside class="cx-card cx-inspect" aria-label="上下文浏览器"><div class="cx-reading" data-row="${selected.index}">${detail(selected)}</div></aside>
     </div>`;
   }
 
@@ -282,11 +390,12 @@ const taskSessionContext = (() => {
       </button>`).join('')}
     </section>`;
   }
-  function render(events,agents,compressed) {
+  function render(events,agents,compressed,{tools=[],json}={}) {
     const all=requests(events,agents);
-    if(!all.length)return '<div class="tw-overview scroll"><small>暂无模型调用</small></div>';
+    if(!all.length)return {summary:'',detail:''};
     const rows=isTurn()?byTurn(all):all;
-    data={all,rows};
+    data={all,rows,json,system:events.find(e=>e.role==='system'),inputs:events.filter(e=>e.role==='context'),
+      tools:tools.map(t=>({title:t.name,text:t.description,schema:t.schema,weight:JSON.stringify(t.schema).length}))};
     state.selected=rows.find(r=>r.call.id===state.selected?.call.id) || rows.find(r=>r.event?.label==='工具结果') || rows.at(-1);
     if(!all.some(r=>r.event?.label===state.filter))state.filter='全部';
     watchSize.disconnect();
@@ -294,13 +403,20 @@ const taskSessionContext = (() => {
       const root=document.querySelector('.tw-context');
       if(data && root)watchSize.observe(root);
     });
-    return `<div class="tw-context scroll">${summary(all,compressed)}${history()}${eventsCard()}</div>`;
+    return {summary:summary(all,compressed),detail:history()+eventsCard()};
   }
 
   function preview(root,row) {
     const pane=root.querySelector('.cx-inspect');
-    // Preserve the link between pointerdown and click when a column loses focus.
-    if(pane.querySelector('.cx-link')?.dataset.v!==row.call.id)pane.innerHTML=detail(row);
+    // Keep the pinned browser's open entries, search and scroll position on hover.
+    const reading=pane.querySelector('.cx-reading');
+    pane.querySelector('.cx-peek')?.remove();
+    if(row!==state.selected){
+      pane.insertAdjacentHTML('afterbegin',`<div class="cx-peek" inert>${detail(row)}</div>`);
+    }else if(+reading.dataset.row!==row.index){
+      reading.dataset.row=row.index;
+      reading.innerHTML=detail(row);
+    }
   }
   function revealPoint(root) {
     const current=root.querySelector('.cx-col[aria-pressed="true"]');
@@ -358,7 +474,8 @@ const taskSessionContext = (() => {
         state.selected=data.all[key];
       }
       const left=root.querySelector('.cx-scroll').scrollLeft;
-      root.querySelector('.cx-history').outerHTML=history();
+      if(cx==='level'||cx==='event')root.querySelector('.cx-history').outerHTML=history();
+      else root.querySelector('.cx-graph').outerHTML=graph();
       root.querySelector('.cx-scroll').scrollLeft=left;
       focusPoint(root,cx==='event'&&!e.detail);
       if(cx==='event'){
@@ -385,7 +502,7 @@ const taskSessionContext = (() => {
     const root=item?.closest('.tw-context');
     if(!root || !data || (e.relatedTarget && item.contains(e.relatedTarget)))return;
     const {slice,layerKey,key}=item.dataset;
-    const category=layerKey ?? (item.closest('.cx-window,.cx-ring:first-child') && +slice<names.length ? slice : null);
+    const category=layerKey ?? (item.closest('.cx-window,.cx-token') && +slice<names.length ? slice : null);
     if(category!=null){
       root.querySelectorAll('[data-layer]').forEach(el=>el.classList.toggle('cx-dim',enter && el.dataset.layer!==category));
       root.querySelectorAll('[data-layer-key]').forEach(el=>el.classList.toggle('cx-dim',enter && el.dataset.layerKey!==category));

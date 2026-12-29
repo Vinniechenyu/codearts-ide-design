@@ -2357,10 +2357,19 @@
       ['任务完成','delivery','成功后显示下一步','失败时隐藏推荐气泡'],
       ['会话衔接','handoff','点击建议填入提示词','新会话沿用原工作空间']
     ];
+    const completionSnapshot = [
+      '输入框快照 · Tab 填充',
+      '填充前  整理｜，保留原文链接',
+      '推荐项  整理会议纪要',
+      '填充后  整理会议纪要｜，保留原文链接',
+      '光标位置  2 → 6',
+      '✓ 光标后的 7 个字符未改变'
+    ].join('\n');
     return scenarios.flatMap(([name,key,first,second])=>[
       ['checks',`定位${name}相关的实现和用例。`,'repo.search',{query:key},`找到 tests/recommend/${key}.spec.ts`],
       ...[first,second].map(label=>['checks',label,'bash',
-        {command:`pnpm test -t "${label}"`},`PASS  tests/recommend/${key}.spec.ts\n✓ ${label}`]),
+        {command:`pnpm test -t "${label}"`},`PASS  tests/recommend/${key}.spec.ts\n✓ ${label}`+
+          (key==='completion' && label===second ? '\n\n'+completionSnapshot : '')]),
       ['checks',`汇总${name}的验证结果。`,'task.check',{scope:name},`通过 2 项：${first}、${second}。`]
     ]);
   }
@@ -2505,7 +2514,7 @@
     return steps.map((s,i)=>({agent:'main', ...s, step:i+1}));
   }
 
-  const observationLabels = {Overview:'概览', Agent:'智能体', Trace:'轨迹', Context:'上下文', File:'文件'};
+  const observationLabels = {Overview:'概览', Agent:'智能体', Trace:'轨迹', File:'文件'};
   const observationTabs = Object.keys(observationLabels);
   function resetObservation() {
     TW.obsTab = 'Overview';
@@ -2683,12 +2692,11 @@
     const xs = calls.map((_,i)=>requestPosition(i,calls.length));
     const gap = 100/Math.max(1,calls.length-1);
     // Thin labels on narrow charts without dropping any selectable requests.
-    const tickSets=[2,4,9,12].map(limit=>{
+    const tickSets=[2,4,6,9].map(limit=>{
       const intervals=Math.min(calls.length-1,limit);
       return new Set(Array.from({length:intervals+1},(_,i)=>Math.round(i*(calls.length-1)/(intervals||1))));
     });
 
-    const icons = {tokens:['spark','down','send'],latency:['event-trigger','clock','reload'],cache:['doc','folder','check']};
     function panel(title, metrics, chart, series, unit, max, color) {
       const limit=requestLimits[color];
       if(limit)max=Math.max(max,limit*1.25);
@@ -2710,9 +2718,8 @@
           <span class="${tick}">${request}</span><em>${tooltip}</em>
         </button>`;
       }).join('');
-      return `<section class="tw-obs-panel tw-analytics ${color}">
-        <h3>${title}</h3>
-        <dl>${metrics.map(([name,value,suffix],i) => `<div><dt>${name}${twIc(icons[color][i],14)}</dt><dd>${value}<small>${suffix || ''}</small></dd></div>`).join('')}</dl>
+      return `<section class="tw-obs-panel tw-analytics ${color}" aria-label="${title}">
+        <dl>${metrics.map(([name,value,suffix]) => `<div><dt>${name}</dt><dd>${value}${suffix?`<small>${suffix}</small>`:''}</dd></div>`).join('')}</dl>
         <div class="tw-analytics-chart"><div class="tw-trend-title">${chart}${series.length > 1 ? series.map(([label]) => `<span>${label}</span>`).join('') : ''}${thresholdLegend(limit,unit)}</div>
         <div class="tw-trend" role="group" aria-label="${chart}">
           ${[max,max*.75,max/2,max*.25,0].map((v,i) => `<div class="tw-trend-grid${i%2?" minor":""}" style="top:${y(v)}%"><span>${fmtTok(v)}${unit}</span></div>`).join('')}
@@ -2725,17 +2732,31 @@
         </div></div>
       </section>`;
     }
+    const agents = executionAgents(t);
+    const files = getWorkspaceFiles(t);
+    const records = traceRecords(t,events,agents,files,roundReverted(t) ? [] : roundFileChanges(t,files));
+    const tools = [...new Set(records.filter(isTraceTool).map(r=>r.tool))].map(name=>{
+      const [description,params] = traceToolSpecs[name] || ['',{}];
+      return {name,description,schema:traceSchema(params)};
+    });
+    const context = taskSessionContext.render(records,agents,!!TW.ctxCompressed[t.id],{tools,json:traceJson});
     return `<div class="tw-overview scroll">
       ${workflow}
-      ${panel('Token 用量', [
-        ['总消耗 Token',count(input+output)],['输入 Token',count(input)],['输出 Token',count(output)]
-      ], '输入 Token 趋势', [['输入 Token',calls.map(c=>c.inputTok)]], '', Math.ceil(Math.max(...calls.map(c=>c.inputTok))/2000)*2000, 'tokens')}
-      ${panel('模型调用性能', [
-        ['输出速率',speed,'tok/s'],['平均 TTFT',ttft,'s'],['模型平均用时',duration,'s']
-      ], '模型请求响应趋势', [['响应耗时',calls.map(c=>c.dur)],['TTFT',calls.map(c=>parseFloat(c.ttft))]], 's', Math.ceil(Math.max(...calls.map(c=>c.dur))), 'latency')}
-      ${panel('上下文缓存', [
-        ['非缓存输入',count(input-cached)],['缓存读取',count(cached)],['缓存命中率',hitRate,'%']
-      ], '缓存命中趋势', [['缓存命中率',calls.map(c=>c.inputTok ? +(100*c.cacheRead/c.inputTok).toFixed(1) : 0)]], '%', 100, 'cache')}
+      <div class="tw-context">
+        <div class="cx-overview">
+          ${panel('Token 用量', [
+            ['总消耗 Token',count(input+output)],['输入 Token',count(input)],['输出 Token',count(output)]
+          ], '输入 Token 趋势', [['输入 Token',calls.map(c=>c.inputTok)]], '', Math.ceil(Math.max(...calls.map(c=>c.inputTok))/2000)*2000, 'tokens')}
+          ${panel('模型调用性能', [
+            ['输出速率',speed,'tok/s'],['平均 TTFT',ttft,'s'],['模型平均用时',duration,'s']
+          ], '模型响应趋势', [['响应耗时',calls.map(c=>c.dur)],['TTFT',calls.map(c=>parseFloat(c.ttft))]], 's', Math.ceil(Math.max(...calls.map(c=>c.dur))), 'latency')}
+          ${panel('上下文缓存', [
+            ['非缓存输入',count(input-cached)],['缓存读取',count(cached)],['缓存命中率',hitRate,'%']
+          ], '缓存命中率趋势', [['缓存命中率',calls.map(c=>c.inputTok ? +(100*c.cacheRead/c.inputTok).toFixed(1) : 0)]], '%', 100, 'cache')}
+          ${context.summary}
+        </div>
+        ${context.detail}
+      </div>
     </div>`;
   }
 
@@ -2929,9 +2950,6 @@
   function renderObservationSummary(t) {
     const steps = getTraceSteps(t);
     if (TW.obsTab === 'Overview') return renderObservationOverview(t,steps);
-    if (TW.obsTab === 'Context') {
-      return taskSessionContext.render(steps, executionAgents(t), !!TW.ctxCompressed[t.id]);
-    }
     return `<div class="tw-obs-summary scroll">
       ${TW.obsTab === 'File' ? renderFileRecords(t,steps) : renderAgentRecords(t,steps)}
     </div>`;
@@ -2951,6 +2969,13 @@
       id,role,text,agent:'main',lane:'input',turn:anchor.turn,started:anchor.started,
       dur:0,status:'ok',snapshot:true
     });
+    const stages = new Map(getWfAllSteps(t).map(step=>[step.id,step]));
+    const scope = id=>{
+      const stage = stages.get(id);
+      return stage
+        ? `工作流：${t.title}  ·  当前步骤：${stage.label}  ·  ${stage.prompt || stage.summary || wfStatusText[stage.st]}`
+        : `任务：${t.title}  ·  可用文件：${files.map(f=>f.path).join('、')}`;
+    };
     const records = [];
     if (first.role==='user') {
       records.push(snapshots('system','system',first,`你是 ${agents.main.name}，负责在「${workspace.label}」中执行任务。先核对任务要求和关联文件，再按步骤执行。汇总结果时注明依据和未完成项。`));
@@ -2959,17 +2984,15 @@
     let requestNo = 0;
     for (const event of steps) {
       if (event===request) {
-        const stage = getWfAllSteps(t).find(step=>step.id===request.wfStep);
         records.push(snapshots('runtime','context',request,[
           `工作空间：${workspace.label}`,`运行环境：${runtime}`,`模型：${observationModel(t)}`,
           t.branch && `分支：${t.branch}`,`Session ID：${sessionId}`
         ].filter(Boolean).join('  ·  ')));
-        records.push(snapshots('scope','context',request,stage
-          ? `工作流：${t.title}  ·  当前步骤：${stage.label}  ·  ${stage.prompt || stage.summary || wfStatusText[stage.st]}`
-          : `任务：${t.title}  ·  可用文件：${files.map(f=>f.path).join('、')}`));
+        records.push(snapshots('scope','context',request,scope(request.wfStep)));
       }
       const s = {...event};
       if (s.role==='assistant') {
+        if (s.wfStep) s.scopeText = scope(s.wfStep);
         s.requestNo = ++requestNo;
         s.request = (models.get(s.turn)?.request || 0)+1;
         models.set(s.turn,s);
@@ -3261,6 +3284,11 @@
     bash:['在当前工作空间执行命令。',{command:'命令内容'}]
   };
 
+  function traceSchema(params) {
+    const properties = Object.fromEntries(Object.entries(params).map(([key,description])=>[key,{type:'string',description}]));
+    return {type:'object',properties,required:Object.keys(params)};
+  }
+
   function traceJson(json) {
     const text = JSON.stringify(json,null,2);
     return `<pre class="tw-log-json">${text.split(/("(?:\\.|[^"\\])*"\s*:?)/g).map((part,i)=>
@@ -3325,9 +3353,7 @@
         const spec = traceToolSpecs[s.tool];
         if (spec) {
           const [description,params] = spec;
-          const properties = Object.fromEntries(Object.entries(params).map(([key,description])=>[key,{type:'string',description}]));
-          tabs.set('schema',['Schema',`<b>${esc(s.tool)}</b><p>${esc(description)}</p>`+
-            traceJson({type:'object',properties,required:Object.keys(params)})]);
+          tabs.set('schema',['Schema',`<b>${esc(s.tool)}</b><p>${esc(description)}</p>`+traceJson(traceSchema(params))]);
         }
       } else if (assistant) {
         const input = records.filter(r=>r.snapshot || (r.turn===s.turn && r.role==='user'));
@@ -6546,7 +6572,6 @@
     TW.obsTaskId='T-2110';
     TW.obsSession=null;
     resetObservation();
-    TW.obsTab='Context';
     render();
   }
   window.addEventListener('hashchange',previewContext);
