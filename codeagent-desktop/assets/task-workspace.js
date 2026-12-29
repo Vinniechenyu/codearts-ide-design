@@ -27,7 +27,7 @@
     // Observability trace tool (观测看板)
     obsTab: 'Overview',
     traceView: 'list',
-    traceMode: 'duration',      // 'duration' | 'turns' | 'calls'
+    traceMode: 'duration',      // 'duration' | 'calls'
     traceQuery: '',
     traceKind: '',
     traceRange: null,
@@ -38,7 +38,9 @@
     obsAgentsFolded: false,
     obsGraphStep: null,
     traceSelectedId: null,
-    traceInspTab: 'summary', // 'summary' | 'preview' | 'raw'
+    traceInspTab: 'summary',
+    traceRequest: false,
+    traceFolded: new Set(),
     traceInspOpen: false,
     // Global Observability Dashboard (左侧导航 观测看板)
     obsRange: '7d',          // '1d' | '7d' | '30d'
@@ -2377,13 +2379,13 @@
         turn++;
         for(const s of base)if(s.role==='user')emit(s);
         const rounds=[
-          ['context','查找关联说明','space.search',{query:step.label},'已匹配需求说明与执行记录'],
-          ['context','核对任务约束','read',{file_path:'docs/notes.md'},'已读取任务说明'],
-          ['review','定位关联变更','git.diff',{ref:t.branch||'HEAD'},'已取得当前分支的变更摘要'],
-          ['review','检查上下游依赖','repo.search',{query:step.agent||step.label},'已定位关联模块'],
-          ['checks','核对验收项','task.check',{scope:step.label},'已关联验收项']
+          ['context',`先在工作空间检索「${step.label}」的需求说明和历史执行记录。`,'space.search',{query:step.label},`找到「${t.title}」的任务说明 docs/notes.md 和执行记录 ${t.id}`],
+          ['context',`读取任务说明，核对「${step.label}」的范围和验收要求。`,'read',{file_path:'docs/notes.md'},'验收要点：结果完整、来源可追溯，覆盖首屏与异常边界'],
+          ['review',`对比当前分支与工作区，定位「${step.label}」涉及的文件。`,'git.diff',{ref:t.branch||'HEAD'},'已取得当前分支的变更摘要'],
+          ['review',`沿「${step.agent||step.label}」的调用链检查依赖和对应的回归用例。`,'repo.search',{query:step.agent||step.label},'关联模块：src/task/list.ts、src/task/resource.ts，测试入口 tests/task-list.spec.ts'],
+          ['checks',`按任务说明逐项核对「${step.label}」的验收范围。`,'task.check',{scope:step.label},'已关联验收项：结果完整性、来源追溯、首屏与异常处理']
         ];
-        if(!steps.length || seed%2)rounds.push(['checks','读取回归用例','read',{file_path:'tests/task-list.spec.ts'},'已读取回归测试文件']);
+        if(!steps.length || seed%2)rounds.push(['checks','检查首次加载时数据为空的边界用例。','read',{file_path:'tests/task-list.spec.ts'},'normalizeTaskList(undefined) 的预期结果为空数组']);
         for(const [i,[agent,description,tool,params,result]] of rounds.entries()){
           if(i && i!==3)turn++;
           const id='ctx-'+index+'-'+i;
@@ -2396,7 +2398,7 @@
           const outTok=Math.round(gen*tps),reasonTok=130+(seed+i*59)%310;
           const args=JSON.stringify(params);
           emit({id,agent,role:'assistant',lane:'model',status:'ok',dur:+(ttft+gen).toFixed(2),
-            text:description+' · '+step.label,tool,args,ttft:ttft+' s',gen:gen+' s',tps:tps+' tok/s',
+            text:description,tool,args,ttft:ttft+' s',gen:gen+' s',tps:tps+' tok/s',
             inputTok,cacheRead:Math.round(inputTok*(54+(seed+i*7)%38)/100),outTok,reasonTok,tok:outTok+reasonTok,
             ...(slow?{inefficient:'首 Token 等待超过 1.4 秒'}:{})});
           const call={id:id+'-tool',agent,role:'tool',lane:'tools',tool,args,tok:0};
@@ -2449,7 +2451,7 @@
     const files = getWorkspaceFiles(t);
     const f0 = 'src/task/list.ts', f1 = 'src/task/resource.ts';
     const steps = [
-      { id: 's1', turn: 1, step: 1, role: 'user', lane: 'input', status: 'ok', dur: 0.1, tok: 142, reasonTok: 0, outTok: 142, ttft: '-', gen: '-', tps: '-', started: '14:12:03.112', text: t.title, thinking: '', tool: '', args: '', result: '' },
+      { id: 's1', turn: 1, step: 1, role: 'user', lane: 'input', status: 'ok', dur: 0.1, tok: 142, reasonTok: 0, outTok: 142, ttft: '-', gen: '-', tps: '-', started: '14:12:03.112', text: t.launchConfig?.prompt || t.title, thinking: '', tool: '', args: '', result: '' },
       { id: 's2', turn: 1, step: 2, role: 'assistant', lane: 'model', status: 'ok', dur: 2.8, inputTok: 3840, cacheRead: 2688, tok: 684, reasonTok: 512, outTok: 172, ttft: '0.84 s', gen: '1.96 s', tps: '87.8 tok/s', started: '14:12:03.240', text: `先定位「${ws}」下的相关源码与上下游调用链，确认改动边界与兼容性约束。`, thinking: `用户目标：${t.title}。先读取核心入口文件与上下文规则，避免盲改。`, tool: 'read', args: JSON.stringify({file_path:f0}), result: '' },
       { id: 's3', fileStart:1, turn: 1, step: 3, role: 'tool', lane: 'tools', status: 'ok', dur: 0.22, tok: 0, reasonTok: 0, outTok: 0, ttft: '-', gen: '0.22 s', tps: '-', started: '14:12:06.140', text: '', tool: 'read', args: JSON.stringify({file_path:f0}), result: `Read ${f0}` },
       { id: 's4', fileStart:1, turn: 1, step: 4, role: 'tool', lane: 'tools', status: 'ok', dur: 0.19, tok: 0, reasonTok: 0, outTok: 0, ttft: '-', gen: '0.19 s', tps: '-', started: '14:12:06.360', text: '', tool: 'read', args: JSON.stringify({file_path:f1}), result: `Read ${f1}` },
@@ -2503,6 +2505,8 @@
     TW.traceSelectedId = null;
     TW.traceInspOpen = false;
     TW.traceInspTab = 'summary';
+    TW.traceRequest = false;
+    TW.traceFolded.clear();
   }
 
   function renderObservationInfo(t) {
@@ -2791,9 +2795,13 @@
     </tr>`;
   }
 
-  function renderAgentDetail(task,agent,events,calls,tools,duration,usage) {
+  function observationModel(task) {
     const config=task.launchConfig;
-    const model=config?.modelId ? desktopModels.resolve(config.modelId).name : config?.stack?.split(' · ')[0] || 'GLM-5';
+    return config?.modelId ? desktopModels.resolve(config.modelId).name : config?.stack?.split(' · ')[0] || 'GLM-5';
+  }
+
+  function renderAgentDetail(task,agent,events,calls,tools,duration,usage) {
+    const model=observationModel(task);
     const title=events[0]?.agent==='main'?'主会话 Agent':agent.name;
     return `<section class="tw-agent-detail" aria-label="${obsAttr(title)}执行详情">
       <header><h4>${esc(title)} · 执行详情</h4><span>开始时间 ${events[0]?.started || '—'}</span><span>模型 ${calls.length?esc(model):'—'}</span></header>
@@ -2902,7 +2910,68 @@
     </div>`;
   }
 
-  const traceTypes = {user:'用户输入',assistant:'模型调用',tool:'工具调用',warn:'异常',slow:'低效'};
+  const traceRoles = {system:'系统',user:'用户',context:'上下文',assistant:'助手',tool:'工具',subtool:'子调用'};
+  const traceTypes = {system:'系统提示词',user:'用户输入',context:'运行上下文',assistant:'模型调用',tool:'工具调用',subtool:'工具子调用',warn:'异常',slow:'低效',wait:'待确认'};
+
+  // Project the demo session into a message stream without counting prompt/context
+  // snapshots as calls. A turn owns its requests even when parallel turns interleave.
+  function traceRecords(t,steps,agents,files,changes) {
+    if (!steps.length) return [];
+    const {workspace,runtime,sessionId} = observationSession(t);
+    const first = steps[0];
+    const request = steps.find(s=>s.role==='assistant') || first;
+    const snapshots = (id,role,anchor,text) => ({
+      id,role,text,agent:'main',lane:'input',turn:anchor.turn,started:anchor.started,
+      dur:0,status:'ok',snapshot:true
+    });
+    const records = [];
+    if (first.role==='user') {
+      records.push(snapshots('system','system',first,`你是 ${agents.main.name}，负责在「${workspace.label}」中执行任务。先核对任务要求和关联文件，再按步骤执行。汇总结果时注明依据和未完成项。`));
+    }
+    const models = new Map();
+    let requestNo = 0;
+    for (const event of steps) {
+      if (event===request) {
+        const stage = getWfAllSteps(t).find(step=>step.id===request.wfStep);
+        records.push(snapshots('runtime','context',request,[
+          `工作空间：${workspace.label}`,`运行环境：${runtime}`,`模型：${observationModel(t)}`,
+          t.branch && `分支：${t.branch}`,`Session ID：${sessionId}`
+        ].filter(Boolean).join('  ·  ')));
+        records.push(snapshots('scope','context',request,stage
+          ? `工作流：${t.title}  ·  当前步骤：${stage.label}  ·  ${stage.prompt || stage.summary || wfStatusText[stage.st]}`
+          : `任务：${t.title}  ·  可用文件：${files.map(f=>f.path).join('、')}`));
+      }
+      const s = {...event};
+      if (s.role==='assistant') {
+        s.requestNo = ++requestNo;
+        s.request = (models.get(s.turn)?.request || 0)+1;
+        models.set(s.turn,s);
+      } else if (s.role==='tool') {
+        const parent = models.get(s.turn);
+        s.parentId = parent?.id;
+        s.request = parent?.request;
+        if (s.status==='ok' && s.tool==='read') {
+          const path = JSON.parse(s.args).file_path;
+          const file = files.find(f=>f.path===path);
+          if (file) {
+            s.content = file.content;
+            s.result = `${file.content.split('\n').length} 行 · ${file.content.slice(0,180).replace(/\s+/g,' ').trim()}`;
+          }
+        } else if (s.status==='ok' && s.tool==='git.diff') {
+          s.result = changes.length ? changes.map(c=>`${c.path} +${c.add} −${c.del}`).join('，') : '工作区无变更';
+          s.content = changes.map(c=>[c.path,...c.lines.map(([kind,,line])=>({add:'+ ',del:'- ',ctx:'  '}[kind])+line)].join('\n')).join('\n\n');
+        }
+      }
+      records.push(s);
+      // The demo workspace search fans out to two indexes inside the same tool span.
+      if (s.role==='tool' && s.tool==='space.search' && s.status==='ok' && s.id.startsWith('ctx-')) {
+        const sub = {...s,role:'subtool',parentId:s.id,modelId:s.parentId,dur:s.dur/2};
+        records.push({...sub,id:s.id+'-docs',tool:'doc.search',result:`docs/notes.md · ${t.title}`});
+        records.push({...sub,id:s.id+'-history',started:traceClock(s,sub.dur),tool:'history.search',result:`${t.id} · ${t.now || t.title}`});
+      }
+    }
+    return records;
+  }
 
   function filterFileRows(bar) {
     const query=bar.querySelector('input').value.trim().toLowerCase();
@@ -2965,104 +3034,302 @@
     </div>`;
   }
 
-  // The strip and waterfall use the same coordinates. Real time preserves gaps and parallel calls.
+  // Stack overlapping spans locally so unrelated requests keep their full height.
   function traceLayout(events) {
-    const mode = TW.traceMode;
+    const duration = TW.traceMode==='duration';
     const clock = s => Date.parse('2000-01-01T'+s.started+'Z');
     const start = clock(events[0]);
-    const turns = new Map();
-    for (const s of events) {
-      if (!turns.has(s.turn)) turns.set(s.turn,{index:turns.size,count:0,next:0});
-      turns.get(s.turn).count++;
-    }
-    const lanes = {input:[],model:[],tools:[]};
+    const lanes = new Map();
     const spans = events.map((s,i)=>{
-      const turn = turns.get(s.turn);
-      const x = mode==='duration' ? ((clock(s)-start+86400000)%86400000)/1000
-        : mode==='turns' ? turn.index+turn.next++/turn.count : i;
-      const width = mode==='duration' ? s.dur : mode==='turns' ? 1/turn.count : 1;
-      const lane = lanes[s.lane];
+      const x = duration ? ((clock(s)-start+86400000)%86400000)/1000 : i;
+      const end = x+(duration ? s.dur : 1);
+      let lane = lanes.get(s.lane);
+      if (!lane || lane.every(t=>t<=x)) {
+        lane = [];
+        lanes.set(s.lane,lane);
+      }
       let level = 0;
-      while (lane[level]>x+0.0001) level++;
-      lane[level] = x+width;
-      return {s,x,end:x+width,level};
+      while (lane[level]>x) level++;
+      lane[level] = Math.max(end,x+.001);
+      return {s,x,end,level,lane};
     });
-    const total = Math.max(...spans.map(d=>d.end));
+    const total = Math.max(.001,...spans.map(d=>d.end));
     for (const d of spans) {
       d.x /= total;
       d.end /= total;
     }
-    return {spans,total,lanes};
+    return {spans,total};
   }
 
   function inTraceRange(x,end,range) {
-    return !range || (end>range[0] && x<range[1]);
+    return !range || (end>=range[0] && x<=range[1]);
   }
 
-  function traceTicks(total,turns) {
+  function traceTicks(total) {
     const duration = TW.traceMode==='duration';
+    if (duration && total<=.001) return '<span style="left:0">0s</span>';
     const divisions = 5 * Math.ceil(TW.traceZoom);
     const n = duration ? divisions : Math.min(divisions,total);
     return Array.from({length:n},(_,i)=>{
       const pos = duration ? total*i/n : Math.floor(total*i/n);
-      const label = duration ? +pos.toFixed(total/n<.1 ? 3 : 1)+'s' : (TW.traceMode==='turns'?'T'+turns[pos]:pos+1);
+      const label = duration ? +pos.toFixed(total/n<.1 ? 3 : 1)+'s' : pos+1;
       return `<span style="left:${100*pos/total}%">${label}</span>`;
     }).join('');
   }
 
+  const isTraceTool = s => s.role==='tool' || s.role==='subtool';
+  const traceFlag = s => s.status==='warn'?'异常':s.inefficient?'低效':s.status==='wait'?'待确认':'';
+  const traceClock = (s,seconds) => new Date(Date.parse('2000-01-01T'+s.started+'Z')+Math.round(seconds*1000)).toISOString().slice(11,23);
+
+  function traceBadge(role) {
+    return `<span class="tw-tr-badge ${role}" title="${traceTypes[role]}">${traceRoles[role]}</span>`;
+  }
+
+  function traceFolds(records) {
+    const groups = new Map();
+    for (const s of records) {
+      if (s.role==='system') continue;
+      const keys = ['turn:'+s.turn];
+      if (s.role==='assistant') keys.push('call:'+s.id);
+      if (s.role==='tool') keys.push('call:'+s.parentId,'sub:'+s.id);
+      if (s.role==='subtool') keys.push('call:'+s.modelId,'sub:'+s.parentId);
+      for (const key of keys) {
+        if (!groups.has(key)) groups.set(key,[]);
+        groups.get(key).push(s);
+      }
+    }
+    for (const [key,items] of groups) {
+      if (items.length<2 || (!key.startsWith('turn:') && !key.endsWith(':'+items[0].id))) groups.delete(key);
+    }
+    return groups;
+  }
+
+  function traceFoldTools(groups) {
+    const duration = TW.traceMode==='duration';
+    return `<div class="tw-log-actions" role="group" aria-label="时间与折叠">
+      <button type="button" data-act="twTraceMode" data-v="${duration?'calls':'duration'}" aria-pressed="${duration}" title="${duration?'切换等幅显示':'按实际时长显示'}">${ic('clock',13)}时长</button>
+      ${[['turn','轮次'],['call','调用'],['sub','子调用']].map(([type,label])=>{
+        const keys = [...groups.keys()].filter(key=>key.startsWith(type+':'));
+        const folded = keys.length>0 && keys.every(key=>TW.traceFolded.has(key));
+        const title = (folded?'展开':'折叠')+'全部'+label;
+        return `<button type="button" data-act="twTraceFold" data-v="${type}" data-groups="${obsAttr(keys.join(' '))}"
+          aria-pressed="${folded}" aria-label="${title}" title="${title}" ${keys.length?'':'disabled'}><span aria-hidden="true">${folded?'⊞':'⊟'}</span>${label}</button>`;
+      }).join('')}
+    </div>`;
+  }
+
+  function traceLedgerRow(s,agent,active,activeTurn,first,groups,inside) {
+    const turnKey = 'turn:'+s.turn;
+    const callKey = 'call:'+(s.role==='assistant'?s.id:s.role==='tool'?s.parentId:s.modelId);
+    const subKey = 'sub:'+(s.role==='tool'?s.id:s.parentId);
+    const owns = [], ancestors = [];
+    const fold = (key,owner) => {
+      if (groups.has(key)) (owner ? owns : ancestors).push(key);
+    };
+    if (s.role!=='system') fold(turnKey,first);
+    if (s.role==='assistant'||isTraceTool(s)) fold(callKey,s.role==='assistant');
+    if (isTraceTool(s)) fold(subKey,s.role==='tool');
+    const collapsed = owns.find(key=>TW.traceFolded.has(key));
+    const toggle = s.role==='assistant' && owns.includes(callKey) ? callKey : owns[0];
+    const flag = traceFlag(s);
+    const isTool = isTraceTool(s);
+    const role = s.role;
+    const label = `第 ${s.turn} 轮`;
+    const requestLabel = `请求 ${s.requestNo}`;
+    const turn = first ? `<button type="button" class="tw-log-turn" data-act="twTraceFold" data-v="${turnKey}"
+      aria-expanded="${!TW.traceFolded.has(turnKey)}" aria-label="${label}" ${groups.has(turnKey)?'':'disabled'}
+      title="${TW.traceFolded.has(turnKey)?'展开':'折叠'}${label}"><span>${label}</span><span>#${s.turn}</span></button>` : '';
+    const request = role==='assistant' ? `<button type="button" class="tw-log-dot" aria-label="${requestLabel}" data-label="${requestLabel}"
+      data-act="twTraceRequest" data-v="${obsAttr(s.id)}" aria-pressed="${active && TW.traceRequest}"></button>` : '';
+    let summary = '';
+    if (collapsed) {
+      const items = groups.get(collapsed);
+      const calls = items.filter(row=>row.role===(collapsed===subKey?'subtool':'tool'));
+      const info = collapsed===turnKey
+        ? `${items.filter(row=>row.role==='assistant').length} 步 · ${calls.length} 次工具调用`
+        : `${calls.length} 次${collapsed===subKey?'子':'工具'}调用 · ${[...new Set(calls.map(row=>row.tool))].join('、')}`;
+      summary = `<button type="button" class="tw-log-summary" data-act="twTraceFold" data-v="${obsAttr(collapsed)}" aria-expanded="false">
+        ${ic('more',13)}<span>${esc(info)}</span>${ic('chev',12)}</button>`;
+    }
+    const body = isTool
+      ? `<span class="tw-log-call"><b>${esc(s.tool)}</b><span>${esc(s.args)}</span></span>
+          <span class="tw-log-result"><i aria-hidden="true">→</i><span>${esc(s.result)}</span></span>`
+      : `<span class="tw-log-text">${role==='system'?'初始系统提示词':esc(s.text)}</span>`;
+    const hint = toggle ? '双击'+(collapsed?'展开':'折叠')+(toggle===turnKey?'本轮':toggle===callKey?'工具调用':'子调用') : '';
+    return `<div class="tw-log-item ${role} ${activeTurn && role!=='system'?'in-turn':''} ${first?'first':''} ${ancestors.some(k=>TW.traceFolded.has(k))?'folded':''}"
+      data-ancestors="${obsAttr(ancestors.join(' '))}" data-fold="${obsAttr(collapsed || toggle || '')}">
+      ${turn}${request}
+      <button type="button" class="tw-tr-row tw-log-row ${s.lane} is-${s.status} ${active&&!TW.traceRequest?'on':''}" aria-pressed="${active&&!TW.traceRequest}"
+        data-act="twTraceSelect" data-v="${obsAttr(s.id)}" ${inside?'':'hidden'} ${hint?'title="'+hint+'"':''}>
+        <span class="tw-log-kind">${traceBadge(role)}</span>
+        <span class="tw-log-body">${body}</span>
+        ${flag?`<span class="tw-tr-flag">${flag}</span>`:''}
+        ${s.snapshot?'':`<span class="tw-log-agent" title="${obsAttr(agent.name)}">${esc(agent.name)}</span><span class="tw-tr-dur">${s.dur.toFixed(2)}s</span>`}
+      </button>${summary}
+    </div>`;
+  }
+
   function renderTrajectory(layout, selected, agents) {
-    const {spans,total,lanes} = layout;
+    const {spans,total} = layout;
     const range = TW.traceRange;
     const [a,b] = range || [0,1];
-    const turns = [...new Set(spans.map(d=>d.s.turn))];
-    const ticks = traceTicks(total,turns);
+    const ticks = traceTicks(total);
     const points = [], rows = [];
-    for (const {s,x,end,level} of spans) {
+    const groups = traceFolds(spans.filter(d=>inTraceRange(d.x,d.end,range)).map(d=>d.s));
+    const byTurn = new Map();
+    for (const {s,x,end,level,lane:stack} of spans) {
       const active = TW.traceInspOpen && selected?.id===s.id;
       const inside = inTraceRange(x,end,range);
       const agent = agents[s.agent || 'main'];
-      const state = s.status==='warn'?'异常':s.inefficient?'低效':s.status==='wait'?'待确认':'';
       const lane = ['input','model','tools'].indexOf(s.lane);
-      const count = lanes[s.lane].length;
-      const name = s.role==='tool' ? s.tool : traceTypes[s.role];
-      const info = s.role==='tool' ? s.args+' → '+s.result : s.text;
-      const tip = esc(`第 ${s.turn} 轮 · 步骤 ${s.step} · ${agent.name} · ${name} · ${s.started} · ${s.dur} s`).replaceAll('"','&quot;');
-      const style = `--x:${x*100}%;--w:${(end-x)*100}%;--ttft:${Math.min(100,(parseFloat(s.ttft)||0)*100/s.dur)}%`;
+      const count = stack.length;
+      const name = isTraceTool(s) ? s.tool : traceTypes[s.role];
+      const tip = obsAttr([`${name} · 第 ${s.turn} 轮 · ${agent.name}`,
+        s.snapshot?s.started:`${s.started} → ${traceClock(s,s.dur)}`,
+        !s.snapshot && `耗时 ${Math.round(s.dur*1000)} ms`,
+        s.role==='assistant' && `首 Token ${s.ttft} · 生成 ${s.gen}`
+      ].filter(Boolean).join('\n'));
+      const style = `--x:${x*100}%;--w:${(end-x)*100}%;--ttft:${Math.min(100,(parseFloat(s.ttft)||0)*100/(s.dur||1))}%`;
       const tone = `${s.lane} ${s.status==='ok'?'':'is-'+s.status} ${active?'on':''}`;
-      points.push(`<button type="button" class="tw-tr-point ${tone} ${inside?'':'dim'}" style="${style};--y:${(lane+(level+.5)/count)*100/3}%;--h:${Math.min(6,14/count-1)}px"
-        data-x="${x}" data-end="${end}" title="${tip}" aria-label="${tip}" aria-pressed="${active}" data-act="twTracePoint" data-v="${s.id}"><i></i></button>`);
-      rows.push(`<button type="button" class="tw-tr-row ${tone}" ${inside?'':'hidden'} aria-pressed="${active}"
-        data-act="twTraceSelect" data-v="${s.id}" title="${tip}" style="${style}">
-        <span class="tw-turn-index">T${s.turn}</span>
-        <span class="tw-tr-name"><span class="tw-tr-icon">${ic({user:'user',assistant:'bot',tool:'term'}[s.role],13)}</span>
-          <b>${esc(name)}</b><span class="tw-tr-content">${esc(info)}</span>
-          ${state?`<span class="tw-tr-flag">${state}</span>`:''}</span>
-        ${agentLabel(agent)}
-        <span class="tw-tr-dur">${s.dur.toFixed(2)}s</span>
-        <span class="tw-tr-water"><span><i></i></span></span>
-      </button>`);
+      points.push(`<button type="button" class="tw-tr-point ${tone} ${inside?'':'dim'}" style="${style};--y:${(lane+(level+.5)/count)*100/3}%;--h:${Math.max(2,Math.min(7,14/count-1))}px"
+        data-x="${x}" data-end="${end}" data-tip="${tip}" aria-label="${tip}" aria-pressed="${active}" data-act="twTracePoint" data-v="${obsAttr(s.id)}"><i></i></button>`);
+      if (!byTurn.has(s.turn)) byTurn.set(s.turn,[]);
+      byTurn.get(s.turn).push({s,agent,active,inside});
     }
     const timeline = `<div class="tw-trajectory">
       <div class="tw-lane-names"><span>输入</span><span>模型</span><span>工具</span></div>
       <div class="tw-tr-viewport"><div class="tw-tr-track" role="group" tabindex="0" aria-label="轨迹时间线" aria-description="点击定位，拖动框选。方向键移动选区，Shift 加方向键调整范围，Esc 清除选区。">
-        <div class="tw-tr-ticks" data-total="${total}" data-turns="${turns.join(',')}" aria-hidden="true">${ticks}</div>
+        <div class="tw-tr-ticks" data-total="${total}" aria-hidden="true">${ticks}</div>
         <div class="tw-tr-points">${points.join('')}</div>
+        <div class="tw-tr-guide" hidden></div>
         <div class="tw-tr-window" ${range?'':'hidden'} style="left:${a*100}%;right:${(1-b)*100}%">
           ${[a,b].map((v,i)=>`<span role="slider" tabindex="0" data-edge="${i}" aria-label="选区${i?'结束':'开始'}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(100*v)}"></span>`).join('')}
         </div>
       </div></div>
     </div>`;
-    return {timeline,rows:`<div class="tw-tr-columns"><span>轮次</span><span>轨迹</span><span>执行 Agent</span><span>耗时</span><span>瀑布图</span></div>${rows.join('')}<div class="tw-tr-no-events">选区内暂无轨迹</div>`};
+    for (const [turn,items] of byTurn) {
+      const first = items.find(r=>r.inside && r.s.role!=='system');
+      const activeTurn = TW.traceInspOpen && selected?.turn===turn && selected.role!=='system';
+      for (const item of items) {
+        rows.push(traceLedgerRow(item.s,item.agent,item.active,activeTurn,item===first,groups,item.inside));
+      }
+    }
+    return {timeline,groups,rows:rows.join('')+'<div class="tw-tr-no-events">选区内暂无轨迹</div>'};
+  }
+
+  // Input shapes for the prototype's tools, independent of the current argument values.
+  const traceToolSpecs = {
+    'space.search':['检索工作空间中的文档和历史执行记录。',{query:'搜索关键词'}],
+    'doc.search':['匹配工作空间中的文档。',{query:'搜索关键词'}],
+    'history.search':['查找相关任务的历史记录。',{query:'搜索关键词'}],
+    'repo.search':['在代码仓库中查找相关模块和测试文件。',{query:'模块或任务名称'}],
+    'git.diff':['比较工作区与指定版本，返回文件差异。',{ref:'分支或版本'}],
+    'task.check':['核对任务范围和验收要求。',{scope:'待检查的任务范围'}],
+    'task.start':['启动工作流中的子任务。',{task_id:'子任务 ID'}],
+    'doc.extract':['按指定结构提取文档内容。',{source:'来源标识',schema:'提取格式'}],
+    'owner.confirm':['向负责人发起确认请求。',{assignee:'负责人'}],
+    read:['读取工作空间文件。',{file_path:'文件路径'}],
+    write:['写入任务产物。',{file_path:'文件路径'}],
+    edit:['应用文件修改。',{file_path:'文件路径'}],
+    bash:['在当前工作空间执行命令。',{command:'命令内容'}]
+  };
+
+  function traceJson(json) {
+    const text = JSON.stringify(json,null,2);
+    return `<pre class="tw-log-json">${text.split(/("(?:\\.|[^"\\])*"\s*:?)/g).map((part,i)=>
+      i%2 ? `<span class="${part.endsWith(':')?'key':'value'}">${esc(part)}</span>` : esc(part)
+    ).join('')}</pre>`;
+  }
+
+  function renderTraceInspector(t,s,records,agents) {
+    const isTool = isTraceTool(s);
+    const assistant = s.role==='assistant';
+    const request = assistant && TW.traceRequest;
+    const who = agents[s.agent];
+    const state = {warn:'失败',wait:'待确认',ok:'已完成'}[s.status];
+    const tabs = new Map();
+    const pair = (key,value)=>`<div class="tw-tr-kv"><span>${key}</span><span>${value}</span></div>`;
+    const link = (event,label,act='twTraceSelect')=>`<button type="button" class="tw-log-link" data-act="${act}" data-v="${obsAttr(event.id)}">${esc(label)}${ic('chev',12)}</button>`;
+    const text = value=>`<pre>${esc(value)}</pre>`;
+    let meta = '';
+    if (s.role==='system') {
+      tabs.set('prompt',['系统提示词',text(s.text)]);
+      const names = new Set(records.filter(isTraceTool).map(r=>r.tool));
+      tabs.set('tools',['工具',[...names].map(name=>`<p><b>${esc(name)}</b>　${esc(traceToolSpecs[name]?.[0] || '')}</p>`).join('')]);
+    } else {
+      tabs.set('summary',['概述','']);
+      const parent = records.find(r=>r.id===s.parentId);
+      if (parent) meta+=pair('上级',link(parent,parent.role==='assistant'?'助手消息':parent.tool));
+      if (assistant) {
+        meta+=pair('模型',esc(observationModel(t)));
+        meta+=request ? pair('输出',link(s,'助手消息')) : pair('来源',link(s,'请求 '+s.requestNo,'twTraceRequest'));
+      }
+      if (!s.snapshot) {
+        meta+=pair('执行 Agent',agentLabel(who));
+        meta+=pair('状态',`<span class="${s.status==='warn'?'err':s.status==='wait'?'warn':''}">${state}</span>`);
+      }
+      if (s.inefficient) meta+=`<p class="warn">${esc(s.inefficient)}</p>`;
+      if (isTool) {
+        meta+=pair('工具名称',esc(s.tool));
+        if (s.role==='tool') meta+=pair('Token 消耗',obsCount(s.toolTokens));
+        tabs.set('args',['参数',traceJson(JSON.parse(s.args))]);
+        const result = s.content || s.result;
+        tabs.set('result',['结果',`<div class="${s.status==='warn'?'err':''}">${text(result)}</div>`,
+          s.content ? text(s.result) : null]);
+        const spec = traceToolSpecs[s.tool];
+        if (spec) {
+          const [description,params] = spec;
+          const properties = Object.fromEntries(Object.entries(params).map(([key,description])=>[key,{type:'string',description}]));
+          tabs.set('schema',['Schema',`<b>${esc(s.tool)}</b><p>${esc(description)}</p>`+
+            traceJson({type:'object',properties,required:Object.keys(params)})]);
+        }
+      } else if (assistant) {
+        const input = records.filter(r=>r.snapshot || (r.turn===s.turn && r.role==='user'));
+        const previous = records.filter(r=>r.role==='tool' && r.step<s.step && r.wfStep===s.wfStep).at(-1);
+        if (previous) input.push(previous);
+        if (request) tabs.set('input',['输入',input.map(r=>`<b>${traceRoles[r.role]}</b>${text(r.text || r.result)}`).join('')]);
+        tabs.set('output',['输出',text(s.text)+(s.thinking?`<b>思考</b>${text(s.thinking)}`:'')]);
+        tabs.set('tokens',['用量',[
+          ['输入 Token',s.inputTok],['缓存读',s.cacheRead],['缓存写',s.cacheWrite],
+          ['输出 Token',s.tok],['推理',s.reasonTok],['内容',s.outTok]
+        ].map(([label,value])=>pair(label,obsCount(value))).join('')]);
+      } else {
+        meta+=text(s.text);
+      }
+      const children = records.filter(r=>r.parentId===s.id);
+      if (children.length) {
+        const links = children.map(r=>link(r,`${r.tool} · ${{warn:'失败',ok:'已完成',wait:'待确认'}[r.status]}`)).join('');
+        tabs.set('calls',[assistant?'工具调用':'子调用',`<div class="tw-log-links">${links}</div>`]);
+      }
+      if (!s.snapshot) {
+        tabs.set('timing',['计时',pair('开始时间',s.started)+pair('结束时间',traceClock(s,s.dur))+pair('耗时',obsCount(Math.round(s.dur*1000))+' 毫秒')+
+          (assistant?pair('首 Token',s.ttft)+pair('生成',s.gen)+pair('吞吐量',s.tps):'')]);
+      }
+    }
+    const current = TW.traceInspTab==='raw' || tabs.has(TW.traceInspTab)?TW.traceInspTab:tabs.keys().next().value;
+    const body = current==='raw' ? traceJson(s) : current==='summary' ? meta+[...tabs].slice(1).map(([id,[label,content,preview]])=>`
+      <section><button type="button" class="tw-log-section" data-act="twTraceInspTab" data-v="${id}">${label}${ic('chev',12)}</button>
+        ${preview || content}</section>`).join('') : tabs.get(current)[1];
+    return `<div class="tw-tr-insp-head">
+      ${request?`<b>请求 ${s.requestNo}</b>`:traceBadge(s.role)}
+      <span class="t-11 ter">${s.role==='system'?'初始系统提示词':`第 ${s.turn} 轮${s.request?' · 第 '+s.request+' 步':''}`}</span>
+      <button type="button" class="tw-icon-btn" data-act="twTraceInspTab" data-v="${current==='raw'?'summary':'raw'}" aria-pressed="${current==='raw'}" aria-label="原始数据" title="原始数据">${ic('code',15)}</button>
+      <button type="button" class="tw-icon-btn" data-act="twTraceCloseInsp" aria-label="关闭详情" title="关闭详情">${ic('x',14)}</button>
+    </div>
+    <div class="tw-tr-insp-tabs" role="group" aria-label="详情视图">
+      ${[...tabs].map(([id,[label]])=>`<button type="button" class="${current===id?'on':''}" aria-pressed="${current===id}" data-act="twTraceInspTab" data-v="${id}">${label}</button>`).join('')}
+    </div>
+    <div class="tw-tr-insp-body scroll"><div class="tw-tr-sum">${body}</div></div>`;
   }
 
   function renderToolTrace(t) {
     const allSteps = getTraceSteps(t);
     const agents = executionAgents(t);
+    const files = getWorkspaceFiles(t);
+    const changes = roundReverted(t) ? [] : roundFileChanges(t,files);
     if (TW.traceView === 'stats') {
-      const files = getWorkspaceFiles(t);
-      return taskSessionStats.render(allSteps, {
-        date:observationSession(t).time,
-        agents, files, changes:roundReverted(t) ? [] : roundFileChanges(t,files),
+      return taskSessionStats.render(traceRecords(t,allSteps,agents,files,changes), {
+        date:observationSession(t).time, agents, files, changes,
         compressed:TW.ctxCompressed[t.id]
       });
     }
@@ -3070,21 +3337,27 @@
     const steps = wfFilter === 'all' ? allSteps : allSteps.filter((s) => s.wfStep === wfFilter);
     const q = TW.traceQuery.trim().toLowerCase();
     const controls = traceControls(steps,agents);
-    const visible = steps.filter(s=>{
+    const records = traceRecords(t,steps,agents,files,changes);
+    const visible = records.filter(s=>{
       if (TW.traceAgent && s.agent!==TW.traceAgent) return false;
-      if (TW.traceKind && !(TW.traceKind==='warn' ? s.status==='warn' : TW.traceKind==='slow' ? s.inefficient : s.role===TW.traceKind)) return false;
-      return !q || [s.role,traceTypes[s.role],s.tool,s.args,s.result,s.text,s.started,agents[s.agent]?.name,s.inefficient,s.status==='warn'?'异常':''].join(' ').toLowerCase().includes(q);
+      if (TW.traceKind && !(TW.traceKind==='warn' ? s.status==='warn' : TW.traceKind==='slow' ? s.inefficient : TW.traceKind==='wait' ? s.status==='wait' : s.role===TW.traceKind)) return false;
+      return !q || [s.role,traceTypes[s.role],traceRoles[s.role],s.role==='system'?'初始系统提示词':'',s.tool,s.args,s.result,s.content,s.text,s.started,agents[s.agent]?.name,s.inefficient,traceFlag(s)].join(' ').toLowerCase().includes(q);
     });
     const layout = visible.length ? traceLayout(visible) : null;
     const list = layout ? layout.spans.filter(d=>inTraceRange(d.x,d.end,TW.traceRange)).map(d=>d.s) : [];
     const sel = list.find(s=>s.id===TW.traceSelectedId) || list[0] || visible[0];
-    if (sel) TW.traceSelectedId = sel.id;
+    if (sel?.id!==TW.traceSelectedId) {
+      TW.traceRequest = false;
+      TW.traceInspTab = 'summary';
+      TW.traceSelectedId = sel?.id;
+    }
     if (!list.length) TW.traceInspOpen = false;
 
-    const llmDur = steps.filter((s) => s.role === 'assistant').reduce((a, s) => a + s.dur, 0);
+    const calls = steps.filter(s=>s.role==='assistant');
+    const llmDur = calls.reduce((a,s)=>a+s.dur,0);
     const toolDur = steps.filter((s) => s.role === 'tool').reduce((a, s) => a + s.dur, 0);
     const totalTurns = new Set(steps.map(s=>s.turn)).size;
-    const usage = modelUsage(steps.filter(s=>s.role==='assistant'));
+    const usage = modelUsage(calls);
 
     const wfAllSteps = getWfAllSteps(t);
     const wfBarHtml = t.workflow ? `<div class="tw-trace-wf-bar" role="group" aria-label="按工作流步骤筛选">
@@ -3104,53 +3377,13 @@
       const empty = steps.length ? '没有匹配的轨迹' : current ? esc(current.label)+' · '+wfStatusText[current.st] : '暂无执行轨迹';
       return `<div class="tw-trace-wrap">${controls}${wfBarHtml}<div class="tw-trace-empty">${empty}</div></div>`;
     }
-    const {timeline,rows} = renderTrajectory(layout,sel,agents);
-    const meta = `<div class="tw-tr-kv"><span>执行 Agent</span>${agentLabel(agents[sel.agent || 'main'])}</div>
-      ${sel.inefficient?`<div class="warn">低效 · ${sel.inefficient}</div>`:''}
-      ${sel.status==='warn'?`<div class="err">${esc(sel.result)}</div>`:''}`;
-    const inspBody = TW.traceInspTab === 'raw'
-      ? `<pre class="tw-tr-raw">${esc(JSON.stringify(sel, null, 2))}</pre>`
-      : TW.traceInspTab === 'preview'
-      ? `<div class="tw-tr-prev">${meta}
-          ${sel.thinking ? `<div class="tw-tr-prev-sec"><div class="tw-tr-k">思考</div><p>${esc(sel.thinking)}</p></div>` : ''}
-          ${sel.text ? `<div class="tw-tr-prev-sec"><div class="tw-tr-k">${sel.role==='user'?'输入':'输出'}</div><p>${esc(sel.text)}</p></div>` : ''}
-          ${sel.tool ? `<div class="tw-tr-prev-sec"><div class="tw-tr-k">工具调用 · ${esc(sel.tool)}</div><pre>${esc(sel.args)}</pre>${sel.result ? `<div class="tw-tr-k" style="margin-top:6px">结果</div><pre>${esc(sel.result)}</pre>` : ''}</div>` : ''}
-        </div>`
-      : `<div class="tw-tr-sum">
-          ${meta}
-          <div class="tw-tr-kv"><span>来源</span><b>第 ${sel.turn} 轮 · 步骤 ${sel.step}</b></div>
-          <div class="tw-tr-kv"><span>状态</span><b style="color:${sel.status==='wait'?'var(--tw-warn)':sel.status==='warn'?'var(--tw-err)':'var(--tw-ok)'}">${sel.status === 'warn' ? '异常' : sel.status==='wait' ? '待确认' : '已完成'}</b></div>
-          ${sel.inputTok ? `<div class="tw-tr-kv"><span>输入 Token</span><b>${sel.inputTok}</b></div><div class="tw-tr-kv sub"><span>缓存读取</span><span>${sel.cacheRead}</span></div>
-            <div class="tw-tr-kv sub"><span>缓存写入</span><span>${sel.cacheWrite}</span></div>` : ''}
-          ${sel.toolTokens!=null ? `<div class="tw-tr-kv"><span>Token 消耗</span><b>${obsCount(sel.toolTokens)}</b></div>` : ''}
-          ${sel.role==='assistant' && sel.tok ? `
-            <div class="tw-tr-kv"><span>输出 Token</span><b>${sel.tok} tok</b></div>
-            <div class="tw-tr-kv sub"><span>推理</span><span>${sel.reasonTok} tok</span></div>
-            <div class="tw-tr-kv sub"><span>内容</span><span>${sel.outTok} tok</span></div>
-          ` : ''}
-          <div class="tw-tr-sec-title">预览</div>
-          ${sel.text ? `<p>${esc(sel.text)}</p>` : ''}
-          ${sel.result && sel.status!=='warn' ? `<p>${esc(sel.result)}</p>` : ''}
-          ${sel.thinking ? `<div class="tw-tr-mini-box"><b>思考</b><p>${esc(sel.thinking)}</p></div>` : ''}
-          ${sel.tool ? `<div class="tw-tr-mini-code">${esc(sel.tool)}(${esc(sel.args)})</div>` : ''}
-          <div class="tw-tr-sec-title">请求计时</div>
-          <div class="tw-tr-kv"><span>开始时间</span><span>${sel.started}</span></div>
-          <div class="tw-tr-kv"><span>总时长</span><b>${sel.dur.toFixed(2)} s</b></div>
-          ${sel.role==='assistant' ? `<div class="tw-tr-kv"><span>TTFT</span><span>${sel.ttft}</span></div>
-          <div class="tw-tr-kv"><span>生成</span><span>${sel.gen}</span></div>
-          <div class="tw-tr-kv"><span>吞吐量</span><span>${sel.tps}</span></div>` : ''}
-        </div>`;
-
+    const {timeline,rows,groups} = renderTrajectory(layout,sel,agents);
     queueMicrotask(syncTraceViewport);
     return `<div class="tw-trace-wrap">
       ${controls}${wfBarHtml}
-      <div class="tw-tr-network" style="--zoom:${TW.traceZoom};--pan:${-100*TW.traceStart*TW.traceZoom}%">
+      <div class="tw-tr-network" style="--zoom:${TW.traceZoom}">
       <div class="tw-trace-bar">
-        <div class="tw-trace-modes">
-          <button type="button" class="tw-trace-mode ${TW.traceMode === 'duration' ? 'on' : ''}" data-act="twTraceMode" data-v="duration">实际时间</button>
-          <button type="button" class="tw-trace-mode ${TW.traceMode === 'turns' ? 'on' : ''}" data-act="twTraceMode" data-v="turns">轮次</button>
-          <button type="button" class="tw-trace-mode ${TW.traceMode === 'calls' ? 'on' : ''}" data-act="twTraceMode" data-v="calls">等幅</button>
-        </div>
+        ${traceFoldTools(groups)}
         ${TW.traceRange ? `<button class="tw-clear-range" data-act="twTraceClearRange" aria-label="清除选区">已选 ${list.length} 条 ${ic('x',12)}</button>` : ''}
         <div class="tw-tr-zoom" role="group" aria-label="缩放时间轴">
           <button type="button" data-act="twTraceZoom" data-v="-1" aria-label="缩小" ${TW.traceZoom===1?'disabled':''}>−</button>
@@ -3158,34 +3391,23 @@
           <button type="button" data-act="twTraceZoom" data-v="1" aria-label="放大" ${TW.traceZoom===8?'disabled':''}>+</button>
           <button type="button" data-act="twTraceZoom" data-v="0" title="恢复全貌">${Math.round(TW.traceZoom*100)}%</button>
         </div>
-        <span class="tw-match-count">${list.length} / ${steps.length} 条</span>
+        <span class="tw-match-count">${list.length} / ${records.length} 条</span>
         <button type="button" class="tw-pill-btn" data-act="twTraceExport" title="导出轨迹日志">${twIc('down', 12)}日志</button>
       </div>
 
       ${timeline}
       <div class="tw-trace-split">
-        <div class="tw-trace-list scroll">${rows}</div>
+        <div class="tw-trace-list scroll tw-ledger">${rows}</div>
         ${TW.traceInspOpen ? `<div class="rz tw-tr-resize" data-rz="traceInspW" data-target=".tw-trace-insp" data-min="216" data-inv="1"
           role="separator" tabindex="0" aria-orientation="vertical" aria-controls="twTraceInspector"
           aria-label="调整轨迹详情宽度" aria-description="左右拖动调整宽度，双击恢复默认"></div>
         <aside id="twTraceInspector" class="tw-trace-insp" ${S.traceInspW ? 'style="flex-basis:'+S.traceInspW+'px"' : ''}>
-          <div class="tw-tr-insp-head">
-            <span class="tw-tr-badge ${sel.role === 'user' ? 'user' : sel.role === 'assistant' ? 'asst' : 'tool'}">${traceTypes[sel.role]}</span>
-            <span class="t-11 ter">第 ${sel.turn} 轮 · 步骤 ${sel.step}</span>
-            <div style="flex:1"></div>
-            <button type="button" class="tw-icon-btn" data-act="twTraceCloseInsp" title="关闭详情">${ic('x', 12)}</button>
-          </div>
-          <div class="tw-tr-insp-tabs">
-            <button type="button" class="${TW.traceInspTab === 'summary' ? 'on' : ''}" data-act="twTraceInspTab" data-v="summary">概要</button>
-            <button type="button" class="${TW.traceInspTab === 'preview' ? 'on' : ''}" data-act="twTraceInspTab" data-v="preview">预览</button>
-            <button type="button" class="${TW.traceInspTab === 'raw' ? 'on' : ''}" data-act="twTraceInspTab" data-v="raw">原始</button>
-          </div>
-          <div class="tw-tr-insp-body scroll">${inspBody}</div>
+          ${renderTraceInspector(t,sel,records,agents)}
         </aside>` : ''}
       </div>
 
       <div class="tw-trace-foot">
-        <span>${totalTurns} 轮 · ${steps.length} 步</span>
+        <span>${totalTurns} 轮 · ${calls.length} 步</span>
         <span>LLM ${llmDur.toFixed(1)}s · 工具调用 ${toolDur.toFixed(1)}s</span>
         <span>首 Token 平均 ${usage.ttft}s · ${usage.speed} tok/s</span>
         <span>缓存命中 ${usage.hitRate}%</span>
@@ -4779,7 +5001,7 @@
         document.getElementById('obs-' + v)?.focus({preventScroll:true});
         return;
       case 'twTraceView':
-        if (v!=='list' && v!=='stats') return;
+        if (!['list','stats'].includes(v)) return;
         TW.obsTab = 'Trace';
         TW.traceView = v;
         render();
@@ -4831,15 +5053,41 @@
         filterFileRows(bar);
         return;
       }
-      case 'twTraceReset':
+      case 'twTraceReset': {
+        const view = TW.traceView;
         clearTraceFilters();
+        TW.traceView = view;
         break;
+      }
+      case 'twTraceFold': {
+        const list = document.querySelector('.tw-ledger');
+        if (!list) return;
+        const button = document.querySelector(`.tw-log-actions [data-v="${CSS.escape(v)}"]`);
+        const keys = button ? button.dataset.groups.split(' ') : [v];
+        const anchor = button ? null : [...list.querySelectorAll('.tw-log-item')].find(item=>
+          item.dataset.fold===v || item.querySelector('.tw-log-turn')?.dataset.v===v);
+        const id = anchor?.querySelector('.tw-tr-row').dataset.v;
+        const y = anchor?.getBoundingClientRect().top;
+        const expand = keys.every(key=>TW.traceFolded.has(key));
+        for (const key of keys) {
+          if (expand) TW.traceFolded.delete(key);
+          else TW.traceFolded.add(key);
+        }
+        const ancestors = list.querySelector('.tw-tr-row.on,.tw-log-dot[aria-pressed=true]')?.parentElement.dataset.ancestors;
+        if (ancestors?.split(' ').some(key=>TW.traceFolded.has(key))) TW.traceInspOpen = false;
+        render();
+        if (id) {
+          const row = document.querySelector(`.tw-log-row[data-v="${CSS.escape(id)}"]`);
+          row.closest('.tw-ledger').scrollTop = row.getBoundingClientRect().top-y;
+          row.focus({preventScroll:true});
+        } else document.querySelector(`.tw-log-actions [data-v="${CSS.escape(v)}"]`)?.focus({preventScroll:true});
+        return;
+      }
       case 'twObsStep':
         TW.obsTab = 'Trace';
         clearTraceFilters();
         TW.traceSelectedId = v;
         TW.traceInspOpen = true;
-        TW.traceInspTab = 'preview';
         render();
         document.querySelector('.tw-tr-row.on')?.scrollIntoView({block:'nearest'});
         return;
@@ -4850,6 +5098,7 @@
         return;
       }
       case 'twTraceMode':
+        if (!['duration','calls'].includes(v)) return;
         if (v!==TW.traceMode) TW.traceRange = null;
         TW.traceMode = v;
         break;
@@ -4859,22 +5108,33 @@
         document.querySelector('.tw-tr-row.on')?.scrollIntoView({block:'nearest'});
         return;
       case 'twTracePoint':
+      case 'twTraceRequest':
       case 'twTraceSelect': {
-        const top = document.querySelector('.tw-trace-list')?.scrollTop;
-        if (act==='twTracePoint' && document.querySelector('.tw-tr-point.dim[data-v="'+CSS.escape(v)+'"]')) TW.traceRange = null;
-        if (TW.traceZoom>1 && act==='twTraceSelect') {
-          const point = document.querySelector('.tw-tr-point[data-v="'+CSS.escape(v)+'"]');
-          const {x,end} = point.dataset;
-          if (+end<=TW.traceStart || +x>=TW.traceStart+1/TW.traceZoom) {
-            TW.traceStart = clampTrace((+x + +end - 1/TW.traceZoom)/2,0,1-1/TW.traceZoom);
+        const list = document.querySelector('.tw-trace-list');
+        const target = list.querySelector(`.tw-tr-row[data-v="${CSS.escape(v)}"]`);
+        const top = list.scrollTop;
+        if (!target) {
+          // A parent or child link can point outside the current filters.
+          clearTraceFilters();
+        } else {
+          if (target.hidden) TW.traceRange = null;
+          for (const key of target.parentElement.dataset.ancestors?.split(' ') || []) TW.traceFolded.delete(key);
+          if (TW.traceZoom>1 && act!=='twTracePoint') {
+            const point = document.querySelector(`.tw-tr-point[data-v="${CSS.escape(v)}"]`);
+            const {x,end} = point.dataset;
+            if (+end<=TW.traceStart || +x>=TW.traceStart+1/TW.traceZoom) {
+              TW.traceStart = clampTrace((+x + +end - 1/TW.traceZoom)/2,0,1-1/TW.traceZoom);
+            }
           }
         }
+        TW.traceRequest = act==='twTraceRequest';
+        TW.traceInspTab = 'summary';
         TW.traceSelectedId = v;
         TW.traceInspOpen = true;
         render();
-        const row = document.querySelector('.tw-tr-row.on');
+        const row = document.querySelector('.tw-ledger .tw-log-dot[aria-pressed=true],.tw-tr-row.on');
         if (row) {
-          row.parentElement.scrollTop = top;
+          row.closest('.tw-trace-list').scrollTop = top;
           row.scrollIntoView({block:'nearest'});
           row.focus({preventScroll:true});
         }
@@ -4888,7 +5148,8 @@
         render();
         const list = document.querySelector('.tw-trace-list');
         if (list) list.scrollTop = top;
-        if (!TW.traceInspOpen) list?.querySelector('[data-v="'+CSS.escape(TW.traceSelectedId)+'"]')?.focus({preventScroll:true});
+        if (!TW.traceInspOpen) list?.querySelector('.tw-tr-row[data-v="'+CSS.escape(TW.traceSelectedId)+'"]')?.focus({preventScroll:true});
+        else document.querySelector('.tw-tr-insp-tabs .on,.tw-tr-insp-head [aria-pressed=true]')?.focus({preventScroll:true});
         return;
       }
       case 'twTraceExport':
@@ -5489,6 +5750,7 @@
         TW.wfStep[t.id] = v;
         TW.traceRange = null;
         TW.traceWfStep = v;
+        TW.traceFolded.clear();
         TW.traceSelectedId = null;
         render();
         document.querySelector('#twWorkflowGraph .tw-chain-node.on')?.focus({preventScroll:true});
@@ -5507,6 +5769,7 @@
         const curTaskId = S.page === 'obs' && TW.obsTaskId ? TW.obsTaskId : t.id;
         TW.traceRange = null;
         TW.traceWfStep = v;
+        TW.traceFolded.clear();
         if (act==='twTraceWfStep' && v !== 'all') TW.wfStep[curTaskId] = v;
         TW.traceSelectedId = null;
         render();
@@ -5651,14 +5914,12 @@
     resizeTraceInspector(e.target, e.key==='Home' ? null : e.key==='ArrowLeft' ? 16 : -16);
   });
 
-  // The timeline and waterfall share a normalized viewport, independent of the brush.
   function syncTracePan(viewport) {
     if (!viewport.isConnected || !viewport.clientWidth) return;
     TW.traceStart = viewport.scrollLeft / (viewport.clientWidth * TW.traceZoom);
-    viewport.closest('.tw-tr-network').style.setProperty('--pan', -100*TW.traceStart*TW.traceZoom+'%');
   }
 
-  function zoomTrace(input) {
+  function zoomTrace(input, pointerX) {
     const panel = input.closest('.tw-tr-network');
     const viewport = panel.querySelector('.tw-tr-viewport');
     const center = TW.traceStart + .5/TW.traceZoom;
@@ -5666,16 +5927,17 @@
     const selected = panel.querySelector('.tw-tr-point.on');
     const anchor = range ? (range[0]+range[1])/2 :
       selected ? (+selected.dataset.x + +selected.dataset.end)/2 : center;
-    const focus = Math.abs(anchor-center) <= .5/TW.traceZoom ? anchor : center;
+    const focus = pointerX==null ? (Math.abs(anchor-center) <= .5/TW.traceZoom ? anchor : center)
+      : TW.traceStart + pointerX/TW.traceZoom;
     const previous = TW.traceZoom;
     TW.traceZoom = Number(input.value)/100;
     if (Math.ceil(previous)!==Math.ceil(TW.traceZoom)) {
       const ticks = panel.querySelector('.tw-tr-ticks');
-      ticks.innerHTML = traceTicks(Number(ticks.dataset.total),ticks.dataset.turns.split(','));
+      ticks.innerHTML = traceTicks(Number(ticks.dataset.total));
     }
     panel.style.setProperty('--zoom',TW.traceZoom);
-    const keepStart = !range && !selected && TW.traceStart === 0;
-    viewport.scrollLeft = keepStart ? 0 : (focus*TW.traceZoom-.5)*viewport.clientWidth;
+    const keepStart = pointerX==null && !range && !selected && TW.traceStart === 0;
+    viewport.scrollLeft = keepStart ? 0 : (focus*TW.traceZoom-(pointerX??.5))*viewport.clientWidth;
     syncTracePan(viewport);
     const [minus,plus,reset] = input.parentElement.querySelectorAll('button');
     minus.disabled = TW.traceZoom===1;
@@ -5684,8 +5946,88 @@
     input.setAttribute('aria-valuetext',reset.textContent);
   }
 
+  // Selecting a row rebuilds the shell, so a native dblclick cannot span both nodes.
+  let lastTraceClick;
+  document.addEventListener('click',e=>{
+    const row = e.target.closest('.tw-log-row');
+    const key = row?.parentElement.dataset.fold;
+    const previous = lastTraceClick;
+    lastTraceClick = key && e.detail ? {id:row.dataset.v,time:e.timeStamp} : null;
+    if (!lastTraceClick || lastTraceClick.id!==previous?.id || e.timeStamp-previous.time>420) return;
+    lastTraceClick = null;
+    e.stopPropagation();
+    window.taskWorkspaceAction('twTraceFold',key);
+  },true);
+
+  function bindTracePointer(viewport) {
+    const track = viewport.querySelector('.tw-tr-track');
+    const guide = track.querySelector('.tw-tr-guide');
+    const panel = track.closest('.tw-tr-network');
+    const tooltip = document.createElement('div');
+    tooltip.className = 'tw-tr-tooltip';
+    tooltip.hidden = true;
+    tooltip.setAttribute('role','tooltip');
+    panel.append(tooltip);
+    let hover, timer, pan;
+    const clearHover = ()=>{
+      clearTimeout(timer);
+      hover = null;
+      guide.hidden = tooltip.hidden = true;
+    };
+    const showHover = e=>{
+      if (pan || e.buttons || e.pointerType==='touch') return clearHover();
+      const point = e.target.closest('.tw-tr-point');
+      if (point!==hover) clearHover();
+      if (point && !hover) {
+        hover = point;
+        timer = setTimeout(()=>{
+          if (!point.isConnected) return;
+          tooltip.textContent = point.dataset.tip;
+          tooltip.hidden = false;
+          const area = panel.getBoundingClientRect();
+          const bar = point.getBoundingClientRect();
+          tooltip.style.left = clampTrace(e.clientX-area.left-tooltip.offsetWidth/2,4,area.width-tooltip.offsetWidth-4)+'px';
+          tooltip.style.top = bar.bottom-area.top+7+'px';
+        },500);
+      }
+      guide.hidden = !!point || !!e.target.closest('[data-edge]');
+      if (!guide.hidden) guide.style.left = clampTrace(e.clientX-track.getBoundingClientRect().left-1,0,track.clientWidth-2)+'px';
+    };
+    track.addEventListener('pointerleave',clearHover);
+    track.addEventListener('pointermove',e=>{
+      if (!pan) return showHover(e);
+      const delta = e.clientX-pan.x;
+      if (Math.abs(delta)>3) pan.moved = true;
+      if (pan.moved) viewport.scrollLeft = pan.left-delta;
+    });
+    track.addEventListener('pointerdown',e=>{
+      clearHover();
+      if (e.button!==2) return;
+      pan = {x:e.clientX,left:viewport.scrollLeft};
+      track.setPointerCapture(e.pointerId);
+      track.classList.add('panning');
+    });
+    track.addEventListener('pointerup',e=>{
+      if (e.button===2 && pan && !pan.moved && TW.traceRange) updateTraceWindow(null);
+    });
+    track.addEventListener('lostpointercapture',()=>{
+      pan = null;
+      track.classList.remove('panning');
+    });
+    track.addEventListener('contextmenu',e=>e.preventDefault());
+    viewport.addEventListener('wheel',e=>{
+      if (Math.abs(e.deltaX)>Math.abs(e.deltaY) || !e.deltaY || pan) return;
+      e.preventDefault();
+      clearHover();
+      const input = panel.querySelector('.tw-tr-zoom input');
+      input.value = Math.round(100*TW.traceZoom*Math.exp(-e.deltaY*.002));
+      zoomTrace(input,(e.clientX-viewport.getBoundingClientRect().left)/viewport.clientWidth);
+    },{passive:false});
+  }
+
   function updateTraceWindow(range, focus) {
     TW.traceRange = range;
+    TW.traceFolded.clear();
     TW.traceInspOpen = false;
     render();
     const track = document.querySelector('.tw-tr-track');
@@ -5711,7 +6053,7 @@
     const lens = track.querySelector('.tw-tr-window');
     const panel = track.closest('.tw-tr-network');
     const points = [...track.querySelectorAll('.tw-tr-point')];
-    const rows = panel.querySelectorAll('.tw-tr-row');
+    const rows = new Map([...panel.querySelectorAll('.tw-tr-row')].map(row=>[row.dataset.v,row]));
     const count = panel.querySelector('.tw-match-count');
     const total = count.textContent.split('/')[1];
     const clear = panel.querySelector('.tw-clear-range');
@@ -5734,10 +6076,10 @@
       lens.style.left = range[0]*100+'%';
       lens.style.right = (1-range[1])*100+'%';
       let matches = 0;
-      points.forEach((el,i)=>{
+      points.forEach(el=>{
         const inside = inTraceRange(+el.dataset.x,+el.dataset.end,range);
         el.classList.toggle('dim',!inside);
-        rows[i].hidden = !inside;
+        rows.get(el.dataset.v).hidden = !inside;
         if (inside) matches++;
       });
       count.textContent = matches+' /'+total;
@@ -5820,6 +6162,7 @@
       } else filterFileRows(bar);
     } else {
       TW.traceRange=null;
+      TW.traceFolded.clear();
       TW[trigger.id]=option.value;
       TW.traceSelectedId=null;
       render();
@@ -5908,6 +6251,7 @@
     } else if (e.target && e.target.id === 'twTraceSearch') {
       TW.traceRange = null;
       TW.traceQuery = e.target.value;
+      TW.traceFolded.clear();
       if (e.isComposing) return;
       const caret = e.target.selectionStart;
       render();
@@ -6094,6 +6438,7 @@
       if (viewport) {
         viewport.scrollLeft = TW.traceStart*TW.traceZoom*viewport.clientWidth;
         traceViewportObserver.observe(viewport);
+        bindTracePointer(viewport);
         const pane = viewport.closest('.tw-tr-network').querySelector('.tw-trace-insp');
         if (pane) traceViewportObserver.observe(pane);
         viewport.addEventListener('scroll',()=>syncTracePan(viewport),{passive:true});

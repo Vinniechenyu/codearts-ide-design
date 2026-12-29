@@ -3,7 +3,7 @@
 const taskSessionStats = (() => {
   const pageSize = 10;
   const prefKey = 'codeagent.sessionStats';
-  const prefs = {total:false, events:false, delta:false, cumulative:false, expanded:true};
+  const prefs = {total:false, events:false, delta:false, cumulative:false, expanded:null};
   try {
     const saved = JSON.parse(localStorage.getItem(prefKey));
     for (const k of Object.keys(prefs)) if (typeof saved?.[k] === 'boolean') prefs[k] = saved[k];
@@ -19,10 +19,11 @@ const taskSessionStats = (() => {
   const headings = ['轮次 / 步骤','触发','执行内容','上下文','输出','缓存命中','首 Token','模型用时','输出速度','工具用时','总用时'];
   const attr = value => esc(value).replaceAll('"','&quot;');
   const num = n => n.toLocaleString('en-US');
-  const tokens = n => n<1000 ? String(n) : n<1e7 ? (n/1000).toFixed(1)+'K' : (n/1e6).toFixed(1)+'M';
+  const tokens = n => n<1e7 ? (n/1000).toFixed(n<1000 ? 2 : 1)+'K' : (n/1e6).toFixed(1)+'M';
+  const chars = n => n<1000 ? String(n) : tokens(n);
   const duration = s => s>=60 ? (s/60).toFixed(1)+' min' : s<1 ? Math.round(s*1000)+' ms' : s.toFixed(2)+' s';
   const sum = (items,key) => items.reduce((n,item)=>n+item[key],0);
-  const expanded = turn => prefs.expanded !== state.toggled.has(turn.key);
+  const expanded = turn => (prefs.expanded ?? turn===turns.at(-1)) !== state.toggled.has(turn.key);
   const toggle = (set,key) => set.has(key) ? set.delete(key) : set.add(key);
 
   function measure(steps) {
@@ -32,8 +33,8 @@ const taskSessionStats = (() => {
     const gen = calls.reduce((n,c)=>n+parseFloat(c.gen),0);
     const speed = gen ? calls.reduce((n,c)=>n+parseFloat(c.tps)*parseFloat(c.gen),0)/gen : 0;
     return {
-      tools, model, tool, speed, total:model+tool, input:sum(calls,'inputTok'), output:sum(calls,'tok'),
-      cached:sum(calls,'cacheRead'), ttft:calls.reduce((n,c)=>n+parseFloat(c.ttft),0),
+      answer:calls.at(-1).text,tools,model,tool,speed,total:model+tool, input:sum(calls,'inputTok'), output:sum(calls,'tok'),
+      cached:sum(calls,'cacheRead'), written:sum(calls,'cacheWrite'), ttft:calls.reduce((n,c)=>n+parseFloat(c.ttft),0),
       failed:tools.filter(t=>t.status==='warn').length, slow:calls.some(c=>c.inefficient),
       waiting:tools.some(t=>t.status==='wait')
     };
@@ -44,11 +45,13 @@ const taskSessionStats = (() => {
     const date = new Date(data.date);
     let previous;
     for (const event of events) {
+      if (event.role==='subtool') continue;
       if (previous && event.started<previous) date.setDate(date.getDate()+1);
       previous = event.started;
       const day = [date.getFullYear(),date.getMonth()+1,date.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
-      if (!byTurn.has(event.turn)) byTurn.set(event.turn,{key:String(event.turn),steps:[],time:day+' '+event.started});
+      if (!byTurn.has(event.turn)) byTurn.set(event.turn,{key:String(event.turn),steps:[],events:[],time:day+' '+event.started});
       const turn = byTurn.get(event.turn);
+      if (event.snapshot || event.role==='user') turn.events.push(event);
       if (event.role==='user') turn.prompt = event;
       if (event.role==='assistant') {
         turn.steps.push({key:event.id,model:event,time:day+' '+event.started,tools:[]});
@@ -56,7 +59,7 @@ const taskSessionStats = (() => {
         turn.steps.at(-1)?.tools.push(event);
       }
     }
-    const list = [...byTurn.values()].filter(turn=>turn.steps.length);
+    const list = [...byTurn.values()].filter(turn=>turn.steps.length).sort((a,b)=>a.key-b.key);
     for (const turn of list) {
       turn.metrics = measure(turn.steps);
       for (const step of turn.steps) step.metrics = measure([step]);
@@ -69,39 +72,52 @@ const taskSessionStats = (() => {
     return a.file_path || a.command || a.query || a.scope || a.ref || a.source || a.task_id || a.assignee || '';
   }
 
-  function toolName(name, count) {
-    const tone = ['write','edit'].includes(name) ? 'change' : name.includes('search') ? 'search'
-      : name==='read' ? 'read' : 'other';
-    return `<span class="ts-tool ${tone}">${esc(name)}${count>1?' ×'+count:''}</span>`;
+  function toolTone(name) {
+    if (name.includes('search')) return 'search';
+    if (['write','edit'].includes(name)) return 'change';
+    if (name==='read' || name==='bash') return name;
+    return name==='git.diff' ? 'diff' : 'other';
   }
 
-  function activity(m,step) {
+  function toolName(name,count) {
+    return `<span class="ts-tool ${toolTone(name)}">${esc(name)}${count?' ×'+count:''}</span>`;
+  }
+
+  function activity(m,step=false) {
     const counts = new Map();
     for (const tool of m.tools) counts.set(tool.tool,(counts.get(tool.tool)||0)+1);
-    const names = [...counts.keys()];
-    const hint = m.tools.map(tool=>tool.tool+' '+toolLabel(tool)).join('\n') || step?.model.text || '模型回答';
-    const badge = m.failed ? `<small class="err">失败 ${m.failed}</small>` : m.waiting ? '<small class="warn">待确认</small>'
-      : m.slow ? '<small class="warn" title="首 Token 等待时间较长">低效</small>' : '';
-    const limit = step ? 1 : 3;
-    const tools = names.slice(0,limit).map(name=>toolName(name,counts.get(name))).join('');
-    const extra = names.length>limit ? `<span>+${names.length-limit}</span>` : '';
-    const label = step ? (m.tools.length ? toolLabel(m.tools[0]) : step.model.text) : '';
-    return `<div class="ts-activity" title="${attr(hint)}">${badge}${tools || '模型回答'}${extra}
-      ${label ? `<span class="ts-cut">${esc(label)}</span>` : ''}</div>`;
+    const tools = [...counts].sort((a,b)=>b[1]-a[1]);
+    const badge = m.failed ? `<small class="ts-fail">失败 ${m.failed}</small>` : m.waiting ? '<small class="ts-warn">待确认</small>'
+      : m.slow ? '<small class="ts-warn" title="首 Token 等待时间较长">低效</small>' : '';
+    const size = m.tools.reduce((total,t)=>total+[...(t.content || t.result || '')].length,0);
+    if (step || !tools.length) {
+      const call = m.tools[0];
+      const label = call ? toolLabel(call) || call.result : m.answer;
+      const hint = call ? m.tools.map(t=>t.tool+' '+toolLabel(t)).join('\n') : label;
+      return `<div class="ts-activity" title="${attr(hint)}">${badge}${call?toolName(call.tool):'回答'}
+        <span class="ts-cut">${esc(label)}${size?' · '+chars(size)+' 字符':''}</span></div>`;
+    }
+    const summary = tools.map(([name,n])=>name+' ×'+n).join(' · ');
+    return `<div class="ts-pills" title="${attr(summary)}">${badge}
+      ${tools.slice(0,3).map(([name,n])=>toolName(name,n)).join('')}
+      ${tools.length>3?`<span>其他 ${tools.length-3} 项</span>`:''}
+      ${size?`<span title="工具输出共 ${num(size)} 字符">→ ${chars(size)} 字符</span>`:''}
+    </div><div class="ts-mix" aria-label="${attr(summary)}">${tools.map(([name,n])=>
+      `<i class="${toolTone(name)}" style="flex:${n}" title="${attr(name)} ×${n}"></i>`).join('')}</div>`;
   }
 
   function metrics(m,context,previous,scale) {
     const diff = previous==null ? 0 : context-previous;
     const delta = prefs.delta && previous!=null ? `<small class="ts-delta ${diff<0?'err':''}" title="${num(diff)} Token">${diff<0?'−':diff>0?'+':''}${tokens(Math.abs(diff))}</small>` : '';
-    const value = (i,text,tip='')=>`<td class="ts-metric" data-label="${headings[i]}" title="${attr(tip)}">${text}</td>`;
+    const value = (text,tip='')=>`<td class="ts-metric" title="${attr(tip)}">${text}</td>`;
     const segments = [m.ttft,m.model-m.ttft,m.tool].map(n=>`<i style="width:${100*n/(scale||1)}%"></i>`).join('');
-    return value(3,tokens(context)+delta,num(context)+' Token')
-      +value(4,tokens(m.output),num(m.output)+' Token')
-      +value(5,m.input ? (m.cached*100/m.input).toFixed(2)+'%' : '—',`缓存读取 ${num(m.cached)} / 输入 ${num(m.input)}`)
-      +value(6,duration(m.ttft),'首 Token 等待时间之和')
-      +value(7,duration(m.model))+value(8,m.speed ? m.speed.toFixed(1)+' tok/s' : '—')
-      +value(9,duration(m.tool))
-      +`<td class="ts-duration" data-label="总用时"><div title="首 Token ${duration(m.ttft)} · 生成 ${duration(m.model-m.ttft)} · 工具 ${duration(m.tool)}">
+    return value(tokens(context)+delta,num(context)+' Token')
+      +value(tokens(m.output),num(m.output)+' Token')
+      +value(m.input ? (m.cached*100/m.input).toFixed(2)+'%' : '—',`缓存读取 ${num(m.cached)} / 输入 ${num(m.input)} / 缓存写入 ${num(m.written)}`)
+      +value(duration(m.ttft),'首 Token 等待时间之和')
+      +value(duration(m.model))+value(m.speed ? m.speed.toFixed(1)+' tok/s' : '—')
+      +value(m.tools.length ? duration(m.tool) : '—')
+      +`<td class="ts-duration"><div title="首 Token ${duration(m.ttft)} · 生成 ${duration(m.model-m.ttft)} · 工具 ${duration(m.tool)}">
         <span class="ts-bar" aria-hidden="true">${segments}</span>${duration(m.total)}</div></td>`;
   }
 
@@ -109,7 +125,7 @@ const taskSessionStats = (() => {
     const path = event.tool && toolLabel(event);
     const change = event.tool==='edit' && data.changes.find(f=>f.path===path);
     const file = event.tool==='write' && data.files.find(f=>f.path===path);
-    let text = event.result || event.text || '—';
+    let text = event.content || event.result || event.text || '—';
     let diff = false;
     if (event.status==='ok' && (change || file)) {
       diff = true;
@@ -167,11 +183,11 @@ const taskSessionStats = (() => {
         }
       }
     }
-    return `<tr class="ts-step ${open?'is-open':''}">
+    return `<tr class="ts-step ${m.failed?'failed':''} ${open?'is-open':''}">
       <td><button type="button" data-stats="step" data-key="${attr(step.key)}" aria-expanded="${open}">
         第 ${index+1} 步 <span>· ${open?'收起':'详情'}</span></button></td>
       <td title="${step.time}"><time>${step.time.slice(5)}</time></td>
-      <td>${activity(m,step)}</td>
+      <td>${activity(m,true)}</td>
       ${metrics(m,model.inputTok,steps[index-1]?.model.inputTok,scale)}
     </tr>${open?detailRow(step):''}${events}`;
   }
@@ -185,12 +201,13 @@ const taskSessionStats = (() => {
     const {prompt,steps,metrics:m} = turn;
     const first = steps[0].model;
     const trigger = prompt?.text || first.text;
-    const event = prefs.events && prompt ? eventRow('用户输入',prompt.started,prompt.text) : '';
+    const labels = {user:'用户输入',system:'系统提示词',context:'上下文'};
+    const event = prefs.events ? turn.events.map(e=>eventRow(labels[e.role],e.started,e.text)).join('') : '';
     return `<tr class="ts-turn">
-      <td><button type="button" data-stats="turn" data-key="${turn.key}" aria-expanded="${open}">
-        ${ic(open?'chevd':'chev',13)} 第 ${turn.key} 轮
-        <span>${steps.length} 步</span></button><time title="${turn.time}">${turn.time.slice(5,16)}</time></td>
-      <td title="${attr(trigger)}"><div class="ts-prompt">${esc(trigger)}</div></td>
+      <td><button type="button" data-stats="turn" data-key="${turn.key}" aria-expanded="${open}"
+        title="${open?'收起':'展开'} ${steps.length} 步" aria-label="第 ${turn.key} 轮，${steps.length} 步">第 ${turn.key} 轮</button>
+        <time title="${turn.time}">${turn.time.slice(5,16)}</time></td>
+      <td title="${attr(trigger)}"><div class="ts-cut">${esc(trigger)}</div></td>
       <td>${activity(m)}</td>
       ${metrics(m,contextOf(turn),previous && contextOf(previous),scale)}
     </tr>${open ? event+steps.map(stepRow).join('') : ''}`;
@@ -243,7 +260,10 @@ const taskSessionStats = (() => {
     if (!turns.length) return '<div class="tw-trace-empty">暂无执行统计</div>';
     queueMicrotask(()=>{
       const scroller = document.querySelector('.tw-stats .ts-scroll');
-      if (scroller) scroller.scrollTop=state.scroll ?? (turns.length>state.limit ? scroller.scrollHeight : 0);
+      if (scroller) {
+        scroller.scrollTop=state.scroll ?? (turns.length>state.limit ? scroller.scrollHeight : 0);
+        scroller.scrollLeft=state.left || 0;
+      }
     });
     return `<section class="tw-stats" aria-label="统计">${content()}</section>`;
   }
@@ -252,7 +272,7 @@ const taskSessionStats = (() => {
   function update(root,control) {
     const {stats:action,key} = control.dataset;
     const scroller = root.querySelector('.ts-scroll');
-    const top = scroller.scrollTop;
+    const top = scroller.scrollTop, left = scroller.scrollLeft;
     const anchor = action==='earlier' ? root.querySelector('[data-stats="turn"]') : control;
     const y = anchor.getBoundingClientRect().top;
     switch (action) {
@@ -279,6 +299,7 @@ const taskSessionStats = (() => {
     const focus = [...root.querySelectorAll('[data-stats]')].find(el=>
       el.dataset.stats===anchor.dataset.stats && el.dataset.key===anchor.dataset.key);
     next.scrollTop=top;
+    next.scrollLeft=left;
     if (focus && scroller.contains(anchor)) next.scrollTop+=focus.getBoundingClientRect().top-y;
     state.scroll=next.scrollTop;
     if (focus && action!=='earlier') focus.focus({preventScroll:true});
@@ -307,8 +328,10 @@ const taskSessionStats = (() => {
   document.addEventListener('scroll',event=>{
     const scroller = event.target;
     if (!scroller.isConnected || !scroller.matches?.('.ts-scroll')) return;
+    const up = scroller.scrollTop<state.scroll;
     state.scroll=scroller.scrollTop;
-    if (scroller.scrollTop>0) return;
+    state.left=scroller.scrollLeft;
+    if (!up || scroller.scrollTop>0) return;
     const earlier = scroller.querySelector('[data-stats="earlier"]');
     if (earlier) update(scroller.closest('.tw-stats'),earlier);
   },true);
