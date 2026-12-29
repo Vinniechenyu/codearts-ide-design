@@ -1,7 +1,7 @@
 /* Context charts use one category palette across the rings, budget and history. */
 .tw-context {
-  --cx-0:#6963db; --cx-1:#e49c2e; --cx-2:#3cb573; --cx-3:#aa65df; --cx-4:#ef7642;
-  --cx-5:#4e91ed; --cx-6:#26b7a5; --cx-7:#67788f;
+  --cx-0:#6874cf; --cx-1:#d99a43; --cx-2:#52ac7e; --cx-3:#b77ad4; --cx-4:#de8068;
+  --cx-5:var(--obs-teal); --cx-6:var(--obs-violet); --cx-7:#75849a;
   --cx-line:#505474; --cx-accent:var(--md-brand-solid,#6920dc);
   --cx-s7:color-mix(in srgb,var(--tw-fg) 6%,transparent);
   --cx-s8:repeating-linear-gradient(120deg,#ed82785c 0 2px,#ed827817 2px 5px);
@@ -12,8 +12,8 @@
   font-size:12px; line-height:1.5; font-variant-numeric:tabular-nums;
 }
 html[data-mode="dark"] .tw-context {
-  --cx-0:#8988fc; --cx-1:#efb149; --cx-2:#52c788; --cx-3:#b781eb;
-  --cx-4:#f18b54; --cx-5:#629ff4; --cx-6:#34bfaf; --cx-7:#9aa6bc;
+  --cx-0:#868be6; --cx-1:#eab263; --cx-2:#77be95; --cx-3:#cd8dda;
+  --cx-4:#ee957b; --cx-7:#9aa6bc;
   --cx-line:#dedbea; --cx-accent:var(--md-brand-on-soft,#c4a9fb); --cx-s7:#ffffff12;
 }
 .tw-context h3 {font-size:13.5px;line-height:20px;font-weight:600;margin:0;color:var(--tw-fg);white-space:nowrap;}

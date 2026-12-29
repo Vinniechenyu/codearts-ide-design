@@ -117,8 +117,8 @@ const taskSessionContext = (() => {
       offset+=ratio;
       return line;
     }).join('');
-    const legend=pick.map(i=>`<li data-slice="${i}" tabindex="0" data-amount="${format(values[i])}" data-name="${labels[i]}"
-      title="${labels[i]} · ${unit==='Token'?num(values[i])+' Token':values[i].toFixed(2)+' s'}">
+    const legend=pick.map(i=>`<li data-slice="${i}" tabindex="0" data-amount="${pct(values[i],sum)}" data-name="${labels[i]}"
+      title="${labels[i]} · ${unit==='Token'?num(values[i])+' Token':values[i].toFixed(2)+' s'} · ${pct(values[i],sum)}">
       ${dot(inks[i])}<span>${labels[i]}</span><b>${format(values[i])}</b><small>${pct(values[i],sum)}</small></li>`).join('');
     return `<section class="cx-card cx-ring ${unit==='Token'?'cx-token':'cx-time'}">
       <div class="cx-title"><h3>${title}</h3><small>${caption}</small></div>
@@ -132,19 +132,47 @@ const taskSessionContext = (() => {
     </section>`;
   }
 
+  // Use the same per-request categories for the dashboard and the open session.
+  // The dashboard needs the input series and peak ID, not the full trace.
+  function usage(all) {
+    const tokens=Array(names.length+1).fill(0);
+    let cached=0,waiting=0,generate=0,tools=0,toolCount=0,peak=0,peakId;
+    for(const {call,parts,tools:calls} of all){
+      parts.forEach((n,i)=>tokens[i]+=n);
+      tokens[names.length]+=call.tok;
+      cached+=call.cacheRead;
+      const first=parseFloat(call.ttft)||0;
+      waiting+=first;
+      generate+=call.dur-first;
+      tools+=total(calls.map(t=>t.dur));
+      toolCount+=calls.length;
+      if(call.inputTok>peak){peak=call.inputTok;peakId=call.id;}
+    }
+    return {tokens,timing:[waiting,generate,tools],cached,models:all.length,toolCount,peak,peakId,
+      inputs:all.map(r=>r.call.inputTok)};
+  }
+
+  function rings({tokens,timing},tokenCaption,timeCaption) {
+    return ring('Token 构成',[...names,'模型输出'],tokens,[0,1,2,3,4,5,6,7],short,'Token',tokenCaption)
+      +ring('耗时构成',['首 Token 等待','模型生成','工具执行'],timing,[5,6,1],time,'累计用时',timeCaption);
+  }
+
+  function dashboard(sessions) {
+    const sum=key=>total(sessions.map(s=>s.context[key]));
+    const combine=key=>sessions[0].context[key].map((_,i)=>total(sessions.map(s=>s.context[key][i])));
+    if(!sum('models'))return '';
+    return rings({tokens:combine('tokens'),timing:combine('timing')},'分类估算',
+      num(sum('models'))+' 次模型请求 · '+num(sum('toolCount'))+' 次工具调用');
+  }
+
   function summary(all,compressed) {
-    const tokens=names.map((_,i)=>total(all.map(r=>r.parts[i])));
-    tokens.push(total(all.map(r=>r.call.tok)));
-    const waiting=total(all.map(r=>parseFloat(r.call.ttft)||0));
-    const generate=total(all.map(r=>r.call.dur))-waiting;
-    const tools=total(all.flatMap(r=>r.tools.map(t=>t.dur)));
+    const counts=usage(all);
     const b=budget(compressed);
     const cells=[...b.parts,b.capacity-b.used-b.reserve-b.output,b.reserve,b.output];
     const types=[...names,'可用空间','压缩预留','输出预留'];
     const style=i=>`--ink:var(--cx-${i<7?i:'s'+i})`;
     const tip=i=>`${types[i]} · ${num(cells[i])} Token · ${pct(cells[i],b.capacity)}`;
-    return `${ring('Token 构成',[...names,'模型输出'],tokens,[0,1,2,3,4,5,6,7],short,'Token','会话累计 · 分类估算')}
-      ${ring('耗时构成',['首 Token 等待','模型生成','工具执行'],[waiting,generate,tools],[5,3,1],time,'累计用时',all[0].call.wfStep ? '并行调用分别计时' : all.length+' 次模型请求 · '+all.reduce((n,r)=>n+r.tools.length,0)+' 次工具调用')}
+    return `${rings(counts,'会话累计 · 分类估算',all[0].call.wfStep ? '并行调用分别计时' : counts.models+' 次模型请求 · '+counts.toolCount+' 次工具调用')}
       <section class="cx-card cx-window">
         <div class="cx-title"><h3>当前上下文</h3><b>${b.pct}%</b><small>${short(b.used)} / ${short(b.capacity)} Token</small>
           <span class="cx-flex"></span><small>可用 ${short(cells[7])}</small></div>
@@ -162,10 +190,10 @@ const taskSessionContext = (() => {
     if(!root.isConnected || !data)watchSize.unobserve(root);
     else if(root.clientWidth)revealPoint(root);
   });
-  function reset() {
+  function reset(requestId) {
     watchSize.disconnect();
     data=null;
-    state={level:'step',mode:'total',area:false,duration:true,selected:null,filter:'全部'};
+    state={level:'step',mode:'total',area:false,duration:true,selected:null,requestId,filter:'全部'};
   }
   reset();
 
@@ -396,7 +424,7 @@ const taskSessionContext = (() => {
     const rows=isTurn()?byTurn(all):all;
     data={all,rows,json,system:events.find(e=>e.role==='system'),inputs:events.filter(e=>e.role==='context'),
       tools:tools.map(t=>({title:t.name,text:t.description,schema:t.schema,weight:JSON.stringify(t.schema).length}))};
-    state.selected=rows.find(r=>r.call.id===state.selected?.call.id) || rows.find(r=>r.event?.label==='工具结果') || rows.at(-1);
+    state.selected=rows.find(r=>r.call.id===(state.selected?.call.id ?? state.requestId)) || rows.find(r=>r.event?.label==='工具结果') || rows.at(-1);
     if(!all.some(r=>r.event?.label===state.filter))state.filter='全部';
     watchSize.disconnect();
     requestAnimationFrame(()=>{
@@ -500,7 +528,7 @@ const taskSessionContext = (() => {
   function highlight(e,enter) {
     const item=e.target.closest('.cx-col,[data-slice],[data-layer-key]');
     const root=item?.closest('.tw-context');
-    if(!root || !data || (e.relatedTarget && item.contains(e.relatedTarget)))return;
+    if(!root || (!data && !item.closest('.cx-ring')) || (e.relatedTarget && item.contains(e.relatedTarget)))return;
     const {slice,layerKey,key}=item.dataset;
     const category=layerKey ?? (item.closest('.cx-window,.cx-token') && +slice<names.length ? slice : null);
     if(category!=null){
@@ -536,5 +564,5 @@ const taskSessionContext = (() => {
   for(const type of ['pointerover','pointerout','focusin','focusout']){
     document.addEventListener(type,e=>highlight(e,type==='pointerover'||type==='focusin'));
   }
-  return {render,reset,budget,checkSnapshots};
+  return {render,reset,budget,checkSnapshots,dashboard,measure:events=>usage(requests(events,{}))};
 })();

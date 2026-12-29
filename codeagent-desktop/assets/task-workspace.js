@@ -43,8 +43,11 @@
     traceFolded: new Set(),
     traceInspOpen: false,
     // Global Observability Dashboard (左侧导航 观测看板)
-    obsRange: '7d',          // '1d' | '7d' | '30d'
+    obsRange: '7d',          // shared by the dashboard and activity calendar
     obsWs: 'all',            // 'all' | project.n
+    obsTrend: 'cache',
+    obsRank: 'workspace',
+    obsSlot: '',
     obsQuery: '',
     obsType: '',
     obsRuntime: '',
@@ -2516,10 +2519,10 @@
 
   const observationLabels = {Overview:'概览', Agent:'智能体', Trace:'轨迹', File:'文件'};
   const observationTabs = Object.keys(observationLabels);
-  function resetObservation() {
+  function resetObservation(requestId) {
     TW.obsTab = 'Overview';
     taskSessionStats.reset();
-    taskSessionContext.reset();
+    taskSessionContext.reset(requestId);
     TW.obsAgentDetail = null;
     TW.obsAgentsFolded = false;
     TW.obsGraphStep = null;
@@ -3489,8 +3492,7 @@
   }
 
   /* ---------------------- Global Page: 观测看板 (All Workspaces & Tasks) ---------------------- */
-  function getTaskMetrics(t) {
-    const events = sampleTrace(t);
+  function getTaskMetrics(t,events=sampleTrace(t)) {
     if (t.workflow) return workflowMetrics(t,events);
     const usage = modelUsage(events.filter(s=>s.role==='assistant'));
     return {
@@ -3509,7 +3511,11 @@
 
   const obsCount = n=>n.toLocaleString('en-US');
   const obsAttr = s=>esc(s).replaceAll('"','&quot;');
-  const obsRanges = {'1d':'今日','7d':'近 7 天','30d':'近 30 天'};
+  const obsRanges = {'1d':'今日','7d':'近 7 天','30d':'近 30 天','365d':'近 1 年'};
+  const activityRanges = {'7d':'周','30d':'月','365d':'年'};
+  const dayLabel = d=>`${d.getMonth()+1}/${d.getDate()}`;
+  const monthLabel = d=>`${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}`;
+  const hourLabel = h=>String(h).padStart(2,'0')+':00';
   const obsStarts = new WeakMap();
 
   function sessionStart(t, now, seconds) {
@@ -3531,48 +3537,71 @@
     'T-2039':[2,5,6,9,12,14,18,25,28,33,38,46,53],
     'T-2110':[4,5,8,13,17,21,26,29,34,43,49,57]
   };
+  // Stable demo history for the year and its prior period. Keep both existing
+  // 30-day windows unchanged and reuse the same sessions for every chart.
+  Object.values(sampleRuns).forEach((runs,index)=>{
+    let seed=17+index*91;
+    for(let offset=60;offset<730;offset++){
+      seed=seed*16807%2147483647;
+      if(seed/2147483647 < (offset<365 ? .16 : .11))runs.push(offset);
+    }
+  });
 
   function observationData() {
     const now = new Date(), days = parseInt(TW.obsRange,10);
     const day = offset=>new Date(now.getFullYear(),now.getMonth(),now.getDate()-offset);
     const start = day(days-1), previous = day(days*2-1);
-    const buckets = Array.from({length:days===1 ? 12 : days},(_,i)=>{
-      const date = days===1 ? now : day(days-1-i);
-      return {label:days===1 ? String(i*2).padStart(2,'0')+':00' : `${date.getMonth()+1}/${date.getDate()}`,
-        input:0,output:0,count:0,ended:0,success:0};
-    });
+    // The activity calendar always provides at least one week of context.
+    const span=Math.max(7,days);
+    const dates=Array.from({length:span},(_,i)=>day(span-1-i));
+    const activity={dates,bySlot:new Map(),activeDays:new Set(),starts:0};
+    const period=d=>days===1 ? hourLabel(2*Math.floor(d.getHours()/2)) : days===365 ? monthLabel(d) : dayLabel(d);
+    const labels=days===1 ? Array.from({length:12},(_,i)=>hourLabel(i*2)) : [...new Set(dates.map(period))];
+    const buckets=labels.map(label=>({label,input:0,output:0,cached:0,count:0,ended:0,success:0}));
+    const periods=new Map(buckets.map(b=>[b.label,b]));
     const sessions = [];
     let priorCount = 0;
     for (const t of DATA.tasks) {
       if (t.deleted) continue;
       const workspace = TW.obsWs===personalCloudSpace.n && isCloudTask(t) ? personalCloudSpace : obsWorkspace(t);
       if (TW.obsWs!=='all' && workspace.n!==TW.obsWs) continue;
-      const m = getTaskMetrics(t);
+      const events = sampleTrace(t);
+      const m = getTaskMetrics(t,events);
+      let context;
       const runtime = obsRuntime(t);
       const runs = t.st==='done' ? sampleRuns[t.id]||[] : [];
       for (const offset of [0,...runs]) {
-        if (offset>=days*2) continue;
+        if (offset>=Math.max(span,days*2)) continue;
         const time = offset ? day(offset) : sessionStart(t,now,m.totalSec);
         if (offset) time.setHours(8+(offset*3+Number(t.id.slice(-1)))%11,offset*13%60);
-        if (time<previous || time>now) continue;
-        if (time<start) { priorCount++; continue; }
-        const bucket = days===1 ? Math.floor(time.getHours()/2) :
-          Math.round((new Date(time.getFullYear(),time.getMonth(),time.getDate())-start)/86400000);
-        const point = buckets[bucket];
+        if (time>now) continue;
+        const slot = ['pending','queued'].includes(t.st) ? '' : activitySlot(time);
+        if (slot && time>=dates[0]) {
+          activity.bySlot.set(slot,(activity.bySlot.get(slot)||0)+1);
+          activity.activeDays.add(time.toDateString());
+          activity.starts++;
+        }
+        if (time<start) {
+          if(time>=previous)priorCount++;
+          continue;
+        }
+        const point = periods.get(period(time));
+        context ??= taskSessionContext.measure(events);
         point.input+=m.inputTok;
         point.output+=m.totalTok-m.inputTok;
+        point.cached+=context.cached;
         point.count++;
         if (t.st==='done') point.success++;
         if (t.st==='done'||t.st==='fail') point.ended++;
         const id = offset ? `${t.id}-${time.getMonth()+1}${String(time.getDate()).padStart(2,'0')}` : t.id;
-        sessions.push({id,launchConfig:t.launchConfig,task:t,workspace,time,
+        sessions.push({id,launchConfig:t.launchConfig,task:t,workspace,time,slot,
           sessionId:!offset && t.sessionId || 'S-'+id.replace(/^T-/,''),
           runtime:offset && t.id==='T-2033' ? 'CLI' : runtime,
-          seconds:m.totalSec,tokens:m.totalTok});
+          seconds:m.totalSec,tokens:m.totalTok,context});
       }
     }
 
-    return {sessions,buckets,priorCount,counts:sessionCounts(sessions)};
+    return {sessions,buckets,activity,priorCount,counts:sessionCounts(sessions)};
   }
 
   function sessionCounts(sessions) {
@@ -3585,6 +3614,7 @@
     const shapes = {
       sessions:'<path d="M6 3.5h8a3 3 0 0 1 3 3v5a3 3 0 0 1-3 3H8l-5 3v-11a3 3 0 0 1 3-3Z"/><path fill="none" d="M7 8h6M7 11h3M9.5 18H16l5 3V10a3 3 0 0 0-1-2.2"/>',
       success:'<circle cx="12" cy="12" r="9"/><path fill="none" d="m7.8 12.1 2.9 2.9 5.9-6"/>',
+      cache:'<path d="M20.5 9a9 9 0 1 0-.8 7.6" fill="none"/><path d="M20.5 4v5h-5M13 6l-5 7h4l-1 5 5-7h-4z"/>',
       tokens:'<path d="M3.5 6.5v11c0 1.9 3.8 3.5 8.5 3.5s8.5-1.6 8.5-3.5v-11"/><ellipse cx="12" cy="6.5" rx="8.5" ry="3.5"/><path fill="none" d="M3.5 12c0 1.9 3.8 3.5 8.5 3.5s8.5-1.6 8.5-3.5"/>'
     };
     return `<svg class="obs-metric-icon ${type}" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" fill-opacity=".09" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shapes[type]}</svg>`;
@@ -3596,7 +3626,7 @@
     const ended = success+counts.fail;
     const rate = ended ? `${+(100*success/ended).toFixed(1)}<span>%</span>` : '—';
     const total = key=>buckets.reduce((sum,b)=>sum+b[key],0);
-    const input = total('input'), output = total('output');
+    const input = total('input'), output = total('output'), cached = total('cached');
     const change = !delta ? '持平' : `${delta>0?'↑':'↓'} ${priorCount ? (Math.abs(delta)*100/priorCount).toFixed(1)+'%' : Math.abs(delta)+' 个'}`;
     return `<section class="obs-kpi-grid" aria-label="Session 概览">
       <div class="obs-kpi-card"><span>任务 Session 数${metricIcon('sessions')}</span><strong>${obsCount(count)}</strong>
@@ -3608,60 +3638,114 @@
       <div class="obs-kpi-card"><span>Token 总消耗${metricIcon('tokens')}</span><strong>${obsCount(input+output)}</strong>
         <small><span>输入 <b>${fmtTok(input)}</b></span><span>输出 <b>${fmtTok(output)}</b></span></small>
       </div>
+      <div class="obs-kpi-card"><span>缓存命中率${metricIcon('cache')}</span>
+        <strong title="缓存读取 ÷ 输入 Token">${input ? (100*cached/input).toFixed(1)+'<span>%</span>' : '—'}</strong>
+        <small><span>命中 <b>${fmtTok(cached)}</b></span><span>未命中 <b>${fmtTok(input-cached)}</b></span></small>
+      </div>
     </section>`;
+  }
+
+  function obsModes(label,key,options) {
+    return `<div class="tw-trace-modes" role="group" aria-label="${label}">${Object.entries(options).map(([value,name])=>
+      `<button type="button" class="tw-trace-mode ${TW[key]===value?'on':''}" data-act="${key==='obsTrend'?'twObsTrend':'twObsRank'}"
+        data-v="${value}" aria-pressed="${TW[key]===value}">${name}</button>`).join('')}</div>`;
+  }
+
+  function peakTrend({inputs,peak},max) {
+    const x=i=>2+requestPosition(i,inputs.length)*.72;
+    const points=inputs.map((v,i)=>x(i)+','+(22-19*v/max)).join(' ');
+    return `<svg viewBox="0 0 76 24" aria-hidden="true">
+      <polyline points="${points}" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" fill="none"/>
+      <circle cx="${x(inputs.indexOf(peak))}" cy="${22-19*peak/max}" r="2.4" fill="currentColor"/>
+    </svg>`;
   }
 
   function renderTokenBreakdown(sessions) {
     const grouped = new Map();
     for (const {workspace,tokens} of sessions) {
-      const entry = grouped.get(workspace.n) || {label:workspace.label,sum:0};
+      const entry = grouped.get(workspace.n) || {workspace,sum:0};
       entry.sum += tokens;
       grouped.set(workspace.n,entry);
     }
-    if (grouped.size<2) return '';
+    const peaks = grouped.size===1 || TW.obsRank==='peak';
+    const modes = grouped.size>1 ? obsModes('Token 排行','obsRank',{workspace:'工作空间',peak:'会话峰值'}) : '';
+    const header = `<div class="obs-chart-head"><h2>${peaks?'上下文峰值':'Token 消耗'}</h2>${modes}</div>`;
+    if(peaks){
+      const ranked=sessions.filter(s=>s.context.peak).sort((a,b)=>b.context.peak-a.context.peak || b.time-a.time);
+      const rows=ranked.slice(0,5).map(({task,sessionId,id,context,time})=>
+        `<li><button type="button" data-act="twObsPeak" data-v="${obsAttr(id)}"
+             title="${obsAttr(task.title)} · ${obsAttr(sessionId)} · ${sessionTime(time)} · 请求 ${context.inputs.indexOf(context.peak)+1}">
+          <span>${esc(task.title)}</span><small>${esc(sessionId)}</small>
+          ${peakTrend(context,ranked[0].context.peak)}<b>${obsCount(context.peak)}</b>
+        </button></li>`).join('');
+      return `<aside class="obs-breakdown obs-peaks">${header}
+        <div class="obs-peak-labels"><span>任务名称</span><span>Session ID</span><span>输入趋势</span><span>峰值 Token</span></div>
+        <ul>${rows}</ul></aside>`;
+    }
     const items = [...grouped.values()].sort((a,b)=>b.sum-a.sum);
     const total = items.reduce((n,item)=>n+item.sum,0);
-    const colors = ['#8260e8','#5099ef','#37b3a0','#f3ac59','#be85d8','#8694ab'];
+    const colors = ['var(--obs-violet)','var(--obs-teal)','#868be6','#e1ab61','#bf84cf','#8694ab'];
     const color = i=>colors[i%colors.length];
-    return `<aside class="obs-breakdown"><h2>工作空间 Token 消耗</h2>
+    return `<aside class="obs-breakdown" aria-label="工作空间 Token 消耗">${header}
       <div class="obs-shares" aria-hidden="true">${items.map(({sum},i)=>sum ?
         `<i style="flex:${sum};background:${color(i)}"></i>` : '').join('')}</div>
-      <ul class="scroll">${items.map(({label,sum},i)=>`<li style="--space-color:${color(i)}">
-        <span title="${obsAttr(label)}">${esc(label)}</span>
-        <b>${obsCount(sum)}</b><small>${total ? (100*sum/total).toFixed(1)+'%' : '—'}</small>
+      <ul class="scroll">${items.map(({workspace,sum},i)=>`<li style="--space-color:${color(i)}">
+        <button type="button" data-act="twObsWs" data-v="${obsAttr(workspace.n)}" title="筛选工作空间 · ${obsAttr(workspace.label)}">
+          <span>${esc(workspace.label)}</span>
+          <b>${obsCount(sum)}</b><small>${(100*sum/total).toFixed(1)}%</small>
+        </button>
       </li>`).join('')}</ul>
     </aside>`;
   }
 
   function renderTokenChart(buckets) {
-    const peak = Math.max(4,...buckets.flatMap(b=>[b.input,b.output]));
+    const cache=TW.obsTrend==='cache', n=buckets.length;
+    const peak = Math.max(4,...buckets.map(b=>cache ? b.input+b.output : Math.max(b.input,b.output)));
     const unit = 10**Math.floor(Math.log10(peak/4));
     const max = Math.ceil(peak/(4*unit))*4*unit;
-    const x = i=>100*i/(buckets.length-1), y = v=>100-100*v/max;
-    const line = key=>{
-      const path=trendPath(buckets.map((_,i)=>x(i)),buckets.map(b=>y(b[key])));
-      return `<defs><linearGradient id="obs-${key}-fade" x1="0" y1="0" x2="0" y2="1">
-        <stop stop-color="var(--${key})" stop-opacity=".21"/>
-        <stop offset="1" stop-color="var(--${key})" stop-opacity="0"/>
+    const x = i=>cache ? 100*(i+.5)/n : 100*i/(n-1), y = v=>100-100*v/max;
+    const rate=b=>b.input ? b.cached*100/b.input : null;
+    const series=cache ? {cached:'缓存读取',fresh:'非缓存输入',output:'输出',rate:'缓存命中率'} : {input:'输入',output:'输出'};
+    const key=(k,text='')=>`<span class="obs-key ${cache && k!=='rate'?'bar':''}" style="--series:var(--${k})">${series[k]}${text}</span>`;
+    const line = k=>{
+      const path=trendPath(buckets.map((_,i)=>x(i)),buckets.map(b=>y(b[k])));
+      return `<defs><linearGradient id="obs-${k}-fade" x1="0" y1="0" x2="0" y2="1">
+        <stop stop-color="var(--${k})" stop-opacity=".21"/>
+        <stop offset="1" stop-color="var(--${k})" stop-opacity="0"/>
       </linearGradient></defs>
-      <path d="${path} L100,100 L0,100 Z" fill="url(#obs-${key}-fade)"/>
-      <path d="${path}" fill="none" stroke="var(--${key})" stroke-width="1.6"
+      <path d="${path} L100,100 L0,100 Z" fill="url(#obs-${k}-fade)"/>
+      <path d="${path}" fill="none" stroke="var(--${k})" stroke-width="1.6"
         vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`;
     };
-    return `<section class="obs-chart-card" aria-label="Token 消耗趋势">
-      <div class="obs-chart-head"><h2>Token 消耗趋势</h2><span>输入</span><span>输出</span></div>
-      <div class="obs-plot">
-        ${[4,3,2,1,0].map(n=>`<div class="obs-gridline" style="top:${25*(4-n)}%"><span>${fmtTok(n*max/4)}</span></div>`).join('')}
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${line('input')}${line('output')}</svg>
-        ${buckets.map((b,i)=>{
-          const show = buckets.length<=12 || i%5===0 || i===buckets.length-1;
-          return `<div class="obs-point ${i<buckets.length/2?'before':'after'}" style="left:${x(i)}%;width:${x(1)}%" tabindex="0"
-            aria-label="${b.label}，输入 ${b.input}，输出 ${b.output}">
-            ${show?`<span class="obs-x">${b.label}</span>`:''}
-            <i style="top:${y(b.input)}%;background:var(--input)"></i><i style="top:${y(b.output)}%;background:var(--output)"></i>
-            <div class="obs-tooltip"><b>${b.label}</b><span>输入 <b>${obsCount(b.input)}</b></span><span>输出 <b>${obsCount(b.output)}</b></span></div>
-          </div>`;
-        }).join('')}
+    // A gap without input has no hit rate. Never connect it to a zero reading.
+    const cacheLine=buckets.map((b,i)=>b.input ? (buckets[i-1]?.input?'L':'M')+x(i)+','+(100-rate(b)) : '').join(' ');
+    const grid=[4,3,2,1,0].map(j=>`<div class="obs-gridline" style="top:${25*(4-j)}%">
+      <span>${fmtTok(j*max/4)}</span>${cache?`<span>${25*j}%</span>`:''}</div>`).join('');
+    const stride=n===7?1:n===30?5:2;
+    const points=buckets.map((b,i)=>{
+      const values=cache ? {cached:b.cached,fresh:b.input-b.cached,output:b.output,rate:b.input?rate(b).toFixed(1)+'%':'—'} :
+        {input:b.input,output:b.output};
+      const label=Object.keys(series).map(k=>series[k]+' '+values[k]).join('，');
+      const tooltip=Object.keys(series).map(k=>key(k,'<b>'+obsCount(values[k])+'</b>')).join('');
+      const marks=cache ? `<div class="obs-stack">${['cached','fresh','output'].map(k=>
+        `<span style="height:${100*values[k]/max}%;background:var(--${k})"></span>`).join('')}</div>
+        ${b.input?`<i style="top:${100-rate(b)}%;background:var(--rate)"></i>`:''}` :
+        `<i style="top:${y(b.input)}%;background:var(--input)"></i><i style="top:${y(b.output)}%;background:var(--output)"></i>`;
+      const show=i%stride===0 || (n===30 && i===n-1);
+      const minor=i%(2*stride)!==0 && i!==n-1;
+      return `<div class="obs-point ${i<n/2?'before':'after'}" style="left:${x(i)}%;width:${x(1)-x(0)}%" tabindex="0"
+        aria-label="${b.label}，${label}">
+        ${show?`<span class="obs-x${minor?' minor':''}">${TW.obsRange==='365d'?Number(b.label.slice(-2))+'月':b.label}</span>`:''}${marks}
+        <div class="obs-tooltip"><b>${b.label}</b>${tooltip}</div>
+      </div>`;
+    }).join('');
+    return `<section class="obs-chart-card ${cache?'obs-cache':''}" aria-label="Token 消耗趋势">
+      <div class="obs-chart-head"><h2>Token 消耗趋势</h2>${obsModes('趋势指标','obsTrend',{cache:'缓存分析',io:'输入输出'})}</div>
+      <div class="obs-legend">${Object.keys(series).map(k=>key(k)).join('')}</div>
+      <div class="obs-plot">${grid}${points}
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${cache ?
+          `<path d="${cacheLine}" stroke="var(--rate)" fill="none" stroke-width="1.7" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>` :
+          line('input')+line('output')}</svg>
       </div>
     </section>`;
   }
@@ -3671,15 +3755,98 @@
     return `${pad(date.getMonth()+1)}/${pad(date.getDate())} ${date.toTimeString().slice(0,8)}`;
   }
 
+  // The heatmap cells and the list filter share the same local start-time key.
+  function activitySlot(date,hour=date.getHours()) {
+    if(TW.obsRange==='365d')return date.getFullYear()+'/'+dayLabel(date);
+    const span=TW.obsRange==='30d'?4:1;
+    const from=Math.floor(hour/span)*span;
+    return dayLabel(date)+' '+hourLabel(from)+'–'+hourLabel(from+span);
+  }
+
+  function renderActivity({dates,bySlot,activeDays,starts}) {
+    const range=dates.length+'d';
+    const year=dates.length===365, month=dates.length===30;
+    const offset=(dates[0].getDay()+6)%7;
+    const cols=year?Math.ceil((dates.length+offset)/7):month?30:24;
+    const rows=year?['周一','周二','周三','周四','周五','周六','周日'] :
+      month?['00–04','04–08','08–12','12–16','16–20','20–24'] :
+      dates.map(dayLabel);
+    const totals=rows.map(()=>0);
+    const cells=rows.map((label,r)=>`<span class="obs-hour-label">${label}</span>`+Array.from({length:cols},(_,c)=>{
+      const date=year?dates[c*7+r-offset]:month?dates[c]:dates[r];
+      if(!date)return '<span></span>';
+      const slot=activitySlot(date,month?r*4:c), count=bySlot.get(slot)||0;
+      totals[r]+=count;
+      const level=count>=8?4:count>=4?3:count>=2?2:count;
+      return `<button type="button" class="obs-hour${r<3?' first-rows':''}" data-level="${level}" data-act="twObsSlot" data-v="${slot}"
+        aria-label="${slot} · ${count} 个会话" ${count?`aria-pressed="${TW.obsSlot===slot}"`:'disabled'}></button>`;
+    }).join('')).join('');
+    const peak=Math.max(1,...totals);
+    const tick=(col,label)=>`<time style="grid-column:${col+2}">${label}</time>`;
+    const ticks=year ? dates.map((d,i)=>{
+      const col=Math.floor((offset+i)/7);
+      return d.getDate()===1 && col<cols-1 ? tick(col,d.getMonth()+1+'月') : '';
+    }).join('') : month ? dates.map((d,i)=>i%3===0 ? tick(i,dayLabel(d)) : '').join('') :
+      Array.from({length:12},(_,i)=>tick(i*2,hourLabel(i*2))).join('');
+    return `<section class="obs-activity" aria-label="会话活跃度">
+      <div class="obs-chart-head"><h2>会话活跃度</h2>
+        <div class="obs-heat-stats">
+          <span><span>活跃天数</span> <b>${activeDays.size}</b> / ${dates.length}</span>
+          <span><span>已启动会话</span> <b>${starts}</b></span>
+        </div>
+        <div class="obs-heat-key" aria-hidden="true">少${['0','1','2–3','4–7','8+'].map((text,i)=>
+          `<i data-level="${i}" title="${text} 个会话"></i>`).join('')}多</div>
+        <div class="tw-trace-modes" role="group" aria-label="活跃度维度">
+          ${Object.entries(activityRanges).map(([key,text])=>`<button type="button" data-act="twObsActivityRange"
+            class="tw-trace-mode ${range===key?'on':''}" data-v="${key}" title="${obsRanges[key]}"
+            aria-pressed="${range===key}">${text}</button>`).join('')}
+        </div>
+      </div>
+      <div class="obs-activity-plot">
+        <div class="obs-calendar scroll"><div class="obs-hours" data-range="${range}" style="--cols:${cols}">
+          ${cells}<span class="obs-hour-label"></span>${ticks}
+        </div></div>
+        <div class="obs-activity-totals">
+          ${totals.map((n,i)=>`<span role="img" aria-label="${rows[i]} · ${n} 个会话">
+            <i style="--amount:${100*n/peak}%"></i><b>${n}</b>
+          </span>`).join('')}
+          <small>${obsRanges[range]}会话数</small>
+        </div>
+      </div>
+    </section>`;
+  }
+
+  // Position the tooltip against the visible part of the scrollable calendar.
+  for (const type of ['pointerover','focusin']) document.addEventListener(type,e=>{
+    const cell=e.target.closest('.obs-hour:enabled');
+    if (!cell) return;
+    const calendar=cell.closest('.obs-calendar').getBoundingClientRect();
+    const rect=cell.getBoundingClientRect();
+    cell.style.setProperty('--anchor',(rect.left+rect.width/2-calendar.left)/calendar.width);
+  });
+
+  function slotFilter() {
+    return TW.obsSlot ? `<button type="button" data-act="twObsSlot" data-v="" aria-label="清除时段筛选 ${obsAttr(TW.obsSlot)}">
+      ${esc(TW.obsSlot)}${ic('x',12)}</button>` : '';
+  }
+
+  function filterSlot(slot) {
+    TW.obsSlot=slot;
+    document.querySelectorAll('.obs-hour[aria-pressed]').forEach(el=>el.setAttribute('aria-pressed',el.dataset.v===slot));
+    document.querySelector('.obs-slot-filter').innerHTML=slotFilter();
+    updateSessionResults();
+  }
+
   function clearSessionFilters() {
-    TW.obsQuery = TW.obsType = TW.obsRuntime = TW.obsStatus = '';
+    TW.obsSlot = TW.obsQuery = TW.obsType = TW.obsRuntime = TW.obsStatus = '';
   }
 
   // Reuse the dashboard snapshot while typing, without rebuilding traces or replacing the search input.
-  let dashboardSessions = [];
+  let dashboardSessions = [], dashboardBuckets = [];
   function renderSessionRows() {
     const query = TW.obsQuery.trim().toLowerCase();
-    const sessions = dashboardSessions.filter(({task,sessionId,runtime})=>
+    const sessions = dashboardSessions.filter(({task,sessionId,runtime,slot})=>
+      (!TW.obsSlot || TW.obsSlot===slot) &&
       (!TW.obsType || TW.obsType===(task.workflow?'Workflow':'Agent')) &&
       (!TW.obsRuntime || TW.obsRuntime===runtime) &&
       (!TW.obsStatus || TW.obsStatus===task.st) &&
@@ -3702,8 +3869,8 @@
         <td><span class="tag ${t.workflow?'obs-workflow':'obs-agent'}">${t.workflow?ic('workflow',14)+'Workflow':ic('bot',14)+'Agent'}</span></td>
         <td><span class="tag">${ic(runtime==='云端'?'cloud':runtime==='CLI'?'term':'monitor',13)}${runtime}</span></td>
         <td><span class="obs-space" title="${obsAttr(workspace.label)}">${workspaceGlyph(workspace,14,'folder')}<span>${esc(workspace.label)}</span></span></td>
-        <td>${t.st==='queued'?'—':`<time datetime="${time.toISOString()}">${sessionTime(time)}</time>`}</td>
-        <td>${t.st==='queued'?'—':seconds.toFixed(1)+' s'}</td><td>${obsCount(tokens)}</td><td>${chip(t.st)}</td>
+        <td>${session.slot?`<time datetime="${time.toISOString()}">${sessionTime(time)}</time>`:'—'}</td>
+        <td>${session.slot?seconds.toFixed(1)+' s':'—'}</td><td>${obsCount(tokens)}</td><td>${chip(t.st)}</td>
         <td><button class="obs-drill-link" ${drill}>查看详情</button></td>
       </tr>${branches && open ? branches.map((child,i)=>row(child,[...levels,i<branches.length-1])).join('') : ''}`;
     }
@@ -3715,11 +3882,12 @@
     document.querySelector('.obs-table tbody').innerHTML = renderSessionRows();
   }
 
-  function renderSessions({sessions,counts}) {
+  function renderSessions({sessions,counts,buckets}) {
     dashboardSessions = sessions;
+    dashboardBuckets = buckets;
     const statuses = Object.fromEntries(Object.keys(counts).map(k=>[k,STATUS[k].t]));
     return `<section class="obs-section">
-      <h2>Session 列表</h2>
+      <h2>Session 列表<span class="obs-slot-filter">${slotFilter()}</span></h2>
       <div class="tw-tr-filters obs-session-filters" role="search" aria-label="筛选 Session">
         <label>${ic('search',14)}<input id="twSessionSearch" type="search" aria-label="搜索任务名称或 Session ID" placeholder="搜索任务名称或 Session ID" value="${obsAttr(TW.obsQuery)}"></label>
         ${obsSelect('执行类型','obsType',{Agent:'Agent',Workflow:'Workflow'})}
@@ -3793,10 +3961,14 @@
     }
 
     const data = observationData();
+    const context = taskSessionContext.dashboard(data.sessions);
     return `${renderObsFilters()}
       <div class="pbody scroll obs-body">
         ${renderSessionMetrics(data)}
-        <section class="obs-distribution">${renderTokenChart(data.buckets)}${renderTokenBreakdown(data.sessions)}</section>
+        ${context ? `<section class="obs-distribution">${renderTokenChart(data.buckets)}${renderTokenBreakdown(data.sessions)}</section>
+          <section class="obs-context tw-context" aria-label="会话用量构成">${context}</section>`
+          : data.sessions.length ? '<section class="obs-empty">所选范围内暂无模型调用</section>' : ''}
+        ${renderActivity(data.activity)}
         ${renderSessions(data)}
       </div>`;
   };
@@ -5231,6 +5403,26 @@
       case 'twObsExport':
         exportObservations();
         return;
+      case 'twObsTrend':
+      case 'twObsRank': {
+        const trend=act==='twObsTrend';
+        TW[trend?'obsTrend':'obsRank']=v;
+        const card=document.querySelector(trend?'.obs-chart-card':'.obs-breakdown');
+        card.outerHTML=trend ? renderTokenChart(dashboardBuckets) : renderTokenBreakdown(dashboardSessions);
+        document.querySelector(`[data-act="${act}"][aria-pressed="true"]`)?.focus({preventScroll:true});
+        return;
+      }
+      case 'twObsActivityRange': {
+        if (TW.obsRange===v) return;
+        const top = document.querySelector('.obs-activity').getBoundingClientRect().top;
+        clearSessionFilters();
+        TW.obsRange = v;
+        render();
+        const activity = document.querySelector('.obs-activity');
+        document.querySelector('.obs-body').scrollTop+=activity.getBoundingClientRect().top-top;
+        activity.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+        return;
+      }
       case 'twObsRange':
         clearSessionFilters();
         TW.obsRange = v;
@@ -5239,13 +5431,23 @@
         clearSessionFilters();
         TW.obsWs = v;
         break;
+      case 'twObsSlot':
+        if (v && TW.obsRange==='1d' && !dashboardSessions.some(s=>s.slot===v)) {
+          TW.obsRange='7d';
+          render();
+        }
+        filterSlot(TW.obsSlot===v ? '' : v);
+        if (TW.obsSlot) document.querySelector('.obs-section').scrollIntoView({block:'start'});
+        if (!v) document.getElementById('twSessionSearch').focus({preventScroll:true});
+        return;
       case 'twObsReset':
         clearSessionFilters();
         document.getElementById('twSessionSearch').value = '';
         document.querySelectorAll('.obs-session-filters .tw-filter-select').forEach(el=>setFilterValue(el,''));
-        updateSessionResults();
+        filterSlot('');
         return;
       case 'twObsToggle':
+      case 'twObsPeak':
       case 'twObsDrill':
       case 'twObsBack': {
         const body = document.querySelector('.obs-body');
@@ -5254,16 +5456,17 @@
         if (act==='twObsToggle') {
           if (TW.obsCollapsed.has(v)) TW.obsCollapsed.delete(v);
           else TW.obsCollapsed.add(v);
-        } else if (act==='twObsDrill') {
+        } else if (act==='twObsDrill' || act==='twObsPeak') {
           TW.obsSession = dashboardSessions.find(s=>s.id===v);
           TW.obsTaskId = TW.obsSession?.task.id || v;
-          resetObservation();
+          resetObservation(act==='twObsPeak' ? TW.obsSession?.context.peakId : undefined);
         } else {
           TW.obsTaskId = null;
           TW.obsSession = null;
           resetObservation();
         }
         render();
+        if (act==='twObsPeak') document.querySelector('.obs-drill .cx-history')?.scrollIntoView({block:'start'});
         if (!TW.obsTaskId && TW.obsScroll) {
           document.querySelector('.obs-body').scrollTop=TW.obsScroll.top;
           document.querySelector('.obs-table-wrap').scrollLeft=TW.obsScroll.left;
@@ -6565,8 +6768,9 @@
   }
   requestAnimationFrame(syncAllTwScrollBottom);
 
-  // Direct link to the long session in the interaction demo.
+  // Direct links to the dashboard and the long session in the interaction demo.
   function previewContext() {
+    if (location.hash==='#obs') return window.taskWorkspaceAction('twWsOpenObs','all');
     if (location.hash!=='#context' || !T('T-2110')) return;
     S.page='obs';
     TW.obsTaskId='T-2110';
